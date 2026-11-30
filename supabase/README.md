@@ -367,6 +367,47 @@ select count(*) filter (where exists (
  where n.sent_at + interval '7 days' < now();
 ```
 
+### 4.6-ter-bis The invitation crons (F-112) — nothing to do by hand
+
+Created by `20261130120000_f112_invitation_opened_and_nudges.sql`, both HOURLY
+between 09:00 and 20:00 in Brasília (`0 12-23 * * *`, UTC) — the delays are in
+hours, and outside that window a nudge waits for the morning:
+
+- **`invitation-founder-nudges-hourly`** → `invitation_founder_nudges_due()`.
+  ONE `invitation_nudge` to the inviter per open caregiver invitation,
+  `invitation.founder_nudge_hours` (default 24, 6–72) after it was created —
+  kind `not_opened` or `opened`, read from `family_invitations.opened_at`;
+  ledger `founder_nudged_at` on the row. Both wordings say the other person
+  may not have understood what the invitation is for and offer ready-made
+  messages: the tap opens the app's *Ajudar a entender o convite* sheet
+  (`InviteHelpRules`, `/family?help=<id>&kind=<kind>`; `send-push-notification`
+  carries `invitation` in the payload for it), WhatsApp or copy, the
+  invitation's link last.
+- **`pending-invite-nudges-hourly`** → `pending_invite_nudges_due()`. ONE
+  `invitation_nudge` of kind `no_invite` to every live admin, per pending member
+  (F-56) never invited (no invitation row and no `invitation_created` in
+  `account_logs`), `onboarding.pending_invite_nudge_hours` (default 48, 24–168)
+  after the placeholder was created; ledger `pending_invite_nudges`.
+
+Push + in-app, no e-mail (F-59); a pending family deletion silences both; the
+first run was the backfill. `opened_at` is stamped by the invitee's first read
+of the token (`get_invite_info`, F-108's `invitation_offer_for_token`), never by
+a member of the inviting family; `invitation_opens` keeps the fact for the T-99
+bulletin (`invitations_opened_7d`) past the 30-day purge. Check the jobs, and the
+measures they exist for:
+```sql
+select jobname, schedule from cron.job
+ where jobname in ('invitation-founder-nudges-hourly', 'pending-invite-nudges-hourly');
+-- Opened, and joined after the nudge, per invitation nudged more than 7 days ago.
+select count(*)                                          as nudged,
+       count(*) filter (where opened_at is not null)    as opened,
+       count(*) filter (where accepted_at is not null
+                          and accepted_at > founder_nudged_at) as joined_after
+  from public.family_invitations
+ where founder_nudged_at is not null
+   and founder_nudged_at + interval '7 days' < now();
+```
+
 ### 4.6-quater The `weekly-bulletin` cron (T-99) — nothing to do by hand
 
 Created by `20261002190000_t99_weekly_bulletin.sql`: **`weekly-bulletin`**,

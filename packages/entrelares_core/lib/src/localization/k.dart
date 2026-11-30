@@ -850,6 +850,15 @@ abstract final class K {
   /// the placeholder's name or the address).
   static const String notifRenderTitleInvitationExpired = 'notifRender.title.invitationExpired';
   static const String notifRenderInvitationExpired = 'notifRender.invitationExpired';
+  // F-112: the one gentle nudge about an invitation — to the inviter (not
+  // opened / opened and not joined) or to the admins (a pending member never
+  // invited).
+  static const String notifRenderTitleInvitationNudgeNotOpened = 'notifRender.title.invitationNudgeNotOpened';
+  static const String notifRenderInvitationNudgeNotOpened = 'notifRender.invitationNudgeNotOpened';
+  static const String notifRenderTitleInvitationNudgeOpened = 'notifRender.title.invitationNudgeOpened';
+  static const String notifRenderInvitationNudgeOpened = 'notifRender.invitationNudgeOpened';
+  static const String notifRenderTitleInvitationNudgeNoInvite = 'notifRender.title.invitationNudgeNoInvite';
+  static const String notifRenderInvitationNudgeNoInvite = 'notifRender.invitationNudgeNoInvite';
 
   /// F-103: an admin granted or removed the reader's admin bit (`name` = who).
   static const String notifRenderTitleAdminGranted = 'notifRender.title.adminGranted';
@@ -2058,6 +2067,12 @@ abstract final class K {
     notifRenderMemberReturned,
     notifRenderTitleInvitationExpired,
     notifRenderInvitationExpired,
+    notifRenderTitleInvitationNudgeNotOpened,
+    notifRenderInvitationNudgeNotOpened,
+    notifRenderTitleInvitationNudgeOpened,
+    notifRenderInvitationNudgeOpened,
+    notifRenderTitleInvitationNudgeNoInvite,
+    notifRenderInvitationNudgeNoInvite,
     notifRenderTitleAdminGranted,
     notifRenderTitleAdminRevoked,
     notifRenderAdminGranted,

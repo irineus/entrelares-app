@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/ui/ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../deep_link_urls.dart';
 import 'package:entrelares_db_contracts/models/child.dart';
@@ -20,6 +21,7 @@ import '../theme/tokens.dart';
 import '../widgets/account_button.dart';
 import '../widgets/app_l10n.dart';
 import '../widgets/app_snack.dart';
+import '../widgets/invite_help_sheet.dart';
 import '../widgets/role_picker.dart';
 import '../widgets/sudo_sheet.dart';
 
@@ -97,6 +99,22 @@ class FamilyScreen extends StatefulWidget {
   /// F-80 PR 2: the same seam for the "Indique uma família" card's message.
   final Future<void> Function(String message)? onShareReferral;
 
+  /// F-112: the invitation whose "Ajudar a entender o convite" sheet opens as
+  /// soon as the page has loaded — `/family?help=<id>&kind=<kind>`, written by
+  /// the nudge's tap. Null opens nothing. An invitation that is no longer
+  /// open (accepted, revoked, expired) opens nothing either: the page itself
+  /// says what happened.
+  final int? inviteHelpId;
+  final String? inviteHelpKind;
+
+  /// How the sheet opens WhatsApp — a seam for widget tests; null launches
+  /// the `wa.me` link in the external app.
+  final Future<void> Function(Uri uri)? onOpenWhatsApp;
+
+  /// F-112: the help sheet's "Copiar" — a seam for widget tests; null uses
+  /// the system clipboard.
+  final Future<void> Function(String text)? onCopyText;
+
   const FamilyScreen({
     super.key,
     required this.dataSource,
@@ -112,6 +130,10 @@ class FamilyScreen extends StatefulWidget {
     this.onOpenChildren,
     this.onShareInvite,
     this.onShareReferral,
+    this.inviteHelpId,
+    this.inviteHelpKind,
+    this.onOpenWhatsApp,
+    this.onCopyText,
   });
 
   @override
@@ -169,6 +191,36 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// F-112: the help id already opened for — a rebuild of the same route
+  /// never reopens it, a NEW nudge's tap (another id) does.
+  int? _inviteHelpOpenedFor;
+
+  @override
+  void didUpdateWidget(covariant FamilyScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.inviteHelpId != oldWidget.inviteHelpId && !_loading) {
+      _maybeOpenRequestedHelp();
+    }
+  }
+
+  /// Opens the sheet the route asked for, once per id, after the page has
+  /// the invitations — and only for an open one.
+  void _maybeOpenRequestedHelp() {
+    final id = widget.inviteHelpId;
+    if (id == null || id == _inviteHelpOpenedFor) return;
+    final now = DateTime.now();
+    final invitation = _invitations
+        .where((i) => i.id == id && i.isPending(now) && !i.isExpired(now))
+        .firstOrNull;
+    if (invitation == null) return;
+    _inviteHelpOpenedFor = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openInviteHelp(invitation, AppL10n.of(context).l,
+          kind: widget.inviteHelpKind, source: 'push');
+    });
   }
 
   @override
@@ -351,6 +403,7 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
         _nameDraft.text = family?.name ?? '';
         _loading = false;
       });
+      _maybeOpenRequestedHelp();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -640,6 +693,66 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
       // clipboard instead, which is what that reader can use.
       if (!mounted) return;
       await _copyLink(invitation, l);
+    }
+  }
+
+  /// F-112 — "Ajudar a entender o convite": ready-made messages for the
+  /// invited person, each sent on WhatsApp or copied, with this invitation's
+  /// link. [source] is push / row / card for the open event; [kind] (the
+  /// nudge's) decides which section leads.
+  Future<void> _openInviteHelp(FamilyInvitation invitation, Localization l,
+      {String? kind, required String source}) async {
+    final link =
+        InviteFormRules.inviteLink(DeepLinkUrls.webOrigin, invitation.token);
+    widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpOpen,
+        props: {'source': source});
+    await showAppSheet<void>(
+      context: context,
+      builder: (sheetContext) => InviteHelpSheet(
+        link: link,
+        focus: InviteHelpRules.focusFor(kind),
+        onWhatsApp: (message, text) async {
+          widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpSend,
+              props: {'channel': 'whatsapp', 'template': message.id});
+          final uri = InviteHelpRules.whatsAppUri(text);
+          final open = widget.onOpenWhatsApp;
+          try {
+            if (open != null) {
+              await open(uri);
+            } else if (!await launchUrl(uri,
+                mode: LaunchMode.externalApplication)) {
+              throw StateError('no handler for wa.me');
+            }
+          } catch (_) {
+            // No WhatsApp and no browser to hand the link to: the message
+            // goes to the clipboard, which this reader can still paste.
+            if (!sheetContext.mounted) return;
+            await _copyHelpText(text, sheetContext, l);
+          }
+        },
+        onCopy: (message, text) {
+          widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpSend,
+              props: {'channel': 'copy', 'template': message.id});
+          _copyHelpText(text, sheetContext, l);
+        },
+      ),
+    );
+  }
+
+  Future<void> _copyHelpText(
+      String text, BuildContext sheetContext, Localization l) async {
+    try {
+      final copy = widget.onCopyText;
+      if (copy != null) {
+        await copy(text);
+      } else {
+        await Clipboard.setData(ClipboardData(text: text));
+      }
+      if (!sheetContext.mounted) return;
+      showAppSnack(sheetContext, l[KApp.inviteHelpCopied]);
+    } catch (_) {
+      if (!sheetContext.mounted) return;
+      showAppSnack(sheetContext, l[K.famErrCopy], type: AppSnackType.error);
     }
   }
 
@@ -1179,8 +1292,17 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
         _InvitationAction.resend => _resendInvite(invitation, l),
         _InvitationAction.addEmail => _emailLink(invitation, l),
         _InvitationAction.revoke => _revokeInvite(invitation, l),
+        _InvitationAction.help =>
+          _openInviteHelp(invitation, l, source: 'card'),
       },
       itemBuilder: (context) => [
+        // F-112: ready-made messages for the invited person — what the
+        // invitation is for, and how to join. A live link only.
+        if (!expired)
+          PopupMenuItem(
+            value: _InvitationAction.help,
+            child: _menuRow(Icons.forum_outlined, l[KApp.famInviteHelpMenu]),
+          ),
         if (!expired)
           PopupMenuItem(
             value: _InvitationAction.copyLink,
@@ -2085,7 +2207,7 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
 enum _MemberAction { share, invite, remove, promote, removeViewer }
 
 /// U-47: what an invitation card's ⋮ offers.
-enum _InvitationAction { copyLink, resend, addEmail, revoke }
+enum _InvitationAction { copyLink, resend, addEmail, revoke, help }
 
 /// F-62: the one question an admin answers to give a legacy invitation its
 /// placeholder — the name. E-mail and role are already the invitation's; the

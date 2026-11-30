@@ -87,6 +87,11 @@ class NotificationsScreen extends StatefulWidget {
 
   static Key familyActionKey(int id) => Key('notif-family-$id');
 
+  /// F-112: a gentle nudge about an open invitation opens Família WITH the
+  /// "Ajudar a entender o convite" sheet of that invitation. Null falls back
+  /// to [onOpenFamily].
+  final void Function(int invitationId, String? kind)? onOpenInviteHelp;
+
   /// F-81: an admin's direct change of one of my days — "Ver o dia" opens
   /// the calendar on that day's sheet. Null hides it.
   final ValueChanged<DateTime>? onOpenDay;
@@ -140,6 +145,7 @@ class NotificationsScreen extends StatefulWidget {
       this.onOpenExpenses,
       this.onOpenPlan,
       this.onOpenFamily,
+      this.onOpenInviteHelp,
       this.onOpenDay,
       this.onOpenAuditTrail,
       this.onOpenChat,
@@ -1257,15 +1263,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (open == null || !PushRouting.familyTypes.contains(notif.type)) {
       return null;
     }
+    // F-112: the nudge's kinds say what the row offers — the ready-made
+    // messages of an open invitation, or the way to send one at all.
+    final kind = notif.params?['kind'] as String?;
+    final helpId = InviteHelpRules.helpInvitationId(
+        notif.type, kind, notif.params?['invitation_id']);
+    final openHelp = widget.onOpenInviteHelp;
+    final isNudge = notif.type == InviteHelpRules.nudgeType;
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: TextButton.icon(
         key: NotificationsScreen.familyActionKey(notif.id),
-        icon: const Icon(Icons.share_outlined),
-        label: Text(l[KApp.famShareAgain]),
+        icon: Icon(helpId != null
+            ? Icons.forum_outlined
+            : isNudge
+                ? Icons.person_add_alt_1_outlined
+                : Icons.share_outlined),
+        label: Text(l[helpId != null
+            ? KApp.notifInviteHelpAction
+            : isNudge
+                ? KApp.notifSendInviteAction
+                : KApp.famShareAgain]),
         onPressed: () {
           _trackListOpen(notif.type);
-          open();
+          if (helpId != null && openHelp != null) {
+            openHelp(helpId, kind);
+          } else {
+            open();
+          }
         },
       ),
     );

@@ -126,7 +126,13 @@ const CHAT_TYPES = ['chat_message'];
 const PLAN_TYPES = ['premium_trial', 'referral_reward', 'premium_request'];
 // F-101: the invitation the reader sent expired — the Família page is where
 // "Compartilhar de novo" makes a new link.
-const FAMILY_TYPES = ['invitation_expired'];
+const FAMILY_TYPES = ['invitation_expired', 'invitation_nudge'];
+// F-112: the gentle nudge about an open invitation opens Família WITH the
+// "help them understand the invitation" sheet of that invitation
+// (`/family?help=<id>&kind=<kind>`, read by the app's `/family` route) — the same rule as
+// InviteHelpRules.helpInvitationId. `no_invite` has no invitation yet.
+const INVITE_HELP_TYPE = 'invitation_nudge';
+const INVITE_HELP_KINDS = ['not_opened', 'opened'];
 // F-78: a `plan_ending` that says the plan never started opens the calendar
 // with the wizard on today (`/?plan=first`, read by the app's `/` route).
 const PLAN_FIRST_KINDS = ['unplanned'];
@@ -151,6 +157,11 @@ function landingUrl(data) {
     return new URL('/family/plan', self.location.origin).href;
   }
   if (FAMILY_TYPES.includes(data.type)) {
+    if (data.type === INVITE_HELP_TYPE &&
+        INVITE_HELP_KINDS.includes(data.kind) &&
+        /^[1-9]\d*$/.test(data.invitation || '')) {
+      return new URL(`/family?help=${data.invitation}&kind=${data.kind}`, self.location.origin).href;
+    }
     return new URL('/family', self.location.origin).href;
   }
   if (EXPENSE_TYPES.includes(data.type)) {

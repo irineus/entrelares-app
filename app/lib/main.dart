@@ -576,7 +576,12 @@ class _EntrelaresAppState extends State<EntrelaresApp>
           StatefulShellBranch(observers: [familyRouteObserver], routes: [
             GoRoute(
               path: '/family',
-              builder: (_, _) => FamilyScreen(
+              builder: (_, state) => FamilyScreen(
+                // F-112: `?help=<id>&kind=<kind>` — the nudge's sheet.
+                inviteHelpId: InviteHelpRules.idFromQuery(
+                    state.uri.queryParameters[InviteHelpRules.routeParam]),
+                inviteHelpKind:
+                    state.uri.queryParameters[InviteHelpRules.kindParam],
                 dataSource: _dataSource,
                 adminMode: _adminMode,
                 analytics: _analytics,
@@ -729,6 +734,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                         // F-101: an expired invitation's "Compartilhar de
                         // novo" lives on the Família card.
                         onOpenFamily: () => _router.go('/family'),
+                        onOpenInviteHelp: (id, kind) => _router.go(
+                            InviteHelpRules.familyLocation(id, kind: kind)),
                         // F-81: an admin's direct change — the day, or the
                         // Histórico when it was several.
                         onOpenDay: _openDay,
@@ -1096,8 +1103,13 @@ class _EntrelaresAppState extends State<EntrelaresApp>
       }
       // F-101: the invitation expired — the Família page, where the card
       // offers "Compartilhar de novo".
+      // F-112: the gentle nudge about an open invitation opens it WITH the
+      // "Ajudar a entender o convite" sheet of that invitation.
       if (landing == NotificationLanding.family) {
-        _router.go('/family');
+        _router.go(InviteHelpRules.familyLocation(
+            InviteHelpRules.helpInvitationId(
+                data['type'], data['kind'], data['invitation']),
+            kind: data['kind']));
         return;
       }
       // U-65: a settle-up to confirm, its reminder or an expense — Despesas,
