@@ -382,10 +382,10 @@ void main() {
     // F-112: what the two nudge crons store, word for word.
     ('invitation_nudge',
         '{"kind":"not_opened","name":"Bruno Lima","invitation_id":7}',
-        'Bruno Lima ainda não abriu o convite. Uma mensagem sua, com calma, costuma ajudar.'),
+        'Bruno Lima ainda não abriu o convite. Às vezes a pessoa não entendeu para que ele serve — falar com calma ajuda. Preparamos mensagens prontas para você mandar pelo WhatsApp.'),
     ('invitation_nudge',
         '{"kind":"opened","name":"Bruno Lima","invitation_id":7}',
-        'Bruno Lima viu o convite e ainda não entrou. Às vezes leva um tempo — se quiser, conte com suas palavras para que serve o Entrelares.'),
+        'Bruno Lima abriu o convite, mas ainda não entrou. Talvez falte entender para que serve, ou como entrar — preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.'),
     ('invitation_nudge',
         '{"kind":"no_invite","name":"Bruno Lima","profile_id":9}',
         'Bruno Lima já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando Bruno Lima chegar.'),

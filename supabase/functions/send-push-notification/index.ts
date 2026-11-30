@@ -132,6 +132,12 @@ serve(async (req: Request) => {
       kind: typeof row.params?.["kind"] === "string" ? row.params["kind"] : "",
       swapRequestId: row.swap_request_id === null ? "" : String(row.swap_request_id),
       date: row.params?.["date"] ?? "",
+      // F-112: the invitation an `invitation_nudge` is about, so the tap opens
+      // the "help them understand" sheet of THAT invitation (`/family?help=`).
+      invitation: row.params?.["invitation_id"] === undefined ||
+          row.params?.["invitation_id"] === null
+        ? ""
+        : String(row.params["invitation_id"]),
     });
 
     // The only garbage collection this table gets: FCM is the authority on

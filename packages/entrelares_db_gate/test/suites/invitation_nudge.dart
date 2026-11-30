@@ -194,10 +194,11 @@ void invitationNudgeTests(GateFixture fx) {
 
       final n = await nudges(fam.adminProfile.id);
       expect(n, hasLength(1));
-      expect(n.single['title'], 'O convite ainda não foi aberto');
+      expect(n.single['title'], 'Que tal falar sobre o convite?');
       expect(n.single['message'],
-          'E2E Pai Calmo ainda não abriu o convite. Uma mensagem sua, com '
-          'calma, costuma ajudar.');
+          'E2E Pai Calmo ainda não abriu o convite. Às vezes a pessoa não '
+          'entendeu para que ele serve — falar com calma ajuda. '
+          'Preparamos mensagens prontas para você mandar pelo WhatsApp.');
       expect(n.single['params'], {
         'kind': 'not_opened',
         'name': 'E2E Pai Calmo',
@@ -227,9 +228,9 @@ void invitationNudgeTests(GateFixture fx) {
       final n = (await nudges(fam.adminProfile.id)).single;
       expect(n['title'], 'O convite foi visto');
       expect(n['message'],
-          'E2E Pai Viu viu o convite e ainda não entrou. Às vezes leva um '
-          'tempo — se quiser, conte com suas palavras para que serve o '
-          'Entrelares.');
+          'E2E Pai Viu abriu o convite, mas ainda não entrou. Talvez falte '
+          'entender para que serve, ou como entrar — preparamos mensagens '
+          'prontas, com o passo a passo, para você mandar pelo WhatsApp.');
       expect(n['params']['kind'], 'opened');
     });
 

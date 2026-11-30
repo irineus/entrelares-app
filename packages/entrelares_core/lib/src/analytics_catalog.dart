@@ -45,6 +45,13 @@ abstract final class AnalyticsEvents {
   // anything was actually sent is the share sheet's secret. `channel` only —
   // never the code, never the link.
   static const referralShare = 'referral-share';
+  // F-112, 30/11/2026 — the "help them understand the invitation" sheet.
+  // `source` = push (the nudge's tap) / row (its in-app row) / card (the
+  // invitation card's ⋮). A send is a tap on "Enviar pelo WhatsApp" or
+  // "Copiar": `channel` = whatsapp / copy, `template` = the ready-made
+  // message's token (InviteHelpRules.all) — never its text, never the link.
+  static const inviteHelpOpen = 'invite-help-open';
+  static const inviteHelpSend = 'invite-help-send';
 
   // ── Planning and the swap workflow ──────────────────────────────────────
   static const wizardStarted = 'wizard-started'; // T-78, 23/09/2026
@@ -127,6 +134,8 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.inviteNudgeClick: {'channel'},
     AnalyticsEvents.referralSignup: {'channel'},
     AnalyticsEvents.referralShare: {'channel'},
+    AnalyticsEvents.inviteHelpOpen: {'source'},
+    AnalyticsEvents.inviteHelpSend: {'channel', 'template'},
     AnalyticsEvents.wizardStarted: {},
     AnalyticsEvents.wizardCompleted: {'created', 'replaced', 'handoff'},
     AnalyticsEvents.swapRequested: {'scenario'},

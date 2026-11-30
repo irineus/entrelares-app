@@ -377,7 +377,12 @@ hours, and outside that window a nudge waits for the morning:
   ONE `invitation_nudge` to the inviter per open caregiver invitation,
   `invitation.founder_nudge_hours` (default 24, 6–72) after it was created —
   kind `not_opened` or `opened`, read from `family_invitations.opened_at`;
-  ledger `founder_nudged_at` on the row.
+  ledger `founder_nudged_at` on the row. Both wordings say the other person
+  may not have understood what the invitation is for and offer ready-made
+  messages: the tap opens the app's *Ajudar a entender o convite* sheet
+  (`InviteHelpRules`, `/family?help=<id>&kind=<kind>`; `send-push-notification`
+  carries `invitation` in the payload for it), WhatsApp or copy, the
+  invitation's link last.
 - **`pending-invite-nudges-hourly`** → `pending_invite_nudges_due()`. ONE
   `invitation_nudge` of kind `no_invite` to every live admin, per pending member
   (F-56) never invited (no invitation row and no `invitation_created` in

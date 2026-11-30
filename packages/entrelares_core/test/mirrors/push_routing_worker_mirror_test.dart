@@ -252,6 +252,21 @@ void main() {
     expect(worker, contains('/reports?tab=history'));
     // F-101: the Família page, for an expired invitation.
     expect(worker, contains("'/family'"));
+    // F-112: the help sheet of the nudged invitation — the kinds, the type
+    // and the query the app's `/family` route reads.
+    expect(
+        _stringList(worker, RegExp(r'const INVITE_HELP_KINDS = \[([^\]]*)\]'),
+                _worker)
+            .toSet(),
+        InviteHelpRules.helpKinds);
+    expect(worker,
+        contains("const INVITE_HELP_TYPE = '${InviteHelpRules.nudgeType}'"));
+    expect(worker,
+        contains('/family?${InviteHelpRules.routeParam}=\${data.invitation}'));
+    expect(repoFile('app/lib/main.dart'),
+        contains('queryParameters[InviteHelpRules.routeParam]'));
+    expect(repoFile('supabase/functions/send-push-notification/index.ts'),
+        contains('invitation: '));
     // U-65: Despesas, the route main.dart declares.
     expect(worker, contains("'/expenses'"));
     expect(repoFile('app/lib/main.dart'), contains("path: '/expenses'"));

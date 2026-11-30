@@ -29,7 +29,14 @@
 --      (`founder_nudged_at`), `invitation.founder_nudge_hours` after it was
 --      created (default 24, 6–72), only while it is open (not accepted, not
 --      revoked, not expired; F-113 adds "not declined"). Two wordings by
---      state — kind `not_opened` / `opened`. Never a second one: the next
+--      state — kind `not_opened` / `opened` — and both say the same thing
+--      first (owner, 30/11/2026): the other person may not have understood
+--      what the invitation is for, a calm conversation helps, and there are
+--      ready-made messages to send on WhatsApp. The tap opens them (the app's
+--      "help them understand the invitation" sheet, InviteHelpRules), led by
+--      "what it is for" or, once opened, by "how to join"; the push carries
+--      `invitation` so the sheet is the right invitation's. Never a second
+--      one: the next
 --      thing the inviter may hear about this row is F-101's expiry.
 --   4. ONE nudge per pending member never invited (`pending_invite_nudges`),
 --      `onboarding.pending_invite_nudge_hours` after the placeholder was
@@ -101,7 +108,7 @@ VALUES
 	 'F-112: horas depois de criado o convite até o lembrete gentil a quem convidou, se ainda não houve resposta.',
 	 false, 'hours', 'normal', 6, 72,
 	 jsonb_build_object(
-		'controls', 'Quanto tempo depois de criar um convite quem convidou recebe UM lembrete gentil, enquanto o convite segue aberto: "ainda não abriu o convite" ou "viu o convite e ainda não entrou" (push e no app, uma vez por convite).',
+		'controls', 'Quanto tempo depois de criar um convite quem convidou recebe UM lembrete gentil, enquanto o convite segue aberto: "ainda não abriu o convite" ou "abriu o convite, mas ainda não entrou", com mensagens prontas para mandar pelo WhatsApp (push e no app, uma vez por convite).',
 		'shown_at', jsonb_build_array('push', 'app'),
 		'if_increased', 'O lembrete chega mais tarde — mais perto do fim da validade do convite, quando o momento de quem foi convidado já passou (a mediana de quem entra é menos de uma hora).',
 		'if_decreased', 'O lembrete chega mais cedo; poucas horas depois do convite pode soar como cobrança.',
@@ -305,13 +312,13 @@ BEGIN
 		-- device rebuilds them from `params` in its own language.
 		INSERT INTO public.notifications (recipient_profile_id, type, title, message, params)
 		VALUES (r.invited_by, 'invitation_nudge',
-		        CASE v_kind WHEN 'not_opened' THEN 'O convite ainda não foi aberto'
+		        CASE v_kind WHEN 'not_opened' THEN 'Que tal falar sobre o convite?'
 		                    ELSE 'O convite foi visto' END,
 		        CASE v_kind
 		          WHEN 'not_opened' THEN
-		            '' || v_name || ' ainda não abriu o convite. Uma mensagem sua, com calma, costuma ajudar.'
+		            '' || v_name || ' ainda não abriu o convite. Às vezes a pessoa não entendeu para que ele serve — falar com calma ajuda. Preparamos mensagens prontas para você mandar pelo WhatsApp.'
 		          ELSE
-		            '' || v_name || ' viu o convite e ainda não entrou. Às vezes leva um tempo — se quiser, conte com suas palavras para que serve o Entrelares.'
+		            '' || v_name || ' abriu o convite, mas ainda não entrou. Talvez falte entender para que serve, ou como entrar — preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.'
 		        END,
 		        jsonb_build_object('kind', v_kind, 'name', v_name, 'invitation_id', r.id));
 

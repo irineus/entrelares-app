@@ -231,6 +231,20 @@ abstract final class KApp {
   static const String famInviteEmailUnsentBadge = 'app.fam.inviteEmailUnsentBadge';
   static const String famInviteEmailUnsentHint = 'app.fam.inviteEmailUnsentHint';
   static const String famShareAgain = 'app.fam.shareAgain';
+  // F-112: the "help them understand the invitation" sheet and its doors.
+  static const String inviteHelpTitle = 'app.inviteHelp.title';
+  static const String inviteHelpIntro = 'app.inviteHelp.intro';
+  static const String inviteHelpPurposeHeading = 'app.inviteHelp.purposeHeading';
+  static const String inviteHelpStepsHeading = 'app.inviteHelp.stepsHeading';
+  static const String inviteHelpWhatsApp = 'app.inviteHelp.whatsApp';
+  static const String inviteHelpCopy = 'app.inviteHelp.copy';
+  static const String inviteHelpCopied = 'app.inviteHelp.copied';
+  static const String inviteHelpMsgPurposeCalendar = 'app.inviteHelp.msg.purposeCalendar';
+  static const String inviteHelpMsgPurposeTogether = 'app.inviteHelp.msg.purposeTogether';
+  static const String inviteHelpMsgSteps = 'app.inviteHelp.msg.steps';
+  static const String famInviteHelpMenu = 'app.fam.inviteHelpMenu';
+  static const String notifInviteHelpAction = 'app.notif.inviteHelpAction';
+  static const String notifSendInviteAction = 'app.notif.sendInviteAction';
   static const String famShareInvite = 'app.fam.shareInvite';
   static const String famInviteByEmail = 'app.fam.inviteByEmail';
   static const String famInviteLinkLabel = 'app.fam.inviteLinkLabel';
@@ -1219,6 +1233,19 @@ abstract final class KApp {
     famInviteEmailUnsentBadge,
     famInviteEmailUnsentHint,
     famShareAgain,
+    inviteHelpTitle,
+    inviteHelpIntro,
+    inviteHelpPurposeHeading,
+    inviteHelpStepsHeading,
+    inviteHelpWhatsApp,
+    inviteHelpCopy,
+    inviteHelpCopied,
+    inviteHelpMsgPurposeCalendar,
+    inviteHelpMsgPurposeTogether,
+    inviteHelpMsgSteps,
+    famInviteHelpMenu,
+    notifInviteHelpAction,
+    notifSendInviteAction,
     famShareInvite,
     famInviteByEmail,
     famInviteLinkLabel,
@@ -2115,6 +2142,19 @@ abstract final class StringsAppPtBr {
         'O e-mail não saiu. Compartilhe o link — pelo WhatsApp costuma '
             'funcionar melhor.',
     KApp.famShareAgain: 'Compartilhar de novo',
+    KApp.inviteHelpTitle: 'Ajudar a entender o convite',
+    KApp.inviteHelpIntro: 'Quem recebe um convite nem sempre entende para que ele serve, ou como entrar. Falar com calma costuma ajudar: escolha uma mensagem pronta e mande pelo WhatsApp — ou copie e mande do seu jeito.',
+    KApp.inviteHelpPurposeHeading: 'Para que serve',
+    KApp.inviteHelpStepsHeading: 'Como entrar',
+    KApp.inviteHelpWhatsApp: 'Enviar pelo WhatsApp',
+    KApp.inviteHelpCopy: 'Copiar',
+    KApp.inviteHelpCopied: 'Mensagem copiada',
+    KApp.inviteHelpMsgPurposeCalendar: 'Oi! Comecei a usar o Entrelares para organizar o calendário da criança. A ideia é a gente ver os mesmos dias — quem fica com a criança em cada um, os horários de entrega e as trocas que combinarmos —, tudo num lugar só, sem depender de mensagens soltas. O convite é este:',
+    KApp.inviteHelpMsgPurposeTogether: 'Oi! Queria que a gente tivesse um calendário só para a criança, com os dias de cada um. Fica mais fácil combinar as trocas, evitar desencontros e ter tudo registrado. Quando puder, dá uma olhada:',
+    KApp.inviteHelpMsgSteps: 'Oi! Para entrar no calendário da criança é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) o calendário da família já aparece para você. Se travar em algum passo, me avise que eu ajudo.',
+    KApp.famInviteHelpMenu: 'Ajudar a entender o convite',
+    KApp.notifInviteHelpAction: 'Ver mensagens prontas',
+    KApp.notifSendInviteAction: 'Mandar o convite',
     KApp.famShareInvite: 'Compartilhar convite',
     KApp.famInviteByEmail: 'Convidar por e-mail',
     KApp.famInviteLinkLabel: 'Convite por link',
@@ -3105,6 +3145,19 @@ abstract final class StringsAppEn {
         'The e-mail did not go out. Share the link — WhatsApp usually works '
             'best.',
     KApp.famShareAgain: 'Share again',
+    KApp.inviteHelpTitle: 'Help them understand the invitation',
+    KApp.inviteHelpIntro: 'Whoever gets an invitation does not always understand what it is for, or how to join. Talking calmly usually helps: pick a ready-made message and send it on WhatsApp — or copy it and send it your own way.',
+    KApp.inviteHelpPurposeHeading: 'What it is for',
+    KApp.inviteHelpStepsHeading: 'How to join',
+    KApp.inviteHelpWhatsApp: 'Send on WhatsApp',
+    KApp.inviteHelpCopy: 'Copy',
+    KApp.inviteHelpCopied: 'Message copied',
+    KApp.inviteHelpMsgPurposeCalendar: "Hi! I started using Entrelares to organize the child's calendar. The idea is that we both see the same days — who has the child on each one, the handoff times and the swaps we agree on —, all in one place, without relying on scattered messages. Here is the invitation:",
+    KApp.inviteHelpMsgPurposeTogether: "Hi! I'd like us to have a single calendar for the child, with each of our days. It makes it easier to agree on swaps, avoid mix-ups and keep everything on record. Take a look when you can:",
+    KApp.inviteHelpMsgSteps: "Hi! Joining the child's calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) the family's calendar shows up for you. If you get stuck on any step, tell me and I'll help.",
+    KApp.famInviteHelpMenu: 'Help them understand the invitation',
+    KApp.notifInviteHelpAction: 'See ready-made messages',
+    KApp.notifSendInviteAction: 'Send the invitation',
     KApp.famShareInvite: 'Share invitation',
     KApp.famInviteByEmail: 'Invite by e-mail',
     KApp.famInviteLinkLabel: 'Invitation by link',

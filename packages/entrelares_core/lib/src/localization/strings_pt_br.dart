@@ -750,10 +750,10 @@ abstract final class StringsPtBr {
     K.notifRenderMemberJoined: '{0} juntou-se à família. Confira o calendário para incluí-lo no planejamento.',
     K.notifRenderTitleInvitationExpired: 'O convite expirou',
     K.notifRenderInvitationExpired: '{0} não respondeu ao convite e o link expirou. Compartilhe de novo — um link pelo WhatsApp costuma funcionar melhor.',
-    K.notifRenderTitleInvitationNudgeNotOpened: 'O convite ainda não foi aberto',
-    K.notifRenderInvitationNudgeNotOpened: '{0} ainda não abriu o convite. Uma mensagem sua, com calma, costuma ajudar.',
+    K.notifRenderTitleInvitationNudgeNotOpened: 'Que tal falar sobre o convite?',
+    K.notifRenderInvitationNudgeNotOpened: '{0} ainda não abriu o convite. Às vezes a pessoa não entendeu para que ele serve — falar com calma ajuda. Preparamos mensagens prontas para você mandar pelo WhatsApp.',
     K.notifRenderTitleInvitationNudgeOpened: 'O convite foi visto',
-    K.notifRenderInvitationNudgeOpened: '{0} viu o convite e ainda não entrou. Às vezes leva um tempo — se quiser, conte com suas palavras para que serve o Entrelares.',
+    K.notifRenderInvitationNudgeOpened: '{0} abriu o convite, mas ainda não entrou. Talvez falte entender para que serve, ou como entrar — preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.',
     K.notifRenderTitleInvitationNudgeNoInvite: 'O convite ainda não foi enviado',
     K.notifRenderInvitationNudgeNoInvite: '{0} já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando {0} chegar.',
     // F-103: byte-identical to what set_member_admin() stores.
