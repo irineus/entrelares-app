@@ -189,6 +189,15 @@ abstract final class NotificationRenderer {
       case 'invitation_expired' when name != null:
         return l.format(K.notifRenderInvitationExpired, [name]);
 
+      // F-112: the one gentle nudge — to the inviter, by whether the link was
+      // opened; to the admins, about a pending member never invited.
+      case 'invitation_nudge' when name != null && kind == 'not_opened':
+        return l.format(K.notifRenderInvitationNudgeNotOpened, [name]);
+      case 'invitation_nudge' when name != null && kind == 'opened':
+        return l.format(K.notifRenderInvitationNudgeOpened, [name]);
+      case 'invitation_nudge' when name != null && kind == 'no_invite':
+        return l.format(K.notifRenderInvitationNudgeNoInvite, [name]);
+
       // F-103: an admin granted or removed the reader's admin bit.
       case 'admin_changed' when name != null && kind == 'granted':
         return l.format(K.notifRenderAdminGranted, [name]);
@@ -554,6 +563,14 @@ abstract final class NotificationRenderer {
       'member_joined' => K.notifRenderTitleMemberJoined,
       'invitation_expired' =>
         p['name'] == null ? null : K.notifRenderTitleInvitationExpired,
+      'invitation_nudge' => p['name'] == null
+          ? null
+          : switch (kind) {
+              'not_opened' => K.notifRenderTitleInvitationNudgeNotOpened,
+              'opened' => K.notifRenderTitleInvitationNudgeOpened,
+              'no_invite' => K.notifRenderTitleInvitationNudgeNoInvite,
+              _ => null,
+            },
       'admin_changed' => switch (kind) {
           'granted' => K.notifRenderTitleAdminGranted,
           'revoked' => K.notifRenderTitleAdminRevoked,

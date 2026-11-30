@@ -8,6 +8,7 @@ import 'suites/account_deletion.dart';
 import 'suites/acquisition_source.dart';
 import 'suites/signup_child.dart';
 import 'suites/invitation_expiry.dart';
+import 'suites/invitation_nudge.dart';
 import 'suites/premium_request.dart';
 import 'suites/admin_bit_notice.dart';
 import 'suites/admin_change_notice.dart';
@@ -242,6 +243,9 @@ void main() {
   signupChildTests(fx);
   // F-101: the inviting admin is told once when an invitation expires.
   invitationExpiryTests(fx);
+  // F-112: the invitation was opened (stamped on the server), and one gentle
+  // nudge to the founder / to the admins of a pending member never invited.
+  invitationNudgeTests(fx);
   // F-102: a member's ask for Premium — to the admins, once a day.
   premiumRequestTests(fx);
   // F-103: the member whose admin bit changed is told, once per change.

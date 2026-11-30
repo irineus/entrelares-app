@@ -100,6 +100,14 @@ void main() {
           NotificationLanding.family);
     });
 
+    test('every invitation nudge opens the Família page (F-112)', () {
+      for (final kind in ['not_opened', 'opened', 'no_invite']) {
+        expect(PushRouting.landingFor('invitation_nudge', kind: kind),
+            NotificationLanding.family,
+            reason: kind);
+      }
+    });
+
     test("the Premium trial's end opens the plan page (F-77)", () {
       expect(PushRouting.landingFor('premium_trial', kind: 'ending'),
           NotificationLanding.plan);

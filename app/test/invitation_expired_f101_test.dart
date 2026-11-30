@@ -78,6 +78,7 @@ void main() {
         NotificationLanding.family);
     expect(PushRouting.landingFor('invitation_expired'),
         NotificationLanding.family);
-    expect(PushRouting.familyTypes, {'invitation_expired'});
+    // F-112 added its nudge to the same page.
+    expect(PushRouting.familyTypes, {'invitation_expired', 'invitation_nudge'});
   });
 }

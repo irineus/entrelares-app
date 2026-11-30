@@ -35,6 +35,8 @@ const _bulletinKeys = {
   'invitee_joined', 'paid', 'referred_others', 'test_cohort',
   // F-108: the invite step in the family's first 7 days
   'pending_no_invite_7d', 'invited_7d', 'invitee_joined_7d',
+  // F-112: an invitation opened by its invitee in those 7 days
+  'invitations_opened_7d',
 };
 
 Set<String> _keysOf(Object? node) => switch (node) {

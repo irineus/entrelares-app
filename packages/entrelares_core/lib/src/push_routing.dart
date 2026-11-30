@@ -143,7 +143,10 @@ abstract final class PushRouting {
   static const Set<String> _plan = planTypes;
 
   /// F-101: the types that open the Família page.
-  static const Set<String> familyTypes = {'invitation_expired'};
+  /// F-112: the gentle nudge too, every kind — the invitation card (or the
+  /// pending member's ⋮ Convidar) is where the reader acts. U-71 moves
+  /// `opened` to its tips when it ships.
+  static const Set<String> familyTypes = {'invitation_expired', 'invitation_nudge'};
 
   /// U-65: the types that open Despesas — an expense the reader takes part in
   /// changed, a settle-up waits for the reader's confirmation, or the one who

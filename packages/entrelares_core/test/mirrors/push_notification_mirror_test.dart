@@ -201,6 +201,45 @@ void main() {
       }
     });
 
+    // F-112 — the third silent drop of the same family. `renderMembership` is
+    // reached ONLY for the types listed in `MEMBERSHIP_TYPES`; anything else
+    // falls to the date guard, and a type that states no day is dropped there
+    // as "unrenderable". F-101 wrote its `case "invitation_expired":` inside
+    // the function and never listed the type, so from 08/10 to 30/11/2026 no
+    // expiry notice ever rang a phone — the row, the badge and the copy mirror
+    // above were all fine. A branch is only real if the list lets it be reached.
+    test('every renderMembership branch is a type MEMBERSHIP_TYPES lets in', () {
+      final source = _pushSource();
+      final listBlock = RegExp(
+              r'const MEMBERSHIP_TYPES[^=]*=\s*\[([\s\S]*?)\];')
+          .firstMatch(source);
+      expect(listBlock, isNotNull,
+          reason: '`const MEMBERSHIP_TYPES` not found in push.ts.');
+      final listed = RegExp('"([a-z_]+)"')
+          .allMatches(listBlock!.group(1)!)
+          .map((m) => m.group(1)!)
+          .toSet();
+
+      final body = source.substring(
+          source.indexOf('function renderMembership('),
+          source.indexOf('export interface PushCopy'));
+      // The outer switch is on `type` and its cases are the only ones at two
+      // tabs of indentation; the inner `kind` switches sit deeper.
+      final branches = RegExp(r'^\t\tcase "([a-z_]+)":', multiLine: true)
+          .allMatches(body)
+          .map((m) => m.group(1)!)
+          .toSet();
+      expect(branches, isNotEmpty);
+      expect(branches.difference(listed), isEmpty,
+          reason: 'a renderMembership branch no push can ever reach.');
+      expect(listed.difference(branches), isEmpty,
+          reason: 'a listed membership type with no copy is dropped.');
+      for (final type in listed) {
+        expect(_pushTypesFromTs(), contains(type),
+            reason: '`$type` is rendered but never pushed.');
+      }
+    });
+
     // F-52 — the assertion that exists because its defect SHIPPED, twice, and
     // was silent both times.
     //

@@ -126,7 +126,7 @@ const CHAT_TYPES = ['chat_message'];
 const PLAN_TYPES = ['premium_trial', 'referral_reward', 'premium_request'];
 // F-101: the invitation the reader sent expired — the Família page is where
 // "Compartilhar de novo" makes a new link.
-const FAMILY_TYPES = ['invitation_expired'];
+const FAMILY_TYPES = ['invitation_expired', 'invitation_nudge'];
 // F-78: a `plan_ending` that says the plan never started opens the calendar
 // with the wizard on today (`/?plan=first`, read by the app's `/` route).
 const PLAN_FIRST_KINDS = ['unplanned'];

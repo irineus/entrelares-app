@@ -119,6 +119,9 @@ interface CohortStats {
   pending_no_invite_7d?: number;
   invited_7d?: number;
   invitee_joined_7d?: number;
+  // F-112: an invitation of the family opened by its invitee in those 7 days.
+  // Counted from 30/11/2026 (the instrument's start); absent on an older stack.
+  invitations_opened_7d?: number;
   paid: number;
   referred_others: number;
 }
@@ -145,7 +148,9 @@ function cohortLine(c: CohortStats): string {
     ` · convidaram ${c.invited} · convidado entrou ${c.invitee_joined}` +
     (c.invited_7d === undefined ? "" :
       ` · em 7 dias: pendente sem convite ${c.pending_no_invite_7d ?? 0}` +
-      `, convite criado ${c.invited_7d}, convidado entrou ${c.invitee_joined_7d ?? 0}`) +
+      `, convite criado ${c.invited_7d}` +
+      (c.invitations_opened_7d === undefined ? "" : `, convite aberto ${c.invitations_opened_7d}`) +
+      `, convidado entrou ${c.invitee_joined_7d ?? 0}`) +
     ` · pagaram ${c.paid} · indicaram ${c.referred_others}`;
 }
 
