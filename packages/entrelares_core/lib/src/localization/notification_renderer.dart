@@ -191,10 +191,15 @@ abstract final class NotificationRenderer {
 
       // F-112: the one gentle nudge — to the inviter, by whether the link was
       // opened; to the admins, about a pending member never invited.
-      case 'invitation_nudge' when name != null && kind == 'not_opened':
-        return l.format(K.notifRenderInvitationNudgeNotOpened, [name]);
-      case 'invitation_nudge' when name != null && kind == 'opened':
-        return l.format(K.notifRenderInvitationNudgeOpened, [name]);
+      // Both name the family the invitation joins (`family`).
+      case 'invitation_nudge'
+          when name != null && p['family'] != null && kind == 'not_opened':
+        return l.format(
+            K.notifRenderInvitationNudgeNotOpened, [name, p['family']!]);
+      case 'invitation_nudge'
+          when name != null && p['family'] != null && kind == 'opened':
+        return l.format(
+            K.notifRenderInvitationNudgeOpened, [name, p['family']!]);
       case 'invitation_nudge' when name != null && kind == 'no_invite':
         return l.format(K.notifRenderInvitationNudgeNoInvite, [name]);
 

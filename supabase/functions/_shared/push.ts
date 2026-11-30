@@ -411,9 +411,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.memberJoined": "{0} juntou-se à família. Confira o calendário para incluí-lo no planejamento.",
 		"notifRender.invitationExpired": "{0} não respondeu ao convite e o link expirou. Compartilhe de novo — um link pelo WhatsApp costuma funcionar melhor.",
 		"notifRender.title.invitationNudgeNotOpened": "Que tal falar sobre o convite?",
-		"notifRender.invitationNudgeNotOpened": "{0} ainda não abriu o convite. Às vezes a pessoa não entendeu para que ele serve — falar com calma ajuda. Preparamos mensagens prontas para você mandar pelo WhatsApp.",
+		"notifRender.invitationNudgeNotOpened": "{0} ainda não abriu o convite para se juntar à família {1}. Para ajudar a entender o objetivo de se juntar a você no Entrelares, preparamos mensagens prontas para você mandar pelo WhatsApp.",
 		"notifRender.title.invitationNudgeOpened": "O convite foi visto",
-		"notifRender.invitationNudgeOpened": "{0} abriu o convite, mas ainda não entrou. Talvez falte entender para que serve, ou como entrar — preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.",
+		"notifRender.invitationNudgeOpened": "{0} abriu o convite, mas ainda não se juntou a você na família {1}. Para ajudar a outra pessoa a entender a ideia do Entrelares, no que ele pode ajudar e como entrar, preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.",
 		"notifRender.title.invitationNudgeNoInvite": "O convite ainda não foi enviado",
 		"notifRender.invitationNudgeNoInvite": "{0} já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando {0} chegar.",
 		"notifRender.title.adminGranted": "Você agora é administrador(a)",
@@ -550,9 +550,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.memberJoined": "{0} joined the family. Check the calendar to include them in the planning.",
 		"notifRender.invitationExpired": "{0} did not answer the invitation and the link expired. Share it again — a WhatsApp link usually works best.",
 		"notifRender.title.invitationNudgeNotOpened": "How about talking about the invitation?",
-		"notifRender.invitationNudgeNotOpened": "{0} has not opened the invitation yet. Sometimes it is not clear what it is for — talking calmly helps. We prepared ready-made messages for you to send on WhatsApp.",
+		"notifRender.invitationNudgeNotOpened": "{0} has not opened the invitation to join the family {1} yet. To help them understand why it is worth joining you on Entrelares, we prepared ready-made messages for you to send on WhatsApp.",
 		"notifRender.title.invitationNudgeOpened": "The invitation was seen",
-		"notifRender.invitationNudgeOpened": "{0} opened the invitation but has not joined yet. Maybe it is not clear what it is for, or how to join — we prepared ready-made messages, with the steps, for you to send on WhatsApp.",
+		"notifRender.invitationNudgeOpened": "{0} opened the invitation but has not joined you in the family {1} yet. To help them understand the idea of Entrelares, what it can help with and how to join, we prepared ready-made messages, with the steps, for you to send on WhatsApp.",
 		"notifRender.title.invitationNudgeNoInvite": "The invitation has not been sent yet",
 		"notifRender.invitationNudgeNoInvite": "{0} is already in the family but has not received the invitation. Whenever you feel ready, send it — the calendar will be ready for when {0} arrives.",
 		"notifRender.title.adminGranted": "You are now an admin",
@@ -668,10 +668,13 @@ function renderMembership(lang: Lang, type: string, params: PushParams): PushCop
 		case "invitation_nudge":
 			if (params["name"] === undefined) return null;
 			switch (kind) {
+				// F-112: both name the family the invitation joins (`family`).
 				case "not_opened":
-					return { title: fmt(lang, K.titleInvitationNudgeNotOpened), body: fmt(lang, K.invitationNudgeNotOpened, [who]) };
+					if (params["family"] === undefined) return null;
+					return { title: fmt(lang, K.titleInvitationNudgeNotOpened), body: fmt(lang, K.invitationNudgeNotOpened, [who, params["family"]]) };
 				case "opened":
-					return { title: fmt(lang, K.titleInvitationNudgeOpened), body: fmt(lang, K.invitationNudgeOpened, [who]) };
+					if (params["family"] === undefined) return null;
+					return { title: fmt(lang, K.titleInvitationNudgeOpened), body: fmt(lang, K.invitationNudgeOpened, [who, params["family"]]) };
 				case "no_invite":
 					return { title: fmt(lang, K.titleInvitationNudgeNoInvite), body: fmt(lang, K.invitationNudgeNoInvite, [who]) };
 				default:

@@ -93,6 +93,12 @@ void invitationNudgeTests(GateFixture fx) {
               .order('id', ascending: true))
           .cast<Map<String, dynamic>>();
 
+  Future<String> familyName(ThrowawayFamily fam) async => (await fx.service
+          .from('families')
+          .select('name')
+          .eq('id', fam.familyId))
+      .single['name'] as String;
+
   Future<List<Map<String, dynamic>>> opens(int invitationId) async =>
       (await fx.service
               .from('invitation_opens')
@@ -195,13 +201,16 @@ void invitationNudgeTests(GateFixture fx) {
       final n = await nudges(fam.adminProfile.id);
       expect(n, hasLength(1));
       expect(n.single['title'], 'Que tal falar sobre o convite?');
+      final family = await familyName(fam);
       expect(n.single['message'],
-          'E2E Pai Calmo ainda não abriu o convite. Às vezes a pessoa não '
-          'entendeu para que ele serve — falar com calma ajuda. '
-          'Preparamos mensagens prontas para você mandar pelo WhatsApp.');
+          'E2E Pai Calmo ainda não abriu o convite para se juntar à família '
+          '$family. Para ajudar a entender o objetivo de se juntar a você no '
+          'Entrelares, preparamos mensagens prontas para você mandar pelo '
+          'WhatsApp.');
       expect(n.single['params'], {
         'kind': 'not_opened',
         'name': 'E2E Pai Calmo',
+        'family': family,
         'invitation_id': inv.invitationId,
       });
       // The other member did not send it and hears nothing.
@@ -227,10 +236,13 @@ void invitationNudgeTests(GateFixture fx) {
       expect(due.single['kind'], 'opened');
       final n = (await nudges(fam.adminProfile.id)).single;
       expect(n['title'], 'O convite foi visto');
+      final family = await familyName(fam);
       expect(n['message'],
-          'E2E Pai Viu abriu o convite, mas ainda não entrou. Talvez falte '
-          'entender para que serve, ou como entrar — preparamos mensagens '
-          'prontas, com o passo a passo, para você mandar pelo WhatsApp.');
+          'E2E Pai Viu abriu o convite, mas ainda não se juntou a você na '
+          'família $family. Para ajudar a outra pessoa a entender a ideia do '
+          'Entrelares, no que ele pode ajudar e como entrar, preparamos '
+          'mensagens prontas, com o passo a passo, para você mandar pelo '
+          'WhatsApp.');
       expect(n['params']['kind'], 'opened');
     });
 

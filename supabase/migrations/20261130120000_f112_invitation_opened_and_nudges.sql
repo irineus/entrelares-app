@@ -257,9 +257,10 @@ SET search_path TO 'public'
 AS $$
 DECLARE
 	v_hours int := public.setting_int('invitation.founder_nudge_hours', 24);
-	r       record;
-	v_name  text;
-	v_kind  text;
+	r        record;
+	v_name   text;
+	v_kind   text;
+	v_family text;
 BEGIN
 	FOR r IN
 		SELECT i.id, i.family_id, i.email, i.invited_by, i.profile_id, i.opened_at
@@ -302,6 +303,14 @@ BEGIN
 			CONTINUE;
 		END IF;
 
+		-- The family the invitation joins — both wordings name it (owner,
+		-- 30/11/2026: "se juntar a você na família X").
+		SELECT NULLIF(btrim(f.name), '') INTO v_family
+		  FROM public.families f WHERE f.id = r.family_id;
+		IF v_family IS NULL THEN
+			CONTINUE;
+		END IF;
+
 		v_kind := CASE WHEN r.opened_at IS NULL THEN 'not_opened' ELSE 'opened' END;
 
 		UPDATE public.family_invitations
@@ -316,11 +325,12 @@ BEGIN
 		                    ELSE 'O convite foi visto' END,
 		        CASE v_kind
 		          WHEN 'not_opened' THEN
-		            '' || v_name || ' ainda não abriu o convite. Às vezes a pessoa não entendeu para que ele serve — falar com calma ajuda. Preparamos mensagens prontas para você mandar pelo WhatsApp.'
+		            '' || v_name || ' ainda não abriu o convite para se juntar à família ' || v_family || '. Para ajudar a entender o objetivo de se juntar a você no Entrelares, preparamos mensagens prontas para você mandar pelo WhatsApp.'
 		          ELSE
-		            '' || v_name || ' abriu o convite, mas ainda não entrou. Talvez falte entender para que serve, ou como entrar — preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.'
+		            '' || v_name || ' abriu o convite, mas ainda não se juntou a você na família ' || v_family || '. Para ajudar a outra pessoa a entender a ideia do Entrelares, no que ele pode ajudar e como entrar, preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.'
 		        END,
-		        jsonb_build_object('kind', v_kind, 'name', v_name, 'invitation_id', r.id));
+		        jsonb_build_object('kind', v_kind, 'name', v_name, 'family', v_family,
+		                           'invitation_id', r.id));
 
 		invitation_id := r.id;
 		profile_id    := r.invited_by;
