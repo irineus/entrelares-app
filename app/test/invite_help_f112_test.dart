@@ -3,7 +3,7 @@
 // the one place an invitation leaves from, in the founder's voice: templates
 // with the invited person's and the children's first names, editable, the
 // link always alone on the last line, and a picture of the next days; U-71
-// adds the calm tips, unfolded the first time.
+// adds the calm tips, folded: the founder opens them only if they want.
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +16,6 @@ import 'package:entrelares_app/deep_link_urls.dart';
 import 'package:entrelares_app/screens/family_screen.dart';
 import 'package:entrelares_app/screens/notifications_screen.dart';
 import 'package:entrelares_app/services/admin_mode.dart';
-import 'package:entrelares_app/services/invite_tips_prefs.dart';
 import 'package:entrelares_app/services/notification_badge.dart';
 import 'package:entrelares_app/services/sudo_service.dart';
 import 'package:entrelares_app/widgets/app_l10n.dart';
@@ -32,18 +31,6 @@ class _Sent {
   final List<Uri> whatsApp = [];
   final List<String> copied = [];
   final List<(String, int?)> shared = [];
-}
-
-class _Tips implements InviteTipsPrefs {
-  @override
-  bool seen;
-  int marks = 0;
-  _Tips(this.seen);
-  @override
-  Future<void> markSeen() async {
-    marks++;
-    seen = true;
-  }
 }
 
 /// A pending seat ("Eva Pendente") with its open link, and Lia as the child.
@@ -78,7 +65,6 @@ Future<_Sent> _pump(
   int? helpId,
   String? helpKind,
   FakeFunnel? funnel,
-  InviteTipsPrefs? tips,
 }) async {
   final sent = _Sent();
   await tester.binding.setSurfaceSize(const Size(800, 2400));
@@ -98,7 +84,6 @@ Future<_Sent> _pump(
         onCopyText: (text) async => sent.copied.add(text),
         onShareInvite: (text, {image}) async =>
             sent.shared.add((text, image?.length)),
-        inviteTipsPrefs: tips,
       ),
     ),
   ));
@@ -213,6 +198,14 @@ void main() {
         findsNothing);
     expect(find.text(_pt.format(KApp.inviteHelpImageTitle, ['Lia'])),
         findsOneWidget);
+    // The window as dates — weekday letters alone do not say which week.
+    final today = FamilyTime.today();
+    expect(
+        find.text(_pt.format(KApp.inviteHelpImageRange, [
+          _pt.formatDateShort(today),
+          _pt.formatDateShort(today.add(const Duration(days: 13))),
+        ])),
+        findsOneWidget);
     // Planned: the "plan first" tip has nothing to say.
     expect(find.text(_pt[KApp.inviteTipPlanFirst]), findsNothing);
 
@@ -247,27 +240,24 @@ void main() {
     await _openFromCard(tester);
     expect(find.byKey(InviteHelpSheet.pictureKey), findsNothing);
     expect(find.byKey(InviteHelpSheet.imageToggleKey), findsNothing);
+    await tester.ensureVisible(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.tap(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.pumpAndSettle();
     expect(find.text(_pt[KApp.inviteTipPlanFirst]), findsOneWidget);
   });
 
-  testWidgets('the tips unfold the first time, and that is remembered',
+  testWidgets('the tips open folded, always; one tap unfolds them',
       (tester) async {
-    final tips = _Tips(false);
-    await _pump(tester, _family(), tips: tips);
-    await _openFromCard(tester);
-    expect(find.text(_pt[KApp.inviteTipsTitle]), findsOneWidget);
-    expect(find.text(_pt.format(KApp.inviteTipChild, ['Lia'])), findsOneWidget);
-    expect(find.text(_pt[KApp.inviteTipIfNot]), findsOneWidget);
-    expect(tips.marks, 1);
-  });
-
-  testWidgets('once seen, the tips open folded', (tester) async {
-    final seen = _Tips(true);
-    await _pump(tester, _family(), tips: seen);
+    await _pump(tester, _family());
     await _openFromCard(tester);
     expect(find.text(_pt[KApp.inviteTipsTitle]), findsOneWidget);
     expect(find.text(_pt[KApp.inviteTipIfNot]), findsNothing);
-    expect(seen.marks, 0);
+
+    await tester.ensureVisible(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.tap(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.pumpAndSettle();
+    expect(find.text(_pt.format(KApp.inviteTipChild, ['Lia'])), findsOneWidget);
+    expect(find.text(_pt[KApp.inviteTipIfNot]), findsOneWidget);
   });
 
   testWidgets('an expired card offers no help — there is no link to send',
@@ -279,13 +269,12 @@ void main() {
   });
 
   testWidgets('the nudge route opens the composer by itself; "opened" leads '
-      'with how to join and unfolds the tips even when seen', (tester) async {
+      'with how to join, the tips still folded', (tester) async {
     final funnel = FakeFunnel();
     await _pump(tester, _family(),
         helpId: _seatInvite().id,
         helpKind: 'opened',
-        funnel: funnel,
-        tips: _Tips(true));
+        funnel: funnel);
 
     expect(find.text(_pt.format(KApp.inviteHelpTitleNamed, ['Eva'])),
         findsOneWidget);
@@ -293,7 +282,7 @@ void main() {
     final steps = tester.getTopLeft(find.byKey(InviteHelpSheet.chipKey('steps')));
     final short = tester.getTopLeft(find.byKey(InviteHelpSheet.chipKey('short')));
     expect(steps.dx, lessThan(short.dx));
-    expect(find.text(_pt[KApp.inviteTipIfNot]), findsOneWidget);
+    expect(find.text(_pt[KApp.inviteTipIfNot]), findsNothing);
     expect(funnel.dataOf(AnalyticsEvents.inviteHelpOpen), {'source': 'push'});
   });
 

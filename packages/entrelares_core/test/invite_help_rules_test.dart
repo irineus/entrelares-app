@@ -174,18 +174,6 @@ void main() {
       expect(render(pt, children: const []),
           contains(pt[KApp.inviteTipChildNoName]));
     });
-
-    test('unfolded the first time, and whenever the link was opened', () {
-      expect(InviteHelpRules.tipsOpen(
-              seenBefore: false, focus: InviteHelpFocus.purpose),
-          isTrue);
-      expect(InviteHelpRules.tipsOpen(
-              seenBefore: true, focus: InviteHelpFocus.purpose),
-          isFalse);
-      expect(InviteHelpRules.tipsOpen(
-              seenBefore: true, focus: InviteHelpFocus.steps),
-          isTrue);
-    });
   });
 
   group('copy', () {

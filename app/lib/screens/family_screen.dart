@@ -16,7 +16,6 @@ import 'package:entrelares_db_contracts/models/subscription.dart';
 import '../services/admin_mode.dart';
 import '../services/analytics_service.dart';
 import '../services/custody_data_source.dart';
-import '../services/invite_tips_prefs.dart';
 import '../services/sudo_service.dart';
 import '../theme/tokens.dart';
 import '../widgets/account_button.dart';
@@ -118,10 +117,6 @@ class FamilyScreen extends StatefulWidget {
   /// the system clipboard.
   final Future<void> Function(String text)? onCopyText;
 
-  /// U-71: whether the invitation tips were already shown unfolded on this
-  /// device. Null (a widget test) reads as "never" — the tips open.
-  final InviteTipsPrefs? inviteTipsPrefs;
-
   const FamilyScreen({
     super.key,
     required this.dataSource,
@@ -141,7 +136,6 @@ class FamilyScreen extends StatefulWidget {
     this.inviteHelpKind,
     this.onOpenWhatsApp,
     this.onCopyText,
-    this.inviteTipsPrefs,
   });
 
   @override
@@ -739,7 +733,6 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
     ];
     final strips = await _upcomingStrips(children ?? const []);
     if (!mounted) return;
-    final tipsPrefs = widget.inviteTipsPrefs;
     await showAppSheet<void>(
       context: context,
       builder: (sheetContext) => InviteHelpSheet(
@@ -749,9 +742,6 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
         childNames: childNames,
         strips: strips,
         views: _pictureViews(),
-        tipsInitiallyOpen: InviteHelpRules.tipsOpen(
-            seenBefore: tipsPrefs?.seen ?? false, focus: focus),
-        onTipsShown: () => tipsPrefs?.markSeen(),
         onShare: (out) async {
           _trackHelpSend('share', out);
           await _shareInviteMessage(out, sheetContext, l);

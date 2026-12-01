@@ -936,7 +936,7 @@ void main() {
     });
 
     // U-70 + U-71: the invitation's composer — chips, the editable message,
-    // the link line, the picture of the next days, the tips unfolded and the
+    // the link line, the picture of the next days, the tips (unfolded by a tap) and the
     // pinned Compartilhar / WhatsApp row, at 360 dp and 1,3×.
     _scene('invitation composer with the picture and the tips',
         (tester, dark) async {
@@ -976,6 +976,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(InviteHelpSheet), findsOne);
       await _measure(tester, 'invitation composer');
+      final tips = find.text(pt[KApp.inviteTipsTitle]);
+      await tester.ensureVisible(tips);
+      await tester.pumpAndSettle();
+      await tester.tap(tips);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
           find.text(pt[KApp.inviteTipIfNot]), 200,
           scrollable: find

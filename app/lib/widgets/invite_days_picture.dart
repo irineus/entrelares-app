@@ -94,6 +94,17 @@ class InviteDaysPicture extends StatelessWidget {
                 : l.format(KApp.inviteHelpImageTitle, [children]),
             style: text.titleSmall?.copyWith(color: tokens.text),
           ),
+          // The window as dates, in the reader's format: a picture lands in a
+          // chat days later, and weekday letters alone do not say which week.
+          if (strips.isNotEmpty)
+            Text(
+              l.format(KApp.inviteHelpImageRange, [
+                l.formatDateShort(strips.first.start),
+                l.formatDateShort(strips.first.start
+                    .add(Duration(days: strips.first.carers.length - 1))),
+              ]),
+              style: text.bodySmall?.copyWith(color: tokens.textMuted),
+            ),
           for (final (i, s) in strips.indexed) ...[
             const SizedBox(height: Spacing.sm),
             if (strips.length > 1 && s.childName != null)

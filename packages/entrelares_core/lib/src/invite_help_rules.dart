@@ -18,7 +18,7 @@
 /// messenger detects it whole and no edit can break it. Below the messages,
 /// a picture of the next days and a few calm tips. The sheet never says
 /// whether the link was opened (owner, 30/11: no "visto em" on the card) —
-/// the kind only decides which template leads and whether the tips open.
+/// the kind only decides which template leads.
 library;
 
 import 'account_rules.dart';
@@ -163,14 +163,6 @@ abstract final class InviteHelpRules {
     ];
   }
 
-  /// Whether the tips open unfolded: the first time this device shows them,
-  /// and whenever the nudge says the link was opened and nobody joined —
-  /// the moment the founder most needs them. Folded otherwise.
-  static bool tipsOpen({required bool seenBefore, required InviteHelpFocus focus}) =>
-      !seenBefore || focus == InviteHelpFocus.steps;
-
-  /// The device-local key that remembers the tips were shown once.
-  static const String tipsSeenPref = 'invite_help.tips_seen';
 
   /// The invitation whose help a tap on [type]/[kind] should open, or null
   /// (then the tap opens Família as before). [invitation] is the payload's

@@ -34,7 +34,7 @@ class InviteHelpOutgoing {
 /// under it and appended on its own last line when the message leaves, so no
 /// edit can break it. Below: the picture of the next days (on by default,
 /// sent only through "Compartilhar" — WhatsApp's link carries text alone) and
-/// U-71's calm tips, folded after the first time.
+/// U-71's calm tips, folded: the founder opens them only if they want.
 ///
 /// It only presents: the order, the texts and the tips are [InviteHelpRules]
 /// (core); the actions are callbacks, so the page owns sharing, launching,
@@ -56,13 +56,6 @@ class InviteHelpSheet extends StatefulWidget {
   final List<PreviewStrip> strips;
   final List<MemberView> views;
 
-  /// Whether the tips open unfolded ([InviteHelpRules.tipsOpen]).
-  final bool tipsInitiallyOpen;
-
-  /// Called once when the tips were shown unfolded — the page remembers it
-  /// on this device.
-  final VoidCallback? onTipsShown;
-
   /// "Compartilhar": the system share sheet, with the picture when on.
   final Future<void> Function(InviteHelpOutgoing out) onShare;
 
@@ -80,11 +73,9 @@ class InviteHelpSheet extends StatefulWidget {
     required this.childNames,
     required this.strips,
     required this.views,
-    required this.tipsInitiallyOpen,
     required this.onShare,
     required this.onWhatsApp,
     required this.onCopy,
-    this.onTipsShown,
   });
 
   static Key chipKey(String id) => ValueKey('invite-help-chip-$id');
@@ -107,15 +98,6 @@ class _InviteHelpSheetState extends State<InviteHelpSheet> {
   bool _drafted = false;
   bool _withImage = true;
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.tipsInitiallyOpen) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => widget.onTipsShown?.call());
-    }
-  }
 
   @override
   void didChangeDependencies() {
@@ -294,7 +276,9 @@ class _InviteHelpSheetState extends State<InviteHelpSheet> {
           childrenPadding: const EdgeInsets.only(bottom: Spacing.sm),
           leading: const Icon(Icons.lightbulb_outline),
           title: Text(l[KApp.inviteTipsTitle]),
-          initiallyExpanded: widget.tipsInitiallyOpen,
+          // Folded, always (owner, 01/12/2026): the founder reads the tips
+          // only if they want to.
+          initiallyExpanded: false,
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final tip in tips)

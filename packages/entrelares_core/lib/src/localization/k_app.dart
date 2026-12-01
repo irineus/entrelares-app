@@ -258,6 +258,7 @@ abstract final class KApp {
   static const String inviteHelpImageNote = 'app.inviteHelp.imageNote';
   static const String inviteHelpImageTitle = 'app.inviteHelp.imageTitle';
   static const String inviteHelpImageTitleNoChild = 'app.inviteHelp.imageTitleNoChild';
+  static const String inviteHelpImageRange = 'app.inviteHelp.imageRange';
   static const String inviteHelpImageUnplanned = 'app.inviteHelp.imageUnplanned';
   static const String inviteHelpImageFooter = 'app.inviteHelp.imageFooter';
   static const String inviteTipsTitle = 'app.inviteTips.title';
@@ -1315,6 +1316,7 @@ abstract final class KApp {
     inviteHelpImageNote,
     inviteHelpImageTitle,
     inviteHelpImageTitleNoChild,
+    inviteHelpImageRange,
     inviteHelpImageUnplanned,
     inviteHelpImageFooter,
     inviteTipsTitle,
@@ -2279,9 +2281,10 @@ abstract final class StringsAppPtBr {
     KApp.inviteHelpImageNote: 'A imagem vai pelo Compartilhar. Pelo botão do WhatsApp segue só o texto.',
     KApp.inviteHelpImageTitle: 'Os próximos dias de {0}',
     KApp.inviteHelpImageTitleNoChild: 'Os próximos dias',
+    KApp.inviteHelpImageRange: 'De {0} a {1}',
     KApp.inviteHelpImageUnplanned: 'Ainda sem responsável',
     KApp.inviteHelpImageFooter: 'Organizado no Entrelares',
-    KApp.inviteTipsTitle: 'Como convidar com tranquilidade',
+    KApp.inviteTipsTitle: 'Dicas de como convidar com tranquilidade',
     KApp.inviteTipPlanFirst: 'Planeje os dias antes de convidar: um calendário pronto mostra para que o app serve melhor do que qualquer explicação.',
     KApp.inviteTipTalkFirst: 'Se puder, fale antes. Uma mensagem sua dizendo por que está usando o app chega melhor do que um link sozinho.',
     KApp.inviteTipChild: 'Fale da rotina de {0}, não de vocês dois.',
@@ -3337,9 +3340,10 @@ abstract final class StringsAppEn {
     KApp.inviteHelpImageNote: 'The picture goes through Share. The WhatsApp button sends the text only.',
     KApp.inviteHelpImageTitle: "{0}'s next days",
     KApp.inviteHelpImageTitleNoChild: 'The next days',
+    KApp.inviteHelpImageRange: '{0} to {1}',
     KApp.inviteHelpImageUnplanned: 'No one planned yet',
     KApp.inviteHelpImageFooter: 'Organized on Entrelares',
-    KApp.inviteTipsTitle: 'How to invite calmly',
+    KApp.inviteTipsTitle: 'Tips on how to invite calmly',
     KApp.inviteTipPlanFirst: 'Plan the days before inviting: a calendar that is ready shows what the app is for better than any explanation.',
     KApp.inviteTipTalkFirst: 'If you can, talk first. A message from you saying why you are using the app lands better than a link on its own.',
     KApp.inviteTipChild: "Talk about {0}'s routine, not about the two of you.",
