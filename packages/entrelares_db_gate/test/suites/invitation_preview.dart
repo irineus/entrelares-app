@@ -152,7 +152,8 @@ void invitationPreviewTests(GateFixture fx) {
           .from('children')
           .insert({'family_id': fam.familyId, 'first_name': 'Theo', 'sort_order': 1})
           .select())['id'] as int;
-      await plan(fam, today, fam.adminProfile.id); // single lane, before the switch
+      // The old single lane, on a day inside the window (one mode per day — F-07).
+      await plan(fam, today.add(const Duration(days: 3)), fam.adminProfile.id);
       await fx.service
           .from('families')
           .update({'schedule_mode': 'per_child'}).eq('id', fam.familyId);
@@ -166,6 +167,7 @@ void invitationPreviewTests(GateFixture fx) {
       final days = (p['days'] as List).cast<Map>();
       expect(days.map((d) => d['child_id']).toSet(), {lia, theo},
           reason: 'the NULL lane of the old single plan never counts');
+      expect(days, hasLength(2));
     });
 
     test('the first read stamps F-112\'s opened_at', () async {
