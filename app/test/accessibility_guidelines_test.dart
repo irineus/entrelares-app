@@ -94,6 +94,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:entrelares_db_contracts/models/care_schedule.dart';
+import 'package:entrelares_db_contracts/models/child.dart';
+import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 import 'package:entrelares_app/widgets/person_chip.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -930,6 +933,58 @@ void main() {
       await _measure(tester, 'family rename row');
       expect(find.byTooltip(pt[K.commonSave]), findsOneWidget);
       expect(find.byTooltip(pt[K.commonCancel]), findsOneWidget);
+    });
+
+    // U-70 + U-71: the invitation's composer — chips, the editable message,
+    // the link line, the picture of the next days, the tips unfolded and the
+    // pinned Compartilhar / WhatsApp row, at 360 dp and 1,3×.
+    _scene('invitation composer with the picture and the tips',
+        (tester, dark) async {
+      final invite = fam.pendingInvite(profileId: fam.pending.id);
+      final today = FamilyTime.today();
+      final ds = fam.source(
+          members: const [fam.admin, fam.pending], invitations: [invite])
+        ..children = [
+          const Child(id: 1, familyId: 1, firstName: 'Lia', sortOrder: 0),
+        ]
+        ..days = [
+          for (var i = 0; i < 14; i++)
+            CareSchedule(
+              id: 100 + i,
+              scheduleDate: today.add(Duration(days: i)),
+              scheduledParentId: i < 7 ? fam.admin.id : fam.pending.id,
+            ),
+        ];
+      await tester.pumpWidget(
+        _host(
+          FamilyScreen(
+            dataSource: ds,
+            adminMode: AdminMode(),
+            sudo: SudoService(ds),
+            onOpenProfile: (_, _) {},
+            onOpenPlan: () {},
+          ),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+          find.byKey(FamilyScreen.invitationMenuKey(invite.id)));
+      await tester.pumpAndSettle();
+      await fam.openMenu(tester, FamilyScreen.invitationMenuKey(invite.id));
+      await tester.tap(find.text(pt[KApp.famInviteHelpMenu]));
+      await tester.pumpAndSettle();
+      expect(find.byType(InviteHelpSheet), findsOne);
+      await _measure(tester, 'invitation composer');
+      await tester.scrollUntilVisible(
+          find.text(pt[KApp.inviteTipIfNot]), 200,
+          scrollable: find
+              .descendant(
+                  of: find.byType(InviteHelpSheet),
+                  matching: find.byType(Scrollable))
+              .first);
+      await tester.pumpAndSettle();
+      await _measure(tester, 'invitation composer, tips');
     });
 
     // F-80 PR 2: the "Indique uma família" card, with the module on — the

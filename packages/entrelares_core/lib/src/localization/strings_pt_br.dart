@@ -415,7 +415,6 @@ abstract final class StringsPtBr {
     K.famCopyInviteLink: 'Copiar link do convite',
     K.famCopyLink: 'Copiar link',
     K.famInviteWhatsapp: 'Você também pode copiar o link e enviar por WhatsApp.',
-    K.famInviteShareText: 'Estou usando o Entrelares para organizar o calendário de guarda da criança. Entre por este link para ver os dias e combinar as trocas:',
     K.famInviteExpiredHint: 'O convite expirou e o link não funciona mais. Compartilhe de novo para gerar um novo link — pelo WhatsApp costuma funcionar melhor.',
     K.famSending: 'Enviando...',
     K.famResendInvite: 'Reenviar convite',

@@ -1,5 +1,5 @@
 import 'package:entrelares_core/entrelares_core.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, Uint8List;
 import 'package:material_ui/material_ui.dart';
 import '../widgets/ui/ui.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +16,7 @@ import 'package:entrelares_db_contracts/models/subscription.dart';
 import '../services/admin_mode.dart';
 import '../services/analytics_service.dart';
 import '../services/custody_data_source.dart';
+import '../services/invite_tips_prefs.dart';
 import '../services/sudo_service.dart';
 import '../theme/tokens.dart';
 import '../widgets/account_button.dart';
@@ -93,8 +94,10 @@ class FamilyScreen extends StatefulWidget {
   final VoidCallback? onOpenChildren;
 
   /// F-63: hands the invitation message to the system share sheet. A seam so
-  /// a widget test can read what would be sent; null uses share_plus.
-  final Future<void> Function(String message)? onShareInvite;
+  /// a widget test can read what would be sent; null uses share_plus. U-70:
+  /// [image] is the PNG of the next days, when the founder kept it on.
+  final Future<void> Function(String message, {Uint8List? image})?
+      onShareInvite;
 
   /// F-80 PR 2: the same seam for the "Indique uma família" card's message.
   final Future<void> Function(String message)? onShareReferral;
@@ -115,6 +118,10 @@ class FamilyScreen extends StatefulWidget {
   /// the system clipboard.
   final Future<void> Function(String text)? onCopyText;
 
+  /// U-71: whether the invitation tips were already shown unfolded on this
+  /// device. Null (a widget test) reads as "never" — the tips open.
+  final InviteTipsPrefs? inviteTipsPrefs;
+
   const FamilyScreen({
     super.key,
     required this.dataSource,
@@ -134,6 +141,7 @@ class FamilyScreen extends StatefulWidget {
     this.inviteHelpKind,
     this.onOpenWhatsApp,
     this.onCopyText,
+    this.inviteTipsPrefs,
   });
 
   @override
@@ -696,51 +704,61 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
     }
   }
 
-  /// The native improvement over the web's "copy it and send on WhatsApp"
-  /// hint: the system share sheet already knows every app this person uses.
-  /// F-63: it sends a sentence with the link — a bare URL from a co-parent is
-  /// an unexplained link in the chat. "Copiar link" still copies the link only.
-  Future<void> _shareLink(FamilyInvitation invitation, Localization l) async {
-    final link =
-        InviteFormRules.inviteLink(DeepLinkUrls.webOrigin, invitation.token);
-    final message =
-        InviteFormRules.inviteShareMessage(l[K.famInviteShareText], link);
-    final share = widget.onShareInvite;
-    try {
-      if (share != null) {
-        await share(message);
-      } else {
-        await SharePlus.instance.share(_textShare(message));
-      }
-    } catch (_) {
-      // F-108: a browser without Web Share (desktop) throws here, and the
-      // share now runs right after the caregiver is added — an error at that
-      // point would read as if the add had failed. The link goes to the
-      // clipboard instead, which is what that reader can use.
-      if (!mounted) return;
-      await _copyLink(invitation, l);
-    }
-  }
+  /// U-70 (owner, 01/12/2026): every "Compartilhar" — right after a
+  /// caregiver is added, on a pending member, on an expired card — opens the
+  /// composer instead of the system sheet with F-63's fixed sentence. The
+  /// founder picks a template with names, edits it, and shares from there.
+  Future<void> _shareLink(FamilyInvitation invitation, Localization l) =>
+      _openInviteHelp(invitation, l, source: 'share');
 
-  /// F-112 — "Ajudar a entender o convite": ready-made messages for the
-  /// invited person, each sent on WhatsApp or copied, with this invitation's
-  /// link. [source] is push / row / card for the open event; [kind] (the
-  /// nudge's) decides which section leads.
+  /// F-112 + U-70 + U-71 — the invitation's composer: templates with the
+  /// invited seat's and the children's first names, editable; the picture of
+  /// the next days; the calm tips. [source] is push / row / card / share for
+  /// the open event; [kind] (the nudge's) decides what leads.
   Future<void> _openInviteHelp(FamilyInvitation invitation, Localization l,
       {String? kind, required String source}) async {
     final link =
         InviteFormRules.inviteLink(DeepLinkUrls.webOrigin, invitation.token);
     widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpOpen,
         props: {'source': source});
+    final focus = InviteHelpRules.focusFor(kind);
+    final seat =
+        _members.where((m) => m.id == invitation.profileId).firstOrNull;
+    // The page reads the children only with the agenda flag on; the message
+    // names them either way, so the composer asks once (RLS, read-only).
+    // It is a local read: the page's own `_children` stays "not asked", the
+    // state the Crianças row is built on.
+    var children = _children;
+    if (children == null) {
+      try {
+        children = await widget.dataSource.fetchChildren();
+      } catch (_) {}
+    }
+    final childNames = [
+      for (final c in children ?? const <Child>[]) c.firstName,
+    ];
+    final strips = await _upcomingStrips(children ?? const []);
+    if (!mounted) return;
+    final tipsPrefs = widget.inviteTipsPrefs;
     await showAppSheet<void>(
       context: context,
       builder: (sheetContext) => InviteHelpSheet(
         link: link,
-        focus: InviteHelpRules.focusFor(kind),
-        onWhatsApp: (message, text) async {
-          widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpSend,
-              props: {'channel': 'whatsapp', 'template': message.id});
-          final uri = InviteHelpRules.whatsAppUri(text);
+        focus: focus,
+        inviteeFirstName: InviteHelpRules.inviteeFirstName(seat?.fullName),
+        childNames: childNames,
+        strips: strips,
+        views: _pictureViews(),
+        tipsInitiallyOpen: InviteHelpRules.tipsOpen(
+            seenBefore: tipsPrefs?.seen ?? false, focus: focus),
+        onTipsShown: () => tipsPrefs?.markSeen(),
+        onShare: (out) async {
+          _trackHelpSend('share', out);
+          await _shareInviteMessage(out, sheetContext, l);
+        },
+        onWhatsApp: (out) async {
+          _trackHelpSend('whatsapp', out);
+          final uri = InviteHelpRules.whatsAppUri(out.text);
           final open = widget.onOpenWhatsApp;
           try {
             if (open != null) {
@@ -753,17 +771,107 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
             // No WhatsApp and no browser to hand the link to: the message
             // goes to the clipboard, which this reader can still paste.
             if (!sheetContext.mounted) return;
-            await _copyHelpText(text, sheetContext, l);
+            await _copyHelpText(out.text, sheetContext, l);
           }
         },
-        onCopy: (message, text) {
-          widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpSend,
-              props: {'channel': 'copy', 'template': message.id});
-          _copyHelpText(text, sheetContext, l);
+        onCopy: (out) async {
+          _trackHelpSend('copy', out);
+          await _copyHelpText(out.text, sheetContext, l);
         },
       ),
     );
   }
+
+  /// `invite-help-send`: the channel, the template's token and two yes/no —
+  /// never the text, a name or the link (T-37).
+  void _trackHelpSend(String channel, InviteHelpOutgoing out) =>
+      widget.analytics?.trackEvent(AnalyticsEvents.inviteHelpSend, props: {
+        'channel': channel,
+        'template': out.template.id,
+        'image': out.image == null ? 'no' : 'yes',
+        'edited': out.edited ? 'yes' : 'no',
+      });
+
+  /// U-70 — the next days as the invitee's page draws them: the current
+  /// mode's lanes over [InviteHelpRules.imageHorizonDays] from the family's
+  /// today, read through the founder's own RLS (`fetchUpcoming`) — never
+  /// through the invitation's token, so the founder looking is never "the
+  /// invitee opened it" (F-112). A failed read draws no picture.
+  Future<List<PreviewStrip>> _upcomingStrips(List<Child> children) async {
+    try {
+      final today = FamilyTime.today();
+      final days = await widget.dataSource
+          .fetchUpcoming(today, InviteHelpRules.imageHorizonDays - 1);
+      return InvitePreviewRules.strips(
+        today: today,
+        horizonDays: InviteHelpRules.imageHorizonDays,
+        perChild: _family?.scheduleMode == ScheduleModeRules.perChild,
+        children: [
+          for (final c in children) PreviewChildIn(c.id, c.firstName),
+        ],
+        days: [
+          for (final d in days)
+            PreviewDayIn(d.scheduleDate, d.childId, d.effectiveParentId),
+        ],
+      );
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The picture's members: every caregiver who can hold a day, by FIRST
+  /// name only (the U-69 field set) — colour and initial as the grid's.
+  List<MemberView> _pictureViews() => [
+        for (final m in _members)
+          if (!m.hasLeft && !m.isViewer)
+            MemberView(
+              id: m.id,
+              fullName: InviteHelpRules.inviteeFirstName(m.fullName),
+              colorSlot: m.colorSlot,
+              isActiveMember: m.isActiveMember,
+              isPendingMember: m.isPendingMember,
+            ),
+      ];
+
+  /// "Compartilhar": the system share sheet with the text and, when on, the
+  /// picture. A browser without Web Share for files (desktop) refuses the
+  /// file — the text goes alone; without Web Share at all the text goes to
+  /// the clipboard, which that reader can still paste (F-108).
+  Future<void> _shareInviteMessage(InviteHelpOutgoing out,
+      BuildContext sheetContext, Localization l) async {
+    final share = widget.onShareInvite;
+    Future<void> send(Uint8List? image) async {
+      if (share != null) {
+        await share(out.text, image: image);
+      } else {
+        await SharePlus.instance.share(ShareParams(
+          text: out.text,
+          files: image == null
+              ? null
+              : [
+                  XFile.fromData(image,
+                      mimeType: 'image/png', name: _pictureFileName),
+                ],
+          mailToFallbackEnabled: false,
+        ));
+      }
+    }
+
+    try {
+      await send(out.image);
+      return;
+    } catch (_) {}
+    if (out.image != null) {
+      try {
+        await send(null);
+        return;
+      } catch (_) {}
+    }
+    if (!sheetContext.mounted) return;
+    await _copyHelpText(out.text, sheetContext, l);
+  }
+
+  static const _pictureFileName = 'entrelares-proximos-dias.png';
 
   Future<void> _copyHelpText(
       String text, BuildContext sheetContext, Localization l) async {
