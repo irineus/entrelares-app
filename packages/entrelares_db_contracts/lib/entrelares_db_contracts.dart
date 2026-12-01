@@ -35,6 +35,7 @@ export 'models/day_notice.dart';
 export 'models/family.dart';
 export 'models/family_deletion.dart';
 export 'models/family_invitation.dart';
+export 'models/invitation_preview.dart';
 export 'models/invite_info.dart';
 export 'models/member.dart';
 export 'models/role.dart';

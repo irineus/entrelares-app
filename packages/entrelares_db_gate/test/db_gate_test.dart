@@ -9,6 +9,7 @@ import 'suites/acquisition_source.dart';
 import 'suites/signup_child.dart';
 import 'suites/invitation_expiry.dart';
 import 'suites/invitation_nudge.dart';
+import 'suites/invitation_preview.dart';
 import 'suites/premium_request.dart';
 import 'suites/admin_bit_notice.dart';
 import 'suites/admin_change_notice.dart';
@@ -246,6 +247,9 @@ void main() {
   // F-112: the invitation was opened (stamped on the server), and one gentle
   // nudge to the founder / to the admins of a pending member never invited.
   invitationNudgeTests(fx);
+  // U-69: what a caregiver invitation shows before sign-up — first names and
+  // the next 14 days, NULL for a dead/viewer/legacy token, and the F-112 stamp.
+  invitationPreviewTests(fx);
   // F-102: a member's ask for Premium — to the admins, once a day.
   premiumRequestTests(fx);
   // F-103: the member whose admin bit changed is told, once per change.

@@ -391,7 +391,9 @@ hours, and outside that window a nudge waits for the morning:
 
 Push + in-app, no e-mail (F-59); a pending family deletion silences both; the
 first run was the backfill. `opened_at` is stamped by the invitee's first read
-of the token (`get_invite_info`, F-108's `invitation_offer_for_token`), never by
+of the token (`get_invite_info`, F-108's `invitation_offer_for_token`, U-69's
+`invitation_preview` — any new token-keyed read must call
+`note_invitation_opened` too), never by
 a member of the inviting family; `invitation_opens` keeps the fact for the T-99
 bulletin (`invitations_opened_7d`) past the 30-day purge. Check the jobs, and the
 measures they exist for:
