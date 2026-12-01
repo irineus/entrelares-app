@@ -185,6 +185,9 @@ export interface SwapStrings {
   invitationRoleIn: (role: string, family: string) => string;
   invitationCalendarTitle: string;
   invitationStripChild: (child: string) => string;
+  /** Several children with the same plan share one grid. */
+  invitationStripChildren: (children: string) => string;
+  invitationRange: (from: string, to: string) => string;
   /** The grid is a photo of the day it was sent; the app shows the current plan. */
   invitationCalendarAsOf: (date: string) => string;
   invitationLegendYou: (name: string) => string;
@@ -229,9 +232,11 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationRoleIn: (r, f) => `Você entra como <strong>${r}</strong> na família <strong>${f}</strong>.`,
     invitationCalendarTitle: "Os próximos dias",
     invitationStripChild: (c) => `Com quem ${c} fica`,
+    invitationStripChildren: (c) => `Com quem ${c} ficam`,
+    invitationRange: (a, b) => `De ${a} a ${b}`,
     invitationCalendarAsOf: (d) => `Como estava planejado em ${d}. No app você vê sempre o plano de hoje.`,
     invitationLegendYou: (n) => `${n} (você)`,
-    invitationWeekdays: ["D", "S", "T", "Q", "Q", "S", "S"],
+    invitationWeekdays: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"],
     invitationPointsLead: "<strong>O que muda para você</strong>",
     invitationPoints: [
       "Você vê de quem é cada dia, sem precisar perguntar.",
@@ -272,9 +277,11 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationRoleIn: (r, f) => `You join as <strong>${r}</strong> in the family <strong>${f}</strong>.`,
     invitationCalendarTitle: "The next days",
     invitationStripChild: (c) => `Who ${c} stays with`,
+    invitationStripChildren: (c) => `Who ${c} stay with`,
+    invitationRange: (a, b) => `${a} to ${b}`,
     invitationCalendarAsOf: (d) => `As planned on ${d}. In the app you always see today's plan.`,
     invitationLegendYou: (n) => `${n} (you)`,
-    invitationWeekdays: ["S", "M", "T", "W", "T", "F", "S"],
+    invitationWeekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     invitationPointsLead: "<strong>What changes for you</strong>",
     invitationPoints: [
       "You see whose day each day is, without having to ask.",

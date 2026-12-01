@@ -3,8 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { secretKey } from "../_shared/keys.ts";
 import { hasValidUserSession, isSecretKeyCaller } from "../_shared/auth.ts";
 import { isTestRecipient } from "../_shared/mail.ts";
-import { button, calendarGrid, calendarLegend, emailDocument, heading, list, paragraph, rawUrl, small, smallLink } from "../_shared/email_layout.ts";
-import { escapeHtml, joinNames, type PreviewData, previewLegend, previewStrips } from "../_shared/invite_preview.ts";
+import { button, calendarBox, emailDocument, heading, list, paragraph, rawUrl, small, smallLink } from "../_shared/email_layout.ts";
+import { escapeHtml, joinNames, type PreviewData, previewRange, previewStrips, stripLegend } from "../_shared/invite_preview.ts";
 import { common, formatDateIn, type Lang, resolveLang, roleLabel, swap as swapText } from "../_shared/i18n.ts";
 
 // F-15 — the invitation e-mail, the ONE message this function still sends.
@@ -248,17 +248,25 @@ function warmInvitation(lang: Lang, preview: PreviewData, roleName: string, fami
   const children = childrenRaw == null ? null : escapeHtml(childrenRaw);
   const invitee = escapeHtml((preview.invitee_name ?? "").trim());
   const strips = previewStrips(preview);
-  const legend = previewLegend(preview, strips, t.invitationLegendYou);
-  const grids = strips.map((s) =>
-    calendarGrid(s.childName ? t.invitationStripChild(s.childName) : t.invitationCalendarTitle,
-      t.invitationWeekdays, s.rows)).join("\n     ");
+  const span = previewRange(preview);
+  const range = t.invitationRange(formatDateIn(lang, span.from), formatDateIn(lang, span.to));
+  const grids = strips.map((s) => calendarBox({
+    caption: s.childNames.length === 0
+      ? t.invitationCalendarTitle
+      : s.childNames.length === 1
+      ? t.invitationStripChild(s.childNames[0])
+      : t.invitationStripChildren(joinNames(s.childNames, t.and) ?? ""),
+    range,
+    weekdays: t.invitationWeekdays,
+    rows: s.rows,
+    legend: stripLegend(preview, s, t.invitationLegendYou),
+  })).join("\n     ");
 
   const html = baseTemplate(lang, t.invitationTitle,
     `${heading(invitee ? t.invitationHello(invitee) : t.invitationHelloAnon)}
      ${paragraph(children ? t.invitationLeadChild(inviter, children) : t.invitationLeadFamily(inviter))}
      ${roleName ? paragraph(t.invitationRoleIn(roleName, familyName)) : ""}
      ${grids}
-     ${legend.length ? calendarLegend(legend) : ""}
      ${strips.length ? small(t.invitationCalendarAsOf(formatDateIn(lang, preview.today))) : ""}
      ${paragraph(t.invitationPointsLead, "after")}
      ${list(t.invitationPoints)}

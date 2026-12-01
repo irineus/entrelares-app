@@ -85,21 +85,34 @@ const S = {
   // U-69 — the invitation's small calendar: the app's slot colours (tokens.dart,
   // light theme) under white initials. Slot 2 is one step darker than the app's
   // #e11d48, which measures 4.4:1 under white — under AA for e-mail text.
-  calTable: "margin:0 0 8px;border-collapse:separate;color:#374151;background-color:#ffffff;",
-  calCaption: "margin:16px 0 6px;font-size:13px;font-weight:700;color:#374151;background-color:#ffffff;",
-  calHead: "width:36px;padding:0 0 4px;font-size:11px;font-weight:700;text-align:center;color:#6b7280;background-color:#ffffff;",
-  calBlank: "width:36px;height:36px;color:#374151;background-color:#ffffff;",
-  calSlot0: "width:36px;height:36px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#6b7280;",
-  calSlot1: "width:36px;height:36px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#1d4ed8;",
-  calSlot2: "width:36px;height:36px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#be123c;",
-  calSlot3: "width:36px;height:36px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#0f766e;",
-  calSlot4: "width:36px;height:36px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#c2410c;",
-  calSlot0Mine: "width:36px;height:36px;border:2px solid #111827;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#6b7280;",
-  calSlot1Mine: "width:36px;height:36px;border:2px solid #111827;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#1d4ed8;",
-  calSlot2Mine: "width:36px;height:36px;border:2px solid #111827;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#be123c;",
-  calSlot3Mine: "width:36px;height:36px;border:2px solid #111827;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#0f766e;",
-  calSlot4Mine: "width:36px;height:36px;border:2px solid #111827;border-radius:6px;font-size:14px;font-weight:700;text-align:center;color:#ffffff;background-color:#c2410c;",
-  calLegendLabel: "padding:0 0 0 8px;font-size:13px;line-height:1.5;color:#374151;background-color:#ffffff;",
+  calTable: "margin:0 0 6px;border-collapse:separate;color:#374151;background-color:#ffffff;",
+  calCaption: "margin:0;font-size:14px;font-weight:700;color:#111827;background-color:#ffffff;",
+  calRange: "margin:2px 0 8px;font-size:12px;color:#6b7280;background-color:#ffffff;",
+  calBoxTable: "margin:16px 0 8px;width:100%;border-collapse:separate;color:#374151;background-color:#ffffff;",
+  calBox: "padding:14px 12px 10px;border:1px solid #e5e7eb;border-radius:12px;color:#374151;background-color:#ffffff;",
+  calHead: "width:40px;padding:0 0 2px;font-size:11px;font-weight:700;text-align:center;color:#6b7280;background-color:#ffffff;",
+  calBlank: "width:40px;height:40px;color:#374151;background-color:#ffffff;",
+  calSlot0: "width:40px;height:40px;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#6b7280;",
+  calSlot1: "width:40px;height:40px;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#1d4ed8;",
+  calSlot2: "width:40px;height:40px;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#be123c;",
+  calSlot3: "width:40px;height:40px;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#0f766e;",
+  calSlot4: "width:40px;height:40px;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#c2410c;",
+  calSlot0Mine: "width:40px;height:40px;border:2px solid #111827;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#6b7280;",
+  calSlot1Mine: "width:40px;height:40px;border:2px solid #111827;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#1d4ed8;",
+  calSlot2Mine: "width:40px;height:40px;border:2px solid #111827;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#be123c;",
+  calSlot3Mine: "width:40px;height:40px;border:2px solid #111827;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#0f766e;",
+  calSlot4Mine: "width:40px;height:40px;border:2px solid #111827;border-radius:6px;font-size:12px;line-height:1.15;font-weight:400;text-align:center;color:#ffffff;background-color:#c2410c;",
+  calSwatch0: "width:22px;height:22px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#6b7280;",
+  calSwatch1: "width:22px;height:22px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#1d4ed8;",
+  calSwatch2: "width:22px;height:22px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#be123c;",
+  calSwatch3: "width:22px;height:22px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#0f766e;",
+  calSwatch4: "width:22px;height:22px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#c2410c;",
+  calSwatch0Mine: "width:22px;height:22px;border:2px solid #111827;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#6b7280;",
+  calSwatch1Mine: "width:22px;height:22px;border:2px solid #111827;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#1d4ed8;",
+  calSwatch2Mine: "width:22px;height:22px;border:2px solid #111827;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#be123c;",
+  calSwatch3Mine: "width:22px;height:22px;border:2px solid #111827;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#0f766e;",
+  calSwatch4Mine: "width:22px;height:22px;border:2px solid #111827;border-radius:5px;font-size:11px;font-weight:700;text-align:center;color:#ffffff;background-color:#c2410c;",
+  calLegendLabel: "padding:0 0 0 6px;font-size:13px;line-height:1.5;color:#374151;background-color:#ffffff;",
 } as const;
 
 /** The `bgcolor` attribute of each surface cell — the same values as `S`. */
@@ -238,34 +251,51 @@ export interface CalendarCell {
   initial: string;
   slot: number;
   mine: boolean;
+  /** Day of the month, printed over the initial; absent in a legend swatch. */
+  day?: number;
 }
 
 const CAL_SLOT = [S.calSlot0, S.calSlot1, S.calSlot2, S.calSlot3, S.calSlot4] as const;
 const CAL_SLOT_MINE = [S.calSlot0Mine, S.calSlot1Mine, S.calSlot2Mine, S.calSlot3Mine, S.calSlot4Mine] as const;
 const CAL_BG = [BG.calSlot0, BG.calSlot1, BG.calSlot2, BG.calSlot3, BG.calSlot4] as const;
 
+const CAL_SWATCH = [S.calSwatch0, S.calSwatch1, S.calSwatch2, S.calSwatch3, S.calSwatch4] as const;
+const CAL_SWATCH_MINE = [S.calSwatch0Mine, S.calSwatch1Mine, S.calSwatch2Mine, S.calSwatch3Mine, S.calSwatch4Mine] as const;
+
+/** The legend's small square: the same colour and initial, at a third of a day's size. */
+function calSwatch(cell: CalendarCell): string {
+  const slot = cell.slot >= 0 && cell.slot <= 4 ? cell.slot : 0;
+  const style = cell.mine ? CAL_SWATCH_MINE[slot] : CAL_SWATCH[slot];
+  return `<td align="center" bgcolor="${CAL_BG[slot]}" style="${style}">${cell.initial}</td>`;
+}
+
 function calCell(cell: CalendarCell | null): string {
   if (cell == null) return `<td bgcolor="${BG.card}" style="${S.calBlank}"></td>`;
   const slot = cell.slot >= 0 && cell.slot <= 4 ? cell.slot : 0;
   const style = cell.mine ? CAL_SLOT_MINE[slot] : CAL_SLOT[slot];
-  return `<td align="center" bgcolor="${CAL_BG[slot]}" style="${style}">${cell.initial}</td>`;
+  const content = cell.day == null ? `<strong>${cell.initial}</strong>` : `${cell.day}<br/><strong>${cell.initial}</strong>`;
+  return `<td align="center" bgcolor="${CAL_BG[slot]}" style="${style}">${content}</td>`;
 }
 
 /**
- * A week-per-row grid, Sunday first like the app's calendar: [weekdays] heads
- * the columns and each row carries seven cells (null = no day there). The
- * initials are USER DATA and must arrive escaped. A table, never divs: the
- * colours ride on `bgcolor` as every surface here does.
+ * One calendar as ONE block: a hairline frame holding the title, the period,
+ * a week-per-row grid (Sunday first, like the app) and the names behind the
+ * colours. Each day shows its number over the carer's initial, so the grid
+ * reads as a calendar and never rests on colour alone. [rows] carry seven
+ * cells each (null = no day there). Every label and initial is USER DATA and
+ * must arrive escaped. Tables only: colours ride on `bgcolor`.
  */
-export function calendarGrid(caption: string, weekdays: string[], rows: (CalendarCell | null)[][]): string {
-  const head = weekdays.map((w) => `<td align="center" bgcolor="${BG.card}" style="${S.calHead}">${w}</td>`).join("");
-  const body = rows.map((r) => `<tr>${r.map(calCell).join("")}</tr>`).join("");
-  return `<p style="${S.calCaption}">${caption}</p><table role="presentation" cellpadding="0" cellspacing="4" border="0" bgcolor="${BG.card}" style="${S.calTable}"><tr>${head}</tr>${body}</table>`;
-}
-
-/** The names behind the initials: one swatch and one label per row. Labels arrive escaped. */
-export function calendarLegend(items: { cell: CalendarCell; label: string }[]): string {
-  const rows = items.map(({ cell, label }) =>
-    `<tr>${calCell(cell)}<td bgcolor="${BG.card}" style="${S.calLegendLabel}">${label}</td></tr>`).join("");
-  return `<table role="presentation" cellpadding="0" cellspacing="4" border="0" bgcolor="${BG.card}" style="${S.calTable}">${rows}</table>`;
+export function calendarBox(opts: {
+  caption: string;
+  range: string;
+  weekdays: string[];
+  rows: (CalendarCell | null)[][];
+  legend: { cell: CalendarCell; label: string }[];
+}): string {
+  const head = opts.weekdays.map((w) => `<td align="center" bgcolor="${BG.card}" style="${S.calHead}">${w}</td>`).join("");
+  const body = opts.rows.map((r) => `<tr>${r.map(calCell).join("")}</tr>`).join("");
+  const grid = `<table role="presentation" cellpadding="0" cellspacing="3" border="0" bgcolor="${BG.card}" style="${S.calTable}"><tr>${head}</tr>${body}</table>`;
+  const legend = opts.legend.length === 0 ? "" : `<table role="presentation" cellpadding="0" cellspacing="4" border="0" bgcolor="${BG.card}" style="${S.calTable}">${
+    opts.legend.map(({ cell, label }) => `<tr>${calSwatch(cell)}<td bgcolor="${BG.card}" style="${S.calLegendLabel}">${label}</td></tr>`).join("")}</table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="${BG.card}" style="${S.calBoxTable}"><tr><td bgcolor="${BG.card}" style="${S.calBox}"><p style="${S.calCaption}">${opts.caption}</p><p style="${S.calRange}">${opts.range}</p>${grid}${legend}</td></tr></table>`;
 }

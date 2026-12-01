@@ -29,8 +29,10 @@ export interface PreviewData {
 }
 
 export interface PreviewStrip {
-  /** Heads a per-child grid; null in a single plan. Escaped. */
-  childName: string | null;
+  /** The children this grid is for, escaped — several when their plans are identical; empty in a single plan. */
+  childNames: string[];
+  /** The carer of each day from `today`, null where nobody is planned. */
+  carers: (number | null)[];
   /** Sunday-first weeks, seven cells each; null = no day there. */
   rows: (CalendarCell | null)[][];
 }
@@ -81,14 +83,15 @@ export function previewStrips(p: PreviewData): PreviewStrip[] {
   const toRows = (carers: (number | null)[]): (CalendarCell | null)[][] => {
     const blanks = start.getUTCDay(); // Sunday = 0, the grid's first column
     const cells: (CalendarCell | null)[] = Array(blanks).fill(null);
-    for (const id of carers) {
+    carers.forEach((id, i) => {
       const m = id == null ? undefined : memberById.get(id);
       cells.push({
         initial: escapeHtml(id == null ? "?" : initialOf(m?.first_name)),
         slot: id == null ? 0 : (m?.color_slot ?? 0),
         mine: id != null && id === p.invitee_id,
+        day: addDays(p.today, i).getUTCDate(),
       });
-    }
+    });
     while (cells.length % 7 !== 0) cells.push(null);
     const rows: (CalendarCell | null)[][] = [];
     for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
@@ -97,28 +100,31 @@ export function previewStrips(p: PreviewData): PreviewStrip[] {
   const planned = (c: (number | null)[]) => c.some((x) => x != null);
 
   if (p.schedule_mode === "per_child") {
-    return p.children
-      .map((c) => ({ c, carers: lane(c.id) }))
-      .filter(({ carers }) => planned(carers))
-      .map(({ c, carers }) => ({ childName: escapeHtml(c.first_name), rows: toRows(carers) }));
+    // Children whose next days are identical share one grid ("Com quem Lia e
+    // Theo ficam"): four copies of the same weeks read as noise, not care.
+    const groups: { names: string[]; carers: (number | null)[] }[] = [];
+    for (const c of p.children) {
+      const carers = lane(c.id);
+      if (!planned(carers)) continue;
+      const key = JSON.stringify(carers);
+      const same = groups.find((g) => JSON.stringify(g.carers) === key);
+      if (same) same.names.push(escapeHtml(c.first_name));
+      else groups.push({ names: [escapeHtml(c.first_name)], carers });
+    }
+    return groups.map((g) => ({ childNames: g.names, carers: g.carers, rows: toRows(g.carers) }));
   }
   const carers = lane(null);
-  return planned(carers) ? [{ childName: null, rows: toRows(carers) }] : [];
+  return planned(carers) ? [{ childNames: [], carers, rows: toRows(carers) }] : [];
 }
 
-/** Who each colour is, in the order they first appear; the reader marked by [you]. */
-export function previewLegend(p: PreviewData, strips: PreviewStrip[], you: (name: string) => string):
+/** Who each colour of [strip] is, in the order they first appear; the reader marked by [you]. */
+export function stripLegend(p: PreviewData, strip: PreviewStrip, you: (name: string) => string):
   { cell: CalendarCell; label: string }[] {
-  const seen = new Set<number>();
-  const order: number[] = [];
   const memberById = new Map(p.members.map((m) => [m.id, m]));
-  for (const d of p.days) {
-    if (!seen.has(d.profile_id) && memberById.has(d.profile_id)) {
-      seen.add(d.profile_id);
-      order.push(d.profile_id);
-    }
+  const order: number[] = [];
+  for (const id of strip.carers) {
+    if (id != null && memberById.has(id) && !order.includes(id)) order.push(id);
   }
-  if (strips.length === 0) return [];
   return order.map((id) => {
     const m = memberById.get(id)!;
     const name = escapeHtml((m.first_name ?? "").trim() || "?");
@@ -128,4 +134,10 @@ export function previewLegend(p: PreviewData, strips: PreviewStrip[], you: (name
       label: mine ? you(name) : name,
     };
   });
+}
+
+/** The window's first and last day, as YYYY-MM-DD. */
+export function previewRange(p: PreviewData): { from: string; to: string } {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { from: iso(addDays(p.today, 0)), to: iso(addDays(p.today, p.horizon_days - 1)) };
 }
