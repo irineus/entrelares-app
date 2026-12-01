@@ -52,6 +52,11 @@ abstract final class AnalyticsEvents {
   // message's token (InviteHelpRules.all) — never its text, never the link.
   static const inviteHelpOpen = 'invite-help-open';
   static const inviteHelpSend = 'invite-help-send';
+  // U-69, 01/12/2026 — the invitation's warm page, before the sign-up form:
+  // seen once per app session (T-76), and each tap on "Aceitar e entrar".
+  // `channel` = web / android — never a name, a family or the token.
+  static const invitePreviewView = 'invite-preview-view';
+  static const invitePreviewAccept = 'invite-preview-accept';
 
   // ── Planning and the swap workflow ──────────────────────────────────────
   static const wizardStarted = 'wizard-started'; // T-78, 23/09/2026
@@ -136,6 +141,8 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.referralShare: {'channel'},
     AnalyticsEvents.inviteHelpOpen: {'source'},
     AnalyticsEvents.inviteHelpSend: {'channel', 'template'},
+    AnalyticsEvents.invitePreviewView: {'channel'},
+    AnalyticsEvents.invitePreviewAccept: {'channel'},
     AnalyticsEvents.wizardStarted: {},
     AnalyticsEvents.wizardCompleted: {'created', 'replaced', 'handoff'},
     AnalyticsEvents.swapRequested: {'scenario'},

@@ -30,6 +30,7 @@ import 'package:entrelares_db_contracts/models/day_notice.dart';
 import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_db_contracts/models/family_deletion.dart';
 import 'package:entrelares_db_contracts/models/family_invitation.dart';
+import 'package:entrelares_db_contracts/models/invitation_preview.dart';
 import 'package:entrelares_db_contracts/models/invite_info.dart';
 import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_db_contracts/models/role.dart';
@@ -476,6 +477,13 @@ abstract class CustodyDataSource {
   /// 4G at the school gate used to read "Convite inválido ou expirado — peça
   /// um novo", and its only button dropped the token.
   Future<InviteInfo?> fetchInviteInfo(String token);
+
+  /// U-69: `invitation_preview` — the warm page a caregiver invitation for a
+  /// pending member opens on, before the form. Null for everything else (a
+  /// dead token, a viewer's, a legacy one) AND for a failure of any kind: the
+  /// preview is a kindness, never a gate — the screen then shows the form
+  /// exactly as before. The read also stamps F-112's `opened_at` on the server.
+  Future<InvitationPreview?> fetchInvitationPreview(String token);
 
   /// F-88: `pending` / `accepted` / `unusable` — so an invitation already
   /// accepted reads "é só entrar" instead of "peça um novo".

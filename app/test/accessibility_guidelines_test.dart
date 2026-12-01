@@ -87,6 +87,8 @@ import 'package:entrelares_app/widgets/chat_view.dart';
 import 'package:entrelares_app/widgets/ui/ui.dart';
 import 'package:entrelares_app/widgets/consent_row.dart';
 import 'package:entrelares_app/widgets/google_sign_in_button.dart';
+import 'package:entrelares_app/widgets/invite_preview_view.dart';
+import 'package:entrelares_db_contracts/models/invite_info.dart';
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -106,6 +108,7 @@ import 'profile_test.dart' as prof;
 import 'set_password_f66_test.dart' as setpw;
 import 'push_service_test.dart' as psh;
 import 'register_test.dart' as reg;
+import 'invite_preview_u69_test.dart' as u69;
 import 'reports_audit_test.dart' as audit;
 import 'reports_summary_test.dart' as rep;
 
@@ -577,6 +580,37 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    // U-69: the invitation's warm page, before any field — names, the next
+    // days in the family's colours, the lines, and the calm "Agora não".
+    _scene('invitation preview', (tester, dark) async {
+      final ds = reg.source()
+        ..inviteInfo = const InviteInfo(
+          familyName: 'Souza',
+          inviterName: 'Ana Souza',
+          invitedEmail: '',
+          roleName: 'father',
+          inviteeName: 'Bruno',
+        )
+        ..invitationPreview = u69.preview();
+      await tester.pumpWidget(
+        _host(
+          RegisterScreen(
+            dataSource: ds,
+            inviteToken: '11111111-2222-3333-4444-555555555555',
+            onSignIn: (_, _) async {},
+            onBackToLogin: () {},
+          ),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _measure(tester, 'invitation preview');
+      await tester.ensureVisible(find.byKey(InvitePreviewView.laterKey));
+      await tester.tap(find.byKey(InvitePreviewView.laterKey));
+      await tester.pumpAndSettle();
+      await _measure(tester, 'invitation preview, not now');
     });
 
     // U-56: today opens straight in the editor, the summary's pills on top.
