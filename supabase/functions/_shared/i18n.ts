@@ -172,6 +172,36 @@ export interface SwapStrings {
   // as family planning data; only the e-mail is purged with the invitation.
   invitationPrivacyPlaceholder: string;
   invitationPrivacyLink: string;
+
+  // U-69 — the caregiver invitation for a pending member speaks with the
+  // preview's voice: names, the child, the next days, calm. Viewer and legacy
+  // invitations keep the lines above.
+  subjInvitationChild: (inviter: string, children: string) => string;
+  subjInvitationFamily: (inviter: string, family: string) => string;
+  invitationHello: (name: string) => string;
+  invitationHelloAnon: string;
+  invitationLeadChild: (inviter: string, children: string) => string;
+  invitationLeadFamily: (inviter: string) => string;
+  invitationRoleIn: (role: string, family: string) => string;
+  invitationCalendarTitle: string;
+  invitationStripChild: (child: string) => string;
+  /** Several children with the same plan share one grid. */
+  invitationStripChildren: (children: string) => string;
+  invitationRange: (from: string, to: string) => string;
+  /** The grid is a photo of the day it was sent; the app shows the current plan. */
+  invitationCalendarAsOf: (date: string) => string;
+  invitationLegendYou: (name: string) => string;
+  /** Sunday first, like the app's calendar. */
+  invitationWeekdays: string[];
+  invitationPointsLead: string;
+  invitationPoints: string[];
+  invitationFree: string;
+  invitationViewButton: string;
+  invitationOpenUntil: (date: string) => string;
+  invitationLearnMore: string;
+  invitationLearnMoreUrl: string;
+  /** "and" between children's names. */
+  and: string;
 }
 
 const SWAP: Record<Lang, SwapStrings> = {
@@ -193,6 +223,32 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationPrivacy: "Seu nome e e-mail foram inseridos sob o legítimo interesse de quem convidou você. Caso este convite não seja aceito, seu registro será permanentemente expurgado de nossos sistemas em até <strong>30 dias</strong>. Saiba mais na",
     invitationPrivacyPlaceholder: "Seu e-mail foi inserido sob o legítimo interesse de quem convidou você e, caso este convite não seja aceito, será permanentemente expurgado de nossos sistemas em até <strong>30 dias</strong>. O nome e o papel informados por quem convidou fazem parte do planejamento da família dessa pessoa, que pode editá-los ou removê-los a qualquer momento. Saiba mais na",
     invitationPrivacyLink: "Política de Privacidade",
+    subjInvitationChild: (i, c) => `${i} convidou você para o calendário de ${c}`,
+    subjInvitationFamily: (i, f) => `${i} convidou você para o calendário da família ${f}`,
+    invitationHello: (n) => `Oi, ${n}.`,
+    invitationHelloAnon: "Oi.",
+    invitationLeadChild: (i, c) => `<strong>${i}</strong> preparou o calendário de <strong>${c}</strong> no Entrelares e chamou você para acompanhar junto.`,
+    invitationLeadFamily: (i) => `<strong>${i}</strong> preparou o calendário da família no Entrelares e chamou você para acompanhar junto.`,
+    invitationRoleIn: (r, f) => `Você entra como <strong>${r}</strong> na família <strong>${f}</strong>.`,
+    invitationCalendarTitle: "Os próximos dias",
+    invitationStripChild: (c) => `Com quem ${c} fica`,
+    invitationStripChildren: (c) => `Com quem ${c} ficam`,
+    invitationRange: (a, b) => `De ${a} a ${b}`,
+    invitationCalendarAsOf: (d) => `Como estava planejado em ${d}. No app você vê sempre o plano de hoje.`,
+    invitationLegendYou: (n) => `${n} (você)`,
+    invitationWeekdays: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"],
+    invitationPointsLead: "<strong>O que muda para você</strong>",
+    invitationPoints: [
+      "Você vê de quem é cada dia, sem precisar perguntar.",
+      "Uma troca é pedida e respondida no app, e as duas pessoas veem o mesmo registro.",
+      "O Histórico mostra quem fez o quê, igual para todos.",
+    ],
+    invitationFree: "<strong>Você não paga nada para entrar.</strong>",
+    invitationViewButton: "Ver o convite",
+    invitationOpenUntil: (d) => `O convite fica aberto até ${d}.`,
+    invitationLearnMore: "Quer entender com calma antes de entrar? Leia as respostas para quem recebeu um convite",
+    invitationLearnMoreUrl: "https://entrelares.app/convidado",
+    and: "e",
   },
   en: {
     fallbackOtherCaregiver: "The other caregiver",
@@ -212,6 +268,32 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationPrivacy: "Your name and e-mail were entered under the legitimate interest of whoever invited you. If this invitation is not accepted, your record is permanently purged from our systems within <strong>30 days</strong>. Read more in the",
     invitationPrivacyPlaceholder: "Your e-mail was entered under the legitimate interest of whoever invited you and, if this invitation is not accepted, it is permanently purged from our systems within <strong>30 days</strong>. The name and role they entered are part of that person's own family planning, which they can edit or remove at any time. Read more in the",
     invitationPrivacyLink: "Privacy Policy",
+    subjInvitationChild: (i, c) => `${i} invited you to ${c}'s calendar`,
+    subjInvitationFamily: (i, f) => `${i} invited you to the ${f} family calendar`,
+    invitationHello: (n) => `Hi, ${n}.`,
+    invitationHelloAnon: "Hi.",
+    invitationLeadChild: (i, c) => `<strong>${i}</strong> prepared <strong>${c}</strong>'s calendar on Entrelares and invited you to follow it together.`,
+    invitationLeadFamily: (i) => `<strong>${i}</strong> prepared the family calendar on Entrelares and invited you to follow it together.`,
+    invitationRoleIn: (r, f) => `You join as <strong>${r}</strong> in the family <strong>${f}</strong>.`,
+    invitationCalendarTitle: "The next days",
+    invitationStripChild: (c) => `Who ${c} stays with`,
+    invitationStripChildren: (c) => `Who ${c} stay with`,
+    invitationRange: (a, b) => `${a} to ${b}`,
+    invitationCalendarAsOf: (d) => `As planned on ${d}. In the app you always see today's plan.`,
+    invitationLegendYou: (n) => `${n} (you)`,
+    invitationWeekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    invitationPointsLead: "<strong>What changes for you</strong>",
+    invitationPoints: [
+      "You see whose day each day is, without having to ask.",
+      "A swap is asked and answered in the app, and both people see the same record.",
+      "The History shows who did what, the same for everyone.",
+    ],
+    invitationFree: "<strong>You pay nothing to join.</strong>",
+    invitationViewButton: "See the invitation",
+    invitationOpenUntil: (d) => `The invitation stays open until ${d}.`,
+    invitationLearnMore: "Want to understand it calmly before joining? Read the answers for whoever received an invitation",
+    invitationLearnMoreUrl: "https://entrelares.app/en/invited",
+    and: "and",
   },
 };
 

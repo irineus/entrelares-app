@@ -178,13 +178,22 @@ void main() {
   // this file's subject, and the database is the assertion.
   testWidgets('p0 — F-108: another address opens the invitation, confirms, '
       'and takes the pending seat', (tester) async {
+    // U-69 rides this test: preview → accept → sign-up → claim on confirm.
     final pending = await family.addPendingWithInvite('Pai E2E',
         email: family.disposableEmail('typed'));
     final other = family.disposableEmail('other');
 
     await bootAt(tester, '/register?invite=${pending.token}');
+    // U-69: a caregiver invitation for a pending member opens on the warm
+    // page first (`invitation_preview`, the real RPC) — names, then the way in.
+    await pumpUntilFound(
+        tester, find.text(l.format(KApp.invitePreviewHello, ['Pai'])),
+        reason: 'the invitation must open on its preview on a cold entry');
+    final accept = find.text(l[KApp.invitePreviewAccept]);
+    await tester.ensureVisible(accept);
+    await tester.tap(accept);
     await pumpUntilFound(tester, find.text(l[K.registerInvitedTitle]),
-        reason: 'the invitation must resolve on a cold entry');
+        reason: '"Aceitar e entrar" opens the invitee form');
 
     await tester.enterText(
         find.widgetWithText(TextField, l[K.commonEmail]), other);

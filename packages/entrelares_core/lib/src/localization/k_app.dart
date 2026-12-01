@@ -679,6 +679,36 @@ abstract final class KApp {
   static const String viewerWelcomeSees = 'app.viewer.welcomeSees';
   static const String viewerWelcomeLimits = 'app.viewer.welcomeLimits';
   static const String viewerWelcomeSeen = 'app.viewer.welcomeSeen';
+  // ── U-69: the invitation's warm page, before the sign-up form ──
+  static const String invitePreviewHello = 'app.invitePreview.hello';
+  static const String invitePreviewHelloAnon = 'app.invitePreview.helloAnon';
+  static const String invitePreviewLeadChild = 'app.invitePreview.leadChild';
+  static const String invitePreviewLeadFamily = 'app.invitePreview.leadFamily';
+  static const String invitePreviewRole = 'app.invitePreview.role';
+  static const String invitePreviewCalendarTitle = 'app.invitePreview.calendarTitle';
+  static const String invitePreviewStripChild = 'app.invitePreview.stripChild';
+  static const String invitePreviewYourDays = 'app.invitePreview.yourDays';
+  static const String invitePreviewChangeTitle = 'app.invitePreview.changeTitle';
+  static const String invitePreviewChangeSees = 'app.invitePreview.changeSees';
+  static const String invitePreviewChangeSwap = 'app.invitePreview.changeSwap';
+  static const String invitePreviewChangeRecord = 'app.invitePreview.changeRecord';
+  static const String invitePreviewSeenTitle = 'app.invitePreview.seenTitle';
+  static const String invitePreviewSeen = 'app.invitePreview.seen';
+  static const String invitePreviewFree = 'app.invitePreview.free';
+  static const String invitePreviewLearnMore = 'app.invitePreview.learnMore';
+  static const String invitePreviewAccept = 'app.invitePreview.accept';
+  static const String invitePreviewLater = 'app.invitePreview.later';
+  static const String invitePreviewLaterTitle = 'app.invitePreview.laterTitle';
+  static const String invitePreviewLaterBody = 'app.invitePreview.laterBody';
+  static const String invitePreviewLaterBack = 'app.invitePreview.laterBack';
+  static const String famInviteChildName = 'app.fam.inviteChildName';
+  static const String famInviteChildHint = 'app.fam.inviteChildHint';
+  static const String famInviteChildHelp = 'app.fam.inviteChildHelp';
+  static const String invitePreviewExample = 'app.invitePreview.example';
+  static const String invitePreviewSwapExample = 'app.invitePreview.swapExample';
+  static const String invitePreviewHistoryExample = 'app.invitePreview.historyExample';
+  static const String invitePreviewHistoryWhen = 'app.invitePreview.historyWhen';
+  static const String invitePreviewSeenExample = 'app.invitePreview.seenExample';
   // ── F-64: the verifiable report ──
   static const String attestPageTitle = 'app.attest.pageTitle';
   static const String attestValid = 'app.attest.valid';
@@ -1577,6 +1607,35 @@ abstract final class KApp {
     viewerWelcomeSees,
     viewerWelcomeLimits,
     viewerWelcomeSeen,
+    invitePreviewHello,
+    invitePreviewHelloAnon,
+    invitePreviewLeadChild,
+    invitePreviewLeadFamily,
+    invitePreviewRole,
+    invitePreviewCalendarTitle,
+    invitePreviewStripChild,
+    invitePreviewYourDays,
+    invitePreviewChangeTitle,
+    invitePreviewChangeSees,
+    invitePreviewChangeSwap,
+    invitePreviewChangeRecord,
+    invitePreviewSeenTitle,
+    invitePreviewSeen,
+    invitePreviewFree,
+    invitePreviewLearnMore,
+    invitePreviewAccept,
+    invitePreviewLater,
+    invitePreviewLaterTitle,
+    invitePreviewLaterBody,
+    invitePreviewLaterBack,
+    famInviteChildName,
+    famInviteChildHint,
+    famInviteChildHelp,
+    invitePreviewExample,
+    invitePreviewSwapExample,
+    invitePreviewHistoryExample,
+    invitePreviewHistoryWhen,
+    invitePreviewSeenExample,
     attestPageTitle,
     attestValid,
     attestPending,
@@ -2570,6 +2629,35 @@ abstract final class StringsAppPtBr {
     KApp.viewerWelcomeSees: 'Você acompanha o plano como visualizador: vê o calendário, a agenda e os relatórios, e recebe as notificações informativas.',
     KApp.viewerWelcomeLimits: 'Você não altera nada, não entra em trocas e não vê as mensagens das trocas.',
     KApp.viewerWelcomeSeen: 'Os outros veem seu nome na lista da família, como quem acompanha o plano.',
+    KApp.invitePreviewHello: 'Oi, {0}.',
+    KApp.invitePreviewHelloAnon: 'Oi.',
+    KApp.invitePreviewLeadChild: '{0} preparou o calendário de {1} e convidou você para acompanhar junto.',
+    KApp.invitePreviewLeadFamily: '{0} preparou o calendário da família e convidou você para acompanhar junto.',
+    KApp.invitePreviewRole: 'Você entra como {0} na família {1}.',
+    KApp.invitePreviewCalendarTitle: 'Os próximos dias',
+    KApp.invitePreviewStripChild: 'Com quem {0} fica',
+    KApp.invitePreviewYourDays: 'Os dias de {0} são os seus.',
+    KApp.invitePreviewChangeTitle: 'O que muda para você',
+    KApp.invitePreviewChangeSees: 'Você vê de quem é cada dia, sem precisar perguntar.',
+    KApp.invitePreviewChangeSwap: 'Uma troca é pedida e respondida no app, e as duas pessoas veem o mesmo registro.',
+    KApp.invitePreviewChangeRecord: 'O Histórico mostra quem fez o quê, igual para todos.',
+    KApp.invitePreviewSeenTitle: 'O que a outra pessoa vê sobre você',
+    KApp.invitePreviewSeen: 'Seu nome e sua cor no calendário, e o que você fizer no app — pedir ou responder uma troca, alterar um dia.',
+    KApp.invitePreviewFree: 'Você não paga nada para entrar.',
+    KApp.invitePreviewLearnMore: 'Conhecer o Entrelares',
+    KApp.invitePreviewAccept: 'Aceitar e entrar',
+    KApp.invitePreviewLater: 'Agora não',
+    KApp.invitePreviewLaterTitle: 'Tudo bem',
+    KApp.invitePreviewLaterBody: 'O convite continua valendo até {0}. Quando quiser, é só abrir este mesmo link.',
+    KApp.invitePreviewLaterBack: 'Ver o convite de novo',
+    KApp.famInviteChildName: 'Primeiro nome da criança (opcional)',
+    KApp.famInviteChildHint: 'Ex.: Lia',
+    KApp.famInviteChildHelp: 'A criança fica cadastrada na família, e o convite diz de quem é o calendário — "o calendário de Lia". Pode deixar em branco.',
+    KApp.invitePreviewExample: 'Exemplo',
+    KApp.invitePreviewSwapExample: '{0} pede para trocar um dia com você',
+    KApp.invitePreviewHistoryExample: '{0} alterou um dia',
+    KApp.invitePreviewHistoryWhen: 'hoje',
+    KApp.invitePreviewSeenExample: 'Seu nome e sua cor no calendário',
     KApp.viewerInviteLead: 'O visualizador vê o calendário, a agenda e os relatórios, e recebe no app e no celular as notificações informativas. Não altera nada, não entra em trocas, não vê as mensagens das trocas e não recebe e-mail.',
     KApp.viewerInviteNeedsEmail: 'Para convidar um visualizador, informe o e-mail.',
     KApp.viewerFreeCapOne: 'No plano gratuito, a família inclui {0} visualizador. Para convidar mais, ative o Premium.',
@@ -3571,6 +3659,35 @@ abstract final class StringsAppEn {
     KApp.viewerWelcomeSees: 'You follow the plan as a viewer: you see the calendar, the agenda and the reports, and you get the informative notifications.',
     KApp.viewerWelcomeLimits: 'You change nothing, take no part in swaps and do not see the swap messages.',
     KApp.viewerWelcomeSeen: 'The others see your name in the family list, as someone who follows the plan.',
+    KApp.invitePreviewHello: 'Hi, {0}.',
+    KApp.invitePreviewHelloAnon: 'Hi.',
+    KApp.invitePreviewLeadChild: '{0} prepared {1}\'s calendar and invited you to follow it together.',
+    KApp.invitePreviewLeadFamily: '{0} prepared the family calendar and invited you to follow it together.',
+    KApp.invitePreviewRole: 'You join as {0} in the family {1}.',
+    KApp.invitePreviewCalendarTitle: 'The next days',
+    KApp.invitePreviewStripChild: 'Who {0} stays with',
+    KApp.invitePreviewYourDays: '{0}\'s days are yours.',
+    KApp.invitePreviewChangeTitle: 'What changes for you',
+    KApp.invitePreviewChangeSees: 'You see whose day each day is, without having to ask.',
+    KApp.invitePreviewChangeSwap: 'A swap is asked and answered in the app, and both people see the same record.',
+    KApp.invitePreviewChangeRecord: 'The History shows who did what, the same for everyone.',
+    KApp.invitePreviewSeenTitle: 'What the other person sees about you',
+    KApp.invitePreviewSeen: 'Your name and your colour in the calendar, and what you do in the app — asking for or answering a swap, changing a day.',
+    KApp.invitePreviewFree: 'You pay nothing to join.',
+    KApp.invitePreviewLearnMore: 'About Entrelares',
+    KApp.invitePreviewAccept: 'Accept and join',
+    KApp.invitePreviewLater: 'Not now',
+    KApp.invitePreviewLaterTitle: 'That is fine',
+    KApp.invitePreviewLaterBody: 'The invitation stays valid until {0}. Whenever you want, just open this same link.',
+    KApp.invitePreviewLaterBack: 'See the invitation again',
+    KApp.famInviteChildName: 'Child\'s first name (optional)',
+    KApp.famInviteChildHint: 'e.g. Lia',
+    KApp.famInviteChildHelp: 'The child is added to the family, and the invitation says whose calendar it is — "Lia\'s calendar". You can leave it blank.',
+    KApp.invitePreviewExample: 'Example',
+    KApp.invitePreviewSwapExample: '{0} asks to swap a day with you',
+    KApp.invitePreviewHistoryExample: '{0} changed a day',
+    KApp.invitePreviewHistoryWhen: 'today',
+    KApp.invitePreviewSeenExample: 'Your name and your colour in the calendar',
     KApp.viewerInviteLead: 'A viewer sees the calendar, the agenda and the reports, and gets the informative notifications in the app and on the phone. They change nothing, take no part in swaps, do not see the swap messages and get no e-mail.',
     KApp.viewerInviteNeedsEmail: 'To invite a viewer, enter their e-mail.',
     KApp.viewerFreeCapOne: 'On the free plan, the family includes {0} viewer. To invite more, activate Premium.',

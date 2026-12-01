@@ -3,7 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { secretKey } from "../_shared/keys.ts";
 import { hasValidUserSession, isSecretKeyCaller } from "../_shared/auth.ts";
 import { isTestRecipient } from "../_shared/mail.ts";
-import { button, emailDocument, heading, paragraph, rawUrl, small, smallLink } from "../_shared/email_layout.ts";
+import { button, calendarBox, emailDocument, heading, list, paragraph, rawUrl, small, smallLink } from "../_shared/email_layout.ts";
+import { escapeHtml, joinNames, type PreviewData, previewRange, previewStrips, stripLegend } from "../_shared/invite_preview.ts";
 import { common, formatDateIn, type Lang, resolveLang, roleLabel, swap as swapText } from "../_shared/i18n.ts";
 
 // F-15 — the invitation e-mail, the ONE message this function still sends.
@@ -153,14 +154,18 @@ async function handleInvitationEmail(
   // sign up, everything else follows their own choice.
   const lang        = resolveLang(data.profiles?.language_effective);
   const t           = swapText(lang);
-  const inviterName = data.profiles?.full_name ?? t.fallbackOtherCaregiver;
-  const familyName  = data.families?.name ?? t.fallbackFamily;
+  // U-69: every name a family typed is escaped before it meets the catalogue's
+  // markup — the layout inserts what it is given, and a family name carrying
+  // HTML used to render as HTML in a message sent from our domain.
+  const inviterRaw  = data.profiles?.full_name ?? t.fallbackOtherCaregiver;
+  const inviterName = escapeHtml(inviterRaw);
+  const familyName  = escapeHtml(data.families?.name ?? t.fallbackFamily);
   // F-27: the PT-BR label lives in the roles table (label_pt); U-13 adds the
   // English one from the RoleCatalog mirror in _shared/i18n.ts, keyed by the
   // canonical name. A CUSTOM role (F-41) is not in the mirror and passes through
   // exactly as the family typed it — user data is never translated.
-  const roleName    = roleLabel(lang, data.roles?.role, data.roles?.label_pt)
-    || (data.roles?.role ?? "");
+  const roleName    = escapeHtml(roleLabel(lang, data.roles?.role, data.roles?.label_pt)
+    || (data.roles?.role ?? ""));
   const inviteLink  = `${appUrl}/register?invite=${data.token}`;
   const expiresBr   = formatDateIn(lang, String(data.expires_at).slice(0, 10));
   // T-82: the days THIS invitation was issued for — `invitation.valid_days` at
@@ -172,14 +177,29 @@ async function handleInvitationEmail(
   // S-13: don't log the invitee's e-mail (PII) — the family is enough context.
   console.log(`[send-swap-email] invitation dispatch — family=${familyName}`);
 
-  const delivered = await sendEmail(resendKey, fromEmail, fromName, {
-    to: data.email,
-    subject: t.subjInvitation(inviterName),
-    // F-56: an invitation FOR a pending member states what stays (the admin's
-    // name/role, as family data) and what is purged (the e-mail).
-    // F-50: a viewer is told, before signing up, that it will only follow the plan.
-    html: templateInvitation(lang, inviterName, familyName, roleName, inviteLink, expiresBr, validDays, data.profile_id != null, data.member_type === "viewer"),
-  });
+  // U-69: a caregiver invitation for a pending member speaks with the app
+  // preview's voice — names, the child, the next days. The data is the SAME
+  // body the preview screen reads, keyed by id and WITHOUT F-112's opened_at
+  // stamp (our own send is never "the invitee opened it"). Null for a viewer or
+  // a legacy invitation, and on any failure: the e-mail then goes as before.
+  let preview: PreviewData | null = null;
+  if (data.member_type !== "viewer" && data.profile_id != null) {
+    const { data: pv, error: pvError } = await supabase
+      .rpc("invitation_preview_data", { p_invitation_id: invitationId });
+    if (pvError) console.error(`[send-swap-email] preview data unavailable — ${pvError.message}`);
+    else preview = (pv as PreviewData | null) ?? null;
+  }
+
+  const message = preview
+    ? warmInvitation(lang, preview, roleName, familyName, inviteLink, expiresBr, inviterRaw)
+    : {
+      subject: t.subjInvitation(inviterRaw),
+      // F-56: an invitation FOR a pending member states what stays (the admin's
+      // name/role, as family data) and what is purged (the e-mail).
+      // F-50: a viewer is told, before signing up, that it will only follow the plan.
+      html: templateInvitation(lang, inviterName, familyName, roleName, inviteLink, expiresBr, validDays, data.profile_id != null, data.member_type === "viewer"),
+    };
+  const delivered = await sendEmail(resendKey, fromEmail, fromName, { to: data.email, ...message });
 
   // F-101: the row remembers that the message LEFT — the Família card reads
   // this column to say "E-mail não enviado" instead of "Convite enviado" after
@@ -206,6 +226,58 @@ interface EmailMessage {
   to: string;
   subject: string;
   html: string;
+}
+
+/**
+ * U-69 — the caregiver invitation in the preview's voice. Subject and lead name
+ * the child (owner, 01/12/2026: the child in the subject); the grid is the plan
+ * as it stood when the message left, and says so. [preview] is the RPC's
+ * answer, first names only; [roleName] and [familyName] arrive escaped; the
+ * subject is plain text and takes the raw names, on one line.
+ */
+function warmInvitation(lang: Lang, preview: PreviewData, roleName: string, familyName: string,
+  inviteLink: string, expiresBr: string, inviterFullName: string): { subject: string; html: string } {
+  const t = swapText(lang);
+  const inviterRaw = (preview.inviter_name ?? "").trim() || t.fallbackOtherCaregiver;
+  const childrenRaw = joinNames(preview.children.map((c) => c.first_name), t.and);
+  const subject = (childrenRaw
+    ? t.subjInvitationChild(inviterRaw, childrenRaw)
+    : t.subjInvitationFamily(inviterRaw, preview.family_name)).replace(/\s+/g, " ").trim();
+
+  const inviter = escapeHtml(inviterRaw);
+  const children = childrenRaw == null ? null : escapeHtml(childrenRaw);
+  const invitee = escapeHtml((preview.invitee_name ?? "").trim());
+  const strips = previewStrips(preview);
+  const span = previewRange(preview);
+  const range = t.invitationRange(formatDateIn(lang, span.from), formatDateIn(lang, span.to));
+  const grids = strips.map((s) => calendarBox({
+    caption: s.childNames.length === 0
+      ? t.invitationCalendarTitle
+      : s.childNames.length === 1
+      ? t.invitationStripChild(s.childNames[0])
+      : t.invitationStripChildren(joinNames(s.childNames, t.and) ?? ""),
+    range,
+    weekdays: t.invitationWeekdays,
+    rows: s.rows,
+    legend: stripLegend(preview, s, t.invitationLegendYou),
+  })).join("\n     ");
+
+  const html = baseTemplate(lang, t.invitationTitle,
+    `${heading(invitee ? t.invitationHello(invitee) : t.invitationHelloAnon)}
+     ${paragraph(children ? t.invitationLeadChild(inviter, children) : t.invitationLeadFamily(inviter))}
+     ${roleName ? paragraph(t.invitationRoleIn(roleName, familyName)) : ""}
+     ${grids}
+     ${strips.length ? small(t.invitationCalendarAsOf(formatDateIn(lang, preview.today))) : ""}
+     ${paragraph(t.invitationPointsLead, "after")}
+     ${list(t.invitationPoints)}
+     ${paragraph(t.invitationFree, "last")}
+     ${button(inviteLink, t.invitationViewButton)}
+     ${small(`${t.invitationOpenUntil(expiresBr)} ${smallLink(t.invitationLearnMoreUrl, t.invitationLearnMore)}.`)}
+     ${small(`${t.invitationLinkFallback}<br/>${rawUrl(inviteLink)}`)}
+     ${small(t.invitationSafety(escapeHtml(inviterFullName)), true)}
+     ${small(`${t.invitationPrivacyPlaceholder} ${smallLink("https://entrelares.app/privacidade", t.invitationPrivacyLink)}.`, true)}`
+  );
+  return { subject, html };
 }
 
 /** Returns true when the message was handed to Resend, false when suppressed (T-49). */

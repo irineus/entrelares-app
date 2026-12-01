@@ -27,6 +27,7 @@ import 'package:entrelares_db_contracts/models/history_search_hit.dart';
 import 'package:entrelares_db_contracts/models/day_notice.dart';
 import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_db_contracts/models/family_invitation.dart';
+import 'package:entrelares_db_contracts/models/invitation_preview.dart';
 import 'package:entrelares_db_contracts/models/invite_info.dart';
 import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_db_contracts/models/role.dart';
@@ -829,6 +830,16 @@ class FakeCustodyDataSource implements CustodyDataSource {
     referralCodeFetches++;
     if (publicSettings['feature.referral'] != 'true') return null;
     return myReferralCode;
+  }
+
+  /// U-69: what [fetchInvitationPreview] answers; null keeps today's form.
+  InvitationPreview? invitationPreview;
+  int previewLookups = 0;
+
+  @override
+  Future<InvitationPreview?> fetchInvitationPreview(String token) async {
+    previewLookups++;
+    return invitationPreview;
   }
 
   @override

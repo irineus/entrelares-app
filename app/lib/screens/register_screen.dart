@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import '../widgets/ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:entrelares_db_contracts/models/invitation_preview.dart';
 import 'package:entrelares_db_contracts/models/invite_info.dart';
 import '../services/analytics_service.dart';
 import '../services/custody_data_source.dart';
@@ -12,6 +15,8 @@ import '../widgets/resend_confirmation_button.dart';
 import '../widgets/app_l10n.dart';
 import '../widgets/consent_row.dart';
 import '../widgets/google_sign_in_button.dart';
+import '../widgets/invite_preview_view.dart';
+import '../deep_link_urls.dart';
 import '../widgets/role_picker.dart';
 
 /// `/register` — port of `Register.razor`.
@@ -170,6 +175,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool get _isInvited => _invite != null;
 
+  /// U-69 — the warm page a caregiver invitation for a pending member opens
+  /// on, before any field. Null for every other invitation (and on any
+  /// failure): the form then shows exactly as before.
+  InvitationPreview? _preview;
+
+  /// U-69 — which face of the preview is up: the page itself, the calm
+  /// "Agora não" line, or neither (the form, after "Aceitar e entrar"). Not a
+  /// URL, like U-44's steps: the system back on the form returns here.
+  bool _previewOpen = false;
+  bool _previewLater = false;
+
   /// F-80 — the code to send with the founder's sign-up, resolved once: the
   /// flag is asked first and the code (the link's, or the Install Referrer's
   /// on Android) only counts when it answered "on". Null means there was
@@ -272,6 +288,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // F-88: an unusable token is told apart only when it was ACCEPTED.
     final accepted = info == null &&
         await widget.dataSource.fetchInviteTokenStatus(token) == 'accepted';
+    // U-69: only a caregiver invitation for a pending member has a preview
+    // (`bindsAddress` is exactly the viewer and the legacy ones); the server
+    // refuses the rest anyway, so this only saves the round trip.
+    final preview = info != null && !info.bindsAddress
+        ? await widget.dataSource.fetchInvitationPreview(token)
+        : null;
     if (!mounted) return;
     setState(() {
       _loadingInvite = false;
@@ -282,6 +304,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
       _invite = info;
+      _preview = preview;
+      _previewOpen = preview != null;
       // The invitation's address, when it has one. F-108: a caregiver
       // invitation for a pending member takes another address too (it then
       // confirms first); a viewer's or a legacy one still refuses any other.
@@ -293,7 +317,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _fullName.text = suggested;
       }
     });
+    if (preview != null) {
+      // T-76: an impression once per app session, where the answer is known.
+      unawaited(widget.analytics?.trackEventOnce(
+          AnalyticsEvents.invitePreviewView,
+          props: {'channel': InvitePreviewRules.channelProp(isWeb: kIsWeb)}));
+    }
   }
+
+  /// U-69 — "Aceitar e entrar": the existing invitee form, Google first.
+  void _acceptPreview() {
+    unawaited(widget.analytics?.trackEvent(AnalyticsEvents.invitePreviewAccept,
+        props: {'channel': InvitePreviewRules.channelProp(isWeb: kIsWeb)}));
+    setState(() {
+      _previewOpen = false;
+      _previewLater = false;
+    });
+  }
+
+  /// U-69 — back to the page from the form (system back) or from "Agora não".
+  void _backToPreview() => setState(() {
+        _previewOpen = true;
+        _previewLater = false;
+      });
+
+  void _openInvitedPage() => _openWebPage(
+      DeepLinkUrls.invitedPage(AppL10n.of(context).l.current));
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -562,10 +611,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // instead of leaving the form and everything typed on it. The step is
     // not a URL on purpose — the browser's own back leaves /register, as it
     // always did.
+    // U-69: the same for the invitee who accepted the preview — the system
+    // back on the form returns to the page, and "Agora não" back to it too.
+    final formOverPreview = showsForm && _preview != null && !_previewOpen;
     return PopScope(
-      canPop: !(showsForm && _onFamilyStep),
+      canPop: !(showsForm && _onFamilyStep) && !formOverPreview && !_previewLater,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_busy) _backToAccount();
+        if (didPop || _busy) return;
+        if (formOverPreview || _previewLater) {
+          _backToPreview();
+        } else {
+          _backToAccount();
+        }
       },
       child: Scaffold(
         body: SafeArea(
@@ -590,6 +647,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_inviteInvalid) return _inviteInvalidState(l);
     if (_signUpDone) return _confirmEmailState(l);
     if (_migrationWarning) return _migrationState(l);
+    if (_preview case final preview? when _previewLater) {
+      return InvitePreviewLaterView(
+        expiresAt: preview.expiresAt,
+        onBack: _backToPreview,
+        onLearnMore: _openInvitedPage,
+      );
+    }
+    if (_preview case final preview? when _previewOpen) {
+      return InvitePreviewView(
+        preview: preview,
+        onAccept: _acceptPreview,
+        onLater: () => setState(() => _previewLater = true),
+        onLearnMore: _openInvitedPage,
+      );
+    }
     return _form(l);
   }
 

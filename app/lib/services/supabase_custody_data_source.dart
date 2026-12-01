@@ -22,6 +22,7 @@ import 'package:entrelares_db_contracts/models/day_notice.dart';
 import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_db_contracts/models/family_deletion.dart';
 import 'package:entrelares_db_contracts/models/family_invitation.dart';
+import 'package:entrelares_db_contracts/models/invitation_preview.dart';
 import 'package:entrelares_db_contracts/models/invite_info.dart';
 import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_db_contracts/models/role.dart';
@@ -1338,6 +1339,21 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
       // F-88: no answer at all (offline, timeout, the gateway unreachable) —
       // never "convite inválido", which sends the reader back to the ex.
       throw const InviteUnreachable();
+    }
+  }
+
+  @override
+  Future<InvitationPreview?> fetchInvitationPreview(String token) async {
+    if (!InviteFormRules.isTokenShaped(token)) return null;
+    try {
+      final data = await _client
+          .rpc<dynamic>('invitation_preview', params: {'p_token': token})
+          .timeout(const Duration(seconds: 8));
+      if (data is! Map) return null;
+      return InvitationPreview.fromJson(Map<String, dynamic>.from(data));
+    } catch (_) {
+      // Refused, malformed or unreachable: the form stands on its own.
+      return null;
     }
   }
 

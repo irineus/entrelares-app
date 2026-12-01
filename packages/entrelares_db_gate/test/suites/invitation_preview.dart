@@ -170,6 +170,31 @@ void invitationPreviewTests(GateFixture fx) {
       expect(days, hasLength(2));
     });
 
+    test('the e-mail\'s door — invitation_preview_data — answers the same by '
+        'id, never stamps opened_at, and is closed to clients', () async {
+      final fam = await fx.createFamily('u69data');
+      final inv = await invitePending(fam, 'E2E Pai Email', 'u69-data');
+      final data = Map<String, dynamic>.from(await fx.service.rpc<dynamic>(
+          'invitation_preview_data',
+          params: {'p_invitation_id': inv.invitationId}) as Map);
+      expect(data.keys.toSet(), keys);
+      expect(data['invitee_id'], inv.profileId);
+      final row = (await fx.service
+              .from('family_invitations')
+              .select('opened_at')
+              .eq('id', inv.invitationId))
+          .single;
+      expect(row['opened_at'], isNull,
+          reason: 'our own send is never "the invitee opened it" (F-112)');
+
+      await expectRejected(() => fx.newAnonClient().rpc<dynamic>(
+          'invitation_preview_data',
+          params: {'p_invitation_id': inv.invitationId}));
+      await expectRejected(() => fam.admin.rpc<dynamic>(
+          'invitation_preview_data',
+          params: {'p_invitation_id': inv.invitationId}));
+    });
+
     test('the first read stamps F-112\'s opened_at', () async {
       final fam = await fx.createFamily('u69open');
       final inv = await invitePending(fam, 'E2E Pai Aberto', 'u69-open');

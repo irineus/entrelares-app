@@ -165,6 +165,16 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
   final _inviteEmail = TextEditingController();
   // F-56: the form names the person first — that name IS the placeholder.
   final _inviteName = TextEditingController();
+
+  /// U-69 (owner, 01/12/2026) — the child's first name, offered in the invite
+  /// form while the family has no child: it is ADDED to the family
+  /// (`add_child`, the Crianças page's own door) before the invitation leaves,
+  /// so the e-mail, its subject and the invitee's preview can say whose
+  /// calendar it is. Optional: blank sends the invitation as before.
+  final _inviteChild = TextEditingController();
+  String? _inviteChildError;
+
+  bool get _offersChildName => _children != null && _children!.isEmpty;
   int _inviteRoleId = 0;
 
   // F-50: the viewer invitation form.
@@ -242,6 +252,7 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
     _nameDraft.dispose();
     _inviteEmail.dispose();
     _inviteName.dispose();
+    _inviteChild.dispose();
     _viewerEmail.dispose();
     super.dispose();
   }
@@ -465,13 +476,28 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
       setState(() => _inviteErrorKey = errorKey);
       return;
     }
+    final childName =
+        _offersChildName ? ChildRules.normalize(_inviteChild.text) : '';
+    final childError =
+        childName.isEmpty ? null : ChildRules.validateName(childName);
+    if (childError != null) {
+      setState(() => _inviteChildError = childError);
+      return;
+    }
     setState(() {
       _sendingInvite = true;
       _inviteErrorKey = null;
+      _inviteChildError = null;
     });
     final name = _inviteName.text.trim();
     final email = _inviteEmail.text.trim();
     try {
+      // U-69: the child first, so the invitation e-mail and the preview name
+      // them. A refusal stops here, before any member or invitation exists.
+      if (childName.isNotEmpty) {
+        await widget.dataSource.addChild(childName);
+        _inviteChild.clear();
+      }
       final born = await widget.dataSource.addPendingMember(
         fullName: name,
         roleId: _inviteRoleId,
@@ -1774,6 +1800,18 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
           controller: _inviteName,
         ),
         const SizedBox(height: 12),
+        if (_offersChildName) ...[
+          AppTextField(
+            key: const ValueKey('invite-child-name'),
+            label: l[KApp.famInviteChildName],
+            hint: l[KApp.famInviteChildHint],
+            controller: _inviteChild,
+            errorText: _inviteChildError,
+          ),
+          const SizedBox(height: 4),
+          Text(l[KApp.famInviteChildHelp], style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+        ],
         AppTextField(
           label: l[K.commonEmail],
           hint: l[K.famInviteEmailPlaceholder],

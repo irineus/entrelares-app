@@ -41,4 +41,12 @@ abstract final class DeepLinkUrls {
   static const String landingOrigin = 'https://entrelares.app';
   static const String privacy = '$landingOrigin/privacidade';
   static const String terms = '$landingOrigin/termos';
+
+  /// U-69 — L-54's page for the invited caregiver, in the reader's language.
+  /// It must be LIVE on the landing before a build linking it ships: the
+  /// landing answers an unknown path with its 404 page, but the promise of the
+  /// button would still be broken (L-27).
+  static String invitedPage(AppLanguage language) => language == AppLanguage.en
+      ? '$landingOrigin/en/invited'
+      : '$landingOrigin/convidado';
 }
