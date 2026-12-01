@@ -701,6 +701,11 @@ abstract final class KApp {
   static const String invitePreviewLaterTitle = 'app.invitePreview.laterTitle';
   static const String invitePreviewLaterBody = 'app.invitePreview.laterBody';
   static const String invitePreviewLaterBack = 'app.invitePreview.laterBack';
+  static const String invitePreviewExample = 'app.invitePreview.example';
+  static const String invitePreviewSwapExample = 'app.invitePreview.swapExample';
+  static const String invitePreviewHistoryExample = 'app.invitePreview.historyExample';
+  static const String invitePreviewHistoryWhen = 'app.invitePreview.historyWhen';
+  static const String invitePreviewSeenExample = 'app.invitePreview.seenExample';
   // ── F-64: the verifiable report ──
   static const String attestPageTitle = 'app.attest.pageTitle';
   static const String attestValid = 'app.attest.valid';
@@ -1620,6 +1625,11 @@ abstract final class KApp {
     invitePreviewLaterTitle,
     invitePreviewLaterBody,
     invitePreviewLaterBack,
+    invitePreviewExample,
+    invitePreviewSwapExample,
+    invitePreviewHistoryExample,
+    invitePreviewHistoryWhen,
+    invitePreviewSeenExample,
     attestPageTitle,
     attestValid,
     attestPending,
@@ -2634,6 +2644,11 @@ abstract final class StringsAppPtBr {
     KApp.invitePreviewLaterTitle: 'Tudo bem',
     KApp.invitePreviewLaterBody: 'O convite continua valendo até {0}. Quando quiser, é só abrir este mesmo link.',
     KApp.invitePreviewLaterBack: 'Ver o convite de novo',
+    KApp.invitePreviewExample: 'Exemplo',
+    KApp.invitePreviewSwapExample: '{0} pede para trocar um dia com você',
+    KApp.invitePreviewHistoryExample: '{0} alterou um dia',
+    KApp.invitePreviewHistoryWhen: 'hoje',
+    KApp.invitePreviewSeenExample: 'Seu nome e sua cor no calendário',
     KApp.viewerInviteLead: 'O visualizador vê o calendário, a agenda e os relatórios, e recebe no app e no celular as notificações informativas. Não altera nada, não entra em trocas, não vê as mensagens das trocas e não recebe e-mail.',
     KApp.viewerInviteNeedsEmail: 'Para convidar um visualizador, informe o e-mail.',
     KApp.viewerFreeCapOne: 'No plano gratuito, a família inclui {0} visualizador. Para convidar mais, ative o Premium.',
@@ -3656,6 +3671,11 @@ abstract final class StringsAppEn {
     KApp.invitePreviewLaterTitle: 'That is fine',
     KApp.invitePreviewLaterBody: 'The invitation stays valid until {0}. Whenever you want, just open this same link.',
     KApp.invitePreviewLaterBack: 'See the invitation again',
+    KApp.invitePreviewExample: 'Example',
+    KApp.invitePreviewSwapExample: '{0} asks to swap a day with you',
+    KApp.invitePreviewHistoryExample: '{0} changed a day',
+    KApp.invitePreviewHistoryWhen: 'today',
+    KApp.invitePreviewSeenExample: 'Your name and your colour in the calendar',
     KApp.viewerInviteLead: 'A viewer sees the calendar, the agenda and the reports, and gets the informative notifications in the app and on the phone. They change nothing, take no part in swaps, do not see the swap messages and get no e-mail.',
     KApp.viewerInviteNeedsEmail: 'To invite a viewer, enter their e-mail.',
     KApp.viewerFreeCapOne: 'On the free plan, the family includes {0} viewer. To invite more, activate Premium.',

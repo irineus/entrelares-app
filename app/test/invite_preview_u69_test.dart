@@ -19,6 +19,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:entrelares_db_contracts/models/invitation_preview.dart';
 import 'package:entrelares_db_contracts/models/invite_info.dart';
 import 'package:entrelares_app/deep_link_urls.dart';
+import 'package:entrelares_app/screens/register_screen.dart';
+import 'package:entrelares_app/widgets/app_l10n.dart';
+import 'package:entrelares_app/widgets/cycle_strip.dart';
 import 'package:entrelares_app/widgets/invite_preview_view.dart';
 
 import 'family_page_test.dart' as fam;
@@ -197,6 +200,43 @@ void main() {
     expect(funnel.dataOf(AnalyticsEvents.invitePreviewAccept), {'channel': 'android'});
     expect(funnel.payloads.toString(), isNot(contains('Bruno')));
     expect(funnel.payloads.toString(), isNot(contains(_token)));
+  });
+
+  testWidgets('with reduced motion everything is there at once, and the '
+      'reader\'s own days wear the ring', (tester) async {
+    final ds = reg.source()
+      ..inviteInfo = _caregiverInvite
+      ..invitationPreview = preview();
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: AppL10n(
+        l: l,
+        setLanguage: (_) async {},
+        child: MaterialApp(
+          home: RegisterScreen(
+            dataSource: ds,
+            inviteToken: _token,
+            onSignIn: (_, _) async {},
+            onBackToLogin: () {},
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(); // the invitation resolves
+    await tester.pump();
+    final accept = find.byKey(InvitePreviewView.acceptKey);
+    expect(accept, findsOne);
+    final fades = tester.widgetList<FadeTransition>(find.ancestor(
+        of: accept, matching: find.byType(FadeTransition)));
+    expect(fades.every((f) => f.opacity.value == 1), isTrue,
+        reason: 'no block waits for an animation the reader turned off');
+
+    // Days 7..13 are Bruno's (id 3): ringed; day 0 is Ana's: not.
+    BoxDecoration? ring(int i) => tester
+        .widget<Container>(find.byKey(CycleStrip.cellKey(i)))
+        .foregroundDecoration as BoxDecoration?;
+    expect(ring(0), isNull);
+    expect(ring(7)?.border, isNotNull);
   });
 
   test('the learn-more link names L-54\'s page in the reader\'s language', () {

@@ -36,7 +36,23 @@ class CycleStrip extends StatelessWidget {
   /// The family's assignable members, for colour and initial.
   final List<MemberView> views;
 
-  const CycleStrip({super.key, required this.days, required this.views});
+  /// U-69 — when given, the days come in one after the other as it runs from
+  /// 0 to 1 (the invitation preview: the calendar "assembling itself"). Null
+  /// paints at once, as the wizard always did. The caller hands a completed
+  /// animation when the system asks for reduced motion.
+  final Animation<double>? reveal;
+
+  /// U-69 — the reader's own days wear a ring, so "these are yours" reads at a
+  /// glance. Null rings nothing.
+  final int? highlightId;
+
+  const CycleStrip({
+    super.key,
+    required this.days,
+    required this.views,
+    this.reveal,
+    this.highlightId,
+  });
 
   /// The keyed cell for day [index] of the strip — what a test reads.
   static Key cellKey(int index) => ValueKey('wizStrip-$index');
@@ -135,7 +151,8 @@ class CycleStrip extends StatelessWidget {
     final day = days[index];
     final slot = tokens.slot(profileSlotIndex(day.scheduledParentId, views));
     final initial = displayInitials(day.scheduledParentId, views);
-    return AspectRatio(
+    final ringed = highlightId != null && day.scheduledParentId == highlightId;
+    final cell = AspectRatio(
       aspectRatio: 1,
       child: Container(
         key: cellKey(index),
@@ -143,6 +160,12 @@ class CycleStrip extends StatelessWidget {
           color: slot.tone.solid,
           borderRadius: BorderRadius.circular(Radii.sm),
         ),
+        foregroundDecoration: ringed
+            ? BoxDecoration(
+                border: Border.all(color: tokens.text, width: 2),
+                borderRadius: BorderRadius.circular(Radii.sm),
+              )
+            : null,
         clipBehavior: Clip.antiAlias,
         child: CustomPaint(
           painter: SlotPatternPainter(slot.pattern, slot.tone.border),
@@ -172,6 +195,22 @@ class CycleStrip extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+    final reveal = this.reveal;
+    if (reveal == null) return cell;
+    // Each day starts a little after the one before it; the last one lands
+    // when the animation ends. Opacity and a short scale — nothing spins.
+    final start = days.length <= 1 ? 0.0 : 0.6 * index / (days.length - 1);
+    final curve = CurvedAnimation(
+        parent: reveal,
+        curve: Interval(start, (start + 0.4).clamp(0.0, 1.0),
+            curve: Curves.easeOutCubic));
+    return FadeTransition(
+      opacity: curve,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.7, end: 1).animate(curve),
+        child: cell,
       ),
     );
   }
