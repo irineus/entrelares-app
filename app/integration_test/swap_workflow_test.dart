@@ -50,7 +50,7 @@ void main() {
     E2eFamily.requireKey();
     family = await E2eFamily.create(policyVersion: policyVersion);
     // A day the founder owns, comfortably inside the visible month.
-    targetDay = DateTime.now().add(const Duration(days: 3));
+    targetDay = FamilyTime.today().add(const Duration(days: 3));
     await family.seedDay(
         date: targetDay, scheduledParentId: family.founder.profileId);
   });
@@ -119,8 +119,13 @@ void main() {
   ///
   /// The same trap is waiting for every future date this file picks, so the
   /// navigation lives HERE and not at the call sites.
+  ///
+  /// And the month the grid opens on is the FAMILY's (T-105, São Paulo), not
+  /// the runner's: on 01/12/2026 at 01:22 UTC — 22:22 of 30/11 in Brasília —
+  /// `DateTime.now()` said December, the grid opened on November, no month
+  /// was stepped, and the tap landed on 04/11, a past day with no chips.
   Future<void> openDay(WidgetTester tester, DateTime target) async {
-    final now = DateTime.now();
+    final now = FamilyTime.today();
     final monthsAhead =
         (target.year - now.year) * 12 + (target.month - now.month);
     for (var i = 0; i < monthsAhead; i++) {
@@ -260,7 +265,7 @@ void main() {
   // it, rejecting where the other approves.
   testWidgets('the approver sees the request on the Notifications page and '
       'rejects it from the row itself', (tester) async {
-    final day = DateTime.now().add(const Duration(days: 5));
+    final day = FamilyTime.today().add(const Duration(days: 5));
     await family.seedDay(
         date: day, scheduledParentId: family.founder.profileId);
 
