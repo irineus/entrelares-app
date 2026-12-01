@@ -27,6 +27,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:entrelares_app/main.dart' as app;
 import 'package:entrelares_app/screens/family_screen.dart';
+import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 import 'package:entrelares_app/widgets/ui/ui.dart';
 
 import 'e2e_family.dart';
@@ -180,6 +181,19 @@ void main() {
     await pumpUntilFound(
         tester, find.byKey(FamilyScreen.invitationMenuKey(invitationId)),
         reason: 'the invitation card, with its menu, must be on the page');
+    // U-70: with `feature.invite_link` on, the composer opens by itself right
+    // after the send (the moment the admin names the other caregiver is the
+    // moment they are in the chat). It reads the next days first, so it lands
+    // a beat after the card; close it before reaching for the card's ⋮.
+    final composer = find.byType(InviteHelpSheet);
+    for (var i = 0; i < 40 && composer.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    if (composer.evaluate().isNotEmpty) {
+      await tester.tap(find.descendant(
+          of: composer, matching: find.byTooltip(l[K.commonClose])));
+      await tester.pumpAndSettle();
+    }
     await tapVisible(
         tester, find.byKey(FamilyScreen.invitationMenuKey(invitationId)));
     await tester.tap(find.text(l[K.famRevoke]));
