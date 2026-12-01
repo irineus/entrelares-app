@@ -701,6 +701,9 @@ abstract final class KApp {
   static const String invitePreviewLaterTitle = 'app.invitePreview.laterTitle';
   static const String invitePreviewLaterBody = 'app.invitePreview.laterBody';
   static const String invitePreviewLaterBack = 'app.invitePreview.laterBack';
+  static const String famInviteChildName = 'app.fam.inviteChildName';
+  static const String famInviteChildHint = 'app.fam.inviteChildHint';
+  static const String famInviteChildHelp = 'app.fam.inviteChildHelp';
   static const String invitePreviewExample = 'app.invitePreview.example';
   static const String invitePreviewSwapExample = 'app.invitePreview.swapExample';
   static const String invitePreviewHistoryExample = 'app.invitePreview.historyExample';
@@ -1625,6 +1628,9 @@ abstract final class KApp {
     invitePreviewLaterTitle,
     invitePreviewLaterBody,
     invitePreviewLaterBack,
+    famInviteChildName,
+    famInviteChildHint,
+    famInviteChildHelp,
     invitePreviewExample,
     invitePreviewSwapExample,
     invitePreviewHistoryExample,
@@ -2644,6 +2650,9 @@ abstract final class StringsAppPtBr {
     KApp.invitePreviewLaterTitle: 'Tudo bem',
     KApp.invitePreviewLaterBody: 'O convite continua valendo até {0}. Quando quiser, é só abrir este mesmo link.',
     KApp.invitePreviewLaterBack: 'Ver o convite de novo',
+    KApp.famInviteChildName: 'Primeiro nome da criança (opcional)',
+    KApp.famInviteChildHint: 'Ex.: Lia',
+    KApp.famInviteChildHelp: 'A criança fica cadastrada na família, e o convite diz de quem é o calendário — "o calendário de Lia". Pode deixar em branco.',
     KApp.invitePreviewExample: 'Exemplo',
     KApp.invitePreviewSwapExample: '{0} pede para trocar um dia com você',
     KApp.invitePreviewHistoryExample: '{0} alterou um dia',
@@ -3671,6 +3680,9 @@ abstract final class StringsAppEn {
     KApp.invitePreviewLaterTitle: 'That is fine',
     KApp.invitePreviewLaterBody: 'The invitation stays valid until {0}. Whenever you want, just open this same link.',
     KApp.invitePreviewLaterBack: 'See the invitation again',
+    KApp.famInviteChildName: 'Child\'s first name (optional)',
+    KApp.famInviteChildHint: 'e.g. Lia',
+    KApp.famInviteChildHelp: 'The child is added to the family, and the invitation says whose calendar it is — "Lia\'s calendar". You can leave it blank.',
     KApp.invitePreviewExample: 'Example',
     KApp.invitePreviewSwapExample: '{0} asks to swap a day with you',
     KApp.invitePreviewHistoryExample: '{0} changed a day',

@@ -144,6 +144,7 @@ Future<void> pumpFamily(
   AnalyticsService? analytics,
   Future<void> Function(String message)? onShareInvite,
   void Function(Member member, bool isOwn)? onOpenProfile,
+  VoidCallback? onOpenChildren,
 }) async {
   await tester.binding.setSurfaceSize(const Size(800, 2400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -162,6 +163,7 @@ Future<void> pumpFamily(
         analytics: analytics,
         onShareInvite: onShareInvite,
         onOpenProfile: onOpenProfile,
+        onOpenChildren: onOpenChildren,
       ),
     ),
   ));
