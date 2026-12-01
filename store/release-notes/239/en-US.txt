@@ -1,0 +1,1 @@
+Invitations: when the other person has not opened the invitation yet, or opened it and has not joined, you get a notification with ready-made messages to send on WhatsApp — explaining what the shared calendar is for and how to join. The messages are also in each invitation's menu, on the Family tab.
