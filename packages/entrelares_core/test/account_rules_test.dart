@@ -394,13 +394,14 @@ void main() {
 
     // F-63: the share sheet sends a sentence, then the link alone on the last
     // line — never glued to a word a messenger would read as part of the URL.
+    // U-70: the sentence is the composer's template, with names.
     test('the share message is the sentence, then the untouched link', () {
       const link = 'https://web.entrelares.app/register?invite='
           '11111111-2222-3333-4444-555555555555';
       for (final language in AppLanguage.values) {
         final l = Localization(language);
-        final message =
-            InviteFormRules.inviteShareMessage(l[K.famInviteShareText], link);
+        final message = InviteFormRules.inviteShareMessage(
+            l.format(KApp.inviteHelpMsgShort, ['Lia']), link);
         final lines = message.split('\n');
 
         expect(lines, hasLength(2), reason: '$language');

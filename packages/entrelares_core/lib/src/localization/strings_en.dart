@@ -414,7 +414,6 @@ abstract final class StringsEn {
     K.famCopyInviteLink: 'Copy invitation link',
     K.famCopyLink: 'Copy link',
     K.famInviteWhatsapp: 'You can also copy the link and send it over WhatsApp.',
-    K.famInviteShareText: "I'm using Entrelares to organize the child's custody calendar. Join through this link to see the days and arrange swaps:",
     K.famInviteExpiredHint: 'The invitation expired and the link no longer works. Share again to generate a new link — WhatsApp usually works best.',
     K.famSending: 'Sending...',
     K.famResendInvite: 'Resend invitation',

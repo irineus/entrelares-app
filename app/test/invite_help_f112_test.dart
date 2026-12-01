@@ -1,12 +1,16 @@
-// F-112 — "Ajudar a entender o convite": ready-made messages for the invited
-// person, each sent on WhatsApp or copied, with THIS invitation's link. The
-// sheet opens from the invitation card's ⋮ and, through `/family?help=<id>`,
-// from the gentle nudge's tap; an "opened" nudge leads with how to join.
+// F-112 + U-70 + U-71 — the invitation's composer. F-112 opened it from the
+// card's ⋮ and the gentle nudge with three name-less messages; U-70 makes it
+// the one place an invitation leaves from, in the founder's voice: templates
+// with the invited person's and the children's first names, editable, the
+// link always alone on the last line, and a picture of the next days; U-71
+// adds the calm tips, folded: the founder opens them only if they want.
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:entrelares_db_contracts/models/app_notification.dart';
+import 'package:entrelares_db_contracts/models/care_schedule.dart';
+import 'package:entrelares_db_contracts/models/child.dart';
 import 'package:entrelares_db_contracts/models/family_invitation.dart';
 import 'package:entrelares_app/deep_link_urls.dart';
 import 'package:entrelares_app/screens/family_screen.dart';
@@ -15,6 +19,7 @@ import 'package:entrelares_app/services/admin_mode.dart';
 import 'package:entrelares_app/services/notification_badge.dart';
 import 'package:entrelares_app/services/sudo_service.dart';
 import 'package:entrelares_app/widgets/app_l10n.dart';
+import 'package:entrelares_app/widgets/invite_days_picture.dart';
 import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 
 import 'calendar_slice_test.dart' show FakeCustodyDataSource;
@@ -25,6 +30,33 @@ final _pt = Localization(AppLanguage.ptBr);
 class _Sent {
   final List<Uri> whatsApp = [];
   final List<String> copied = [];
+  final List<(String, int?)> shared = [];
+}
+
+/// A pending seat ("Eva Pendente") with its open link, and Lia as the child.
+FakeCustodyDataSource _family({List<CareSchedule> days = const []}) {
+  final ds = source(
+      members: const [admin, pending], invitations: [_seatInvite()]);
+  ds.children = [
+    const Child(id: 1, familyId: 1, firstName: 'Lia', sortOrder: 0),
+  ];
+  ds.days = List.of(days);
+  return ds;
+}
+
+FamilyInvitation _seatInvite() => pendingInvite(profileId: pending.id);
+
+/// Two weeks alternating Ana and Eva from today, the family's clock.
+List<CareSchedule> _twoWeeks() {
+  final today = FamilyTime.today();
+  return [
+    for (var i = 0; i < 14; i++)
+      CareSchedule(
+        id: 100 + i,
+        scheduleDate: today.add(Duration(days: i)),
+        scheduledParentId: (i ~/ 7).isEven ? admin.id : pending.id,
+      ),
+  ];
 }
 
 Future<_Sent> _pump(
@@ -50,6 +82,8 @@ Future<_Sent> _pump(
         inviteHelpKind: helpKind,
         onOpenWhatsApp: (uri) async => sent.whatsApp.add(uri),
         onCopyText: (text) async => sent.copied.add(text),
+        onShareInvite: (text, {image}) async =>
+            sent.shared.add((text, image?.length)),
       ),
     ),
   ));
@@ -57,59 +91,173 @@ Future<_Sent> _pump(
   return sent;
 }
 
+Future<void> _openFromCard(WidgetTester tester) async {
+  await openMenu(tester, FamilyScreen.invitationMenuKey(_seatInvite().id));
+  await tester.tap(find.text(_pt[KApp.famInviteHelpMenu]));
+  await tester.pumpAndSettle();
+}
+
 String _linkOf(FamilyInvitation i) =>
     InviteFormRules.inviteLink(DeepLinkUrls.webOrigin, i.token);
 
+String _field(WidgetTester tester) => tester
+    .widget<TextField>(find.byKey(InviteHelpSheet.fieldKey))
+    .controller!
+    .text;
+
+Finder _sheetButton(String label) => find.descendant(
+    of: find.byType(InviteHelpSheet), matching: find.text(label));
+
 void main() {
-  testWidgets('the card ⋮ opens the sheet; WhatsApp gets message + link',
-      (tester) async {
-    final invite = pendingInvite();
+  testWidgets('the card ⋮ opens the composer with names; WhatsApp gets the '
+      'text and the link alone on the last line', (tester) async {
     final funnel = FakeFunnel();
-    final sent = await _pump(
-        tester, source(members: const [admin], invitations: [invite]),
-        funnel: funnel);
+    final sent = await _pump(tester, _family(), funnel: funnel);
+    await _openFromCard(tester);
 
-    await openMenu(tester, FamilyScreen.invitationMenuKey(invite.id));
-    await tester.tap(find.text(_pt[KApp.famInviteHelpMenu]));
-    await tester.pumpAndSettle();
-
-    expect(find.text(_pt[KApp.inviteHelpTitle]), findsOneWidget);
-    expect(find.text(_pt[KApp.inviteHelpIntro]), findsOneWidget);
+    expect(find.text(_pt.format(KApp.inviteHelpTitleNamed, ['Eva'])),
+        findsOneWidget);
     for (final m in InviteHelpRules.all) {
-      expect(find.byKey(InviteHelpSheet.messageKey(m.id)), findsOneWidget);
+      expect(find.byKey(InviteHelpSheet.chipKey(m.id)), findsOneWidget);
     }
+    // The first template, with the seat's FIRST name and the child's.
+    final draft = _field(tester);
+    expect(draft, startsWith('Oi, Eva. '));
+    expect(draft, contains(_pt.format(KApp.inviteHelpMsgShort, ['Lia'])));
+    expect(draft, isNot(contains('http')),
+        reason: 'the link is never in the editable text');
+    expect(draft, isNot(contains('Pendente')),
+        reason: 'only the first name leaves');
 
-    // Opened from the card, "Como entrar" comes last — scroll to it.
-    await tester.ensureVisible(find.byKey(InviteHelpSheet.whatsAppKey('steps')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(InviteHelpSheet.whatsAppKey('steps')));
+    await tester.tap(_sheetButton(_pt[KApp.inviteHelpWhatsApp]));
     await tester.pumpAndSettle();
     expect(sent.whatsApp, hasLength(1));
-    final text = sent.whatsApp.single.queryParameters['text']!;
     expect(sent.whatsApp.single.host, 'wa.me');
-    expect(text, startsWith(_pt[KApp.inviteHelpMsgSteps]));
-    expect(text, endsWith('\n${_linkOf(invite)}'));
+    expect(sent.whatsApp.single.queryParameters['text'],
+        '$draft\n${_linkOf(_seatInvite())}');
 
     expect(funnel.dataOf(AnalyticsEvents.inviteHelpOpen), {'source': 'card'});
-    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend),
-        {'channel': 'whatsapp', 'template': 'steps'});
+    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend), {
+      'channel': 'whatsapp',
+      'template': 'short',
+      'image': 'no',
+      'edited': 'no',
+    });
   });
 
-  testWidgets('"Copiar" copies the whole message, link last', (tester) async {
-    final invite = pendingInvite();
-    final sent = await _pump(
-        tester, source(members: const [admin], invitations: [invite]));
-    await openMenu(tester, FamilyScreen.invitationMenuKey(invite.id));
-    await tester.tap(find.text(_pt[KApp.famInviteHelpMenu]));
+  testWidgets('an edited message is what leaves, the link still last',
+      (tester) async {
+    final funnel = FakeFunnel();
+    final sent = await _pump(tester, _family(), funnel: funnel);
+    await _openFromCard(tester);
+
+    await tester.enterText(
+        find.byKey(InviteHelpSheet.fieldKey), 'Eva, olha o calendário da Lia');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(InviteHelpSheet.copyKey));
+    await tester.tap(find.byKey(InviteHelpSheet.copyKey));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(InviteHelpSheet.copyKey('calendar')));
-    await tester.pumpAndSettle();
-    expect(sent.copied, [
-      InviteFormRules.inviteShareMessage(
-          _pt[KApp.inviteHelpMsgPurposeCalendar], _linkOf(invite))
-    ]);
+    expect(sent.copied,
+        ['Eva, olha o calendário da Lia\n${_linkOf(_seatInvite())}']);
     expect(find.text(_pt[KApp.inviteHelpCopied]), findsOneWidget);
+    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend)?['edited'], 'yes');
+    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend)?['channel'], 'copy');
+  });
+
+  testWidgets('a chip puts its template in the field', (tester) async {
+    await _pump(tester, _family());
+    await _openFromCard(tester);
+
+    await tester.tap(find.byKey(InviteHelpSheet.chipKey('steps')));
+    await tester.pumpAndSettle();
+    expect(_field(tester),
+        'Oi, Eva. ${_pt.format(KApp.inviteHelpMsgSteps, ['Lia'])}');
+    await tester.tap(find.byKey(InviteHelpSheet.chipKey('child')));
+    await tester.pumpAndSettle();
+    expect(_field(tester), contains('quem fica com Lia em cada dia'));
+  });
+
+  testWidgets('with days planned, "Compartilhar" sends the picture; turned '
+      'off, the text alone', (tester) async {
+    final funnel = FakeFunnel();
+    final sent =
+        await _pump(tester, _family(days: _twoWeeks()), funnel: funnel);
+    await _openFromCard(tester);
+
+    expect(find.byKey(InviteHelpSheet.pictureKey), findsOneWidget);
+    expect(find.byKey(InviteDaysPicture.stripKey(0)), findsOneWidget);
+    // The legend says first names only.
+    final legend = find.byKey(InviteDaysPicture.legendKey);
+    expect(find.descendant(of: legend, matching: find.text('Ana')), findsOne);
+    expect(find.descendant(of: legend, matching: find.text('Eva')), findsOne);
+    expect(
+        find.descendant(
+            of: find.byType(InviteHelpSheet),
+            matching: find.textContaining('Souza')),
+        findsNothing);
+    expect(find.text(_pt.format(KApp.inviteHelpImageTitle, ['Lia'])),
+        findsOneWidget);
+    // The window as dates — weekday letters alone do not say which week.
+    final today = FamilyTime.today();
+    expect(
+        find.text(_pt.format(KApp.inviteHelpImageRange, [
+          _pt.formatDateShort(today),
+          _pt.formatDateShort(today.add(const Duration(days: 13))),
+        ])),
+        findsOneWidget);
+    // Planned: the "plan first" tip has nothing to say.
+    expect(find.text(_pt[KApp.inviteTipPlanFirst]), findsNothing);
+
+    await tester.runAsync(() async {
+      await tester.tap(_sheetButton(_pt[KApp.commonShare]));
+      for (var i = 0; i < 50 && sent.shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(sent.shared, hasLength(1));
+    expect(sent.shared.single.$1, endsWith('\n${_linkOf(_seatInvite())}'));
+    expect(sent.shared.single.$2, isNotNull,
+        reason: 'the PNG of the thumbnail goes along');
+    expect(sent.shared.single.$2, greaterThan(0));
+    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend)?['image'], 'yes');
+    expect(funnel.dataOf(AnalyticsEvents.inviteHelpSend)?['channel'], 'share');
+
+    await tester.ensureVisible(find.byKey(InviteHelpSheet.imageToggleKey));
+    await tester.tap(find.byKey(InviteHelpSheet.imageToggleKey));
+    await tester.pumpAndSettle();
+    await tester.tap(_sheetButton(_pt[KApp.commonShare]));
+    await tester.pumpAndSettle();
+    expect(sent.shared, hasLength(2));
+    expect(sent.shared.last.$2, isNull);
+  });
+
+  testWidgets('nothing planned: no picture, and the tips say plan first',
+      (tester) async {
+    await _pump(tester, _family());
+    await _openFromCard(tester);
+    expect(find.byKey(InviteHelpSheet.pictureKey), findsNothing);
+    expect(find.byKey(InviteHelpSheet.imageToggleKey), findsNothing);
+    await tester.ensureVisible(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.tap(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.pumpAndSettle();
+    expect(find.text(_pt[KApp.inviteTipPlanFirst]), findsOneWidget);
+  });
+
+  testWidgets('the tips open folded, always; one tap unfolds them',
+      (tester) async {
+    await _pump(tester, _family());
+    await _openFromCard(tester);
+    expect(find.text(_pt[KApp.inviteTipsTitle]), findsOneWidget);
+    expect(find.text(_pt[KApp.inviteTipIfNot]), findsNothing);
+
+    await tester.ensureVisible(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.tap(find.text(_pt[KApp.inviteTipsTitle]));
+    await tester.pumpAndSettle();
+    expect(find.text(_pt.format(KApp.inviteTipChild, ['Lia'])), findsOneWidget);
+    expect(find.text(_pt[KApp.inviteTipIfNot]), findsOneWidget);
   });
 
   testWidgets('an expired card offers no help — there is no link to send',
@@ -120,38 +268,34 @@ void main() {
     expect(find.text(_pt[KApp.famInviteHelpMenu]), findsNothing);
   });
 
-  testWidgets('the nudge route opens the sheet by itself, "opened" leads with '
-      'how to join', (tester) async {
-    final invite = pendingInvite();
+  testWidgets('the nudge route opens the composer by itself; "opened" leads '
+      'with how to join, the tips still folded', (tester) async {
     final funnel = FakeFunnel();
-    await _pump(tester, source(members: const [admin], invitations: [invite]),
-        helpId: invite.id, helpKind: 'opened', funnel: funnel);
+    await _pump(tester, _family(),
+        helpId: _seatInvite().id,
+        helpKind: 'opened',
+        funnel: funnel);
 
-    expect(find.text(_pt[KApp.inviteHelpTitle]), findsOneWidget);
-    final steps = tester.getTopLeft(find.text(_pt[KApp.inviteHelpStepsHeading]));
-    final purpose =
-        tester.getTopLeft(find.text(_pt[KApp.inviteHelpPurposeHeading]));
-    expect(steps.dy, lessThan(purpose.dy));
+    expect(find.text(_pt.format(KApp.inviteHelpTitleNamed, ['Eva'])),
+        findsOneWidget);
+    expect(_field(tester), contains(_pt.format(KApp.inviteHelpMsgSteps, ['Lia'])));
+    final steps = tester.getTopLeft(find.byKey(InviteHelpSheet.chipKey('steps')));
+    final short = tester.getTopLeft(find.byKey(InviteHelpSheet.chipKey('short')));
+    expect(steps.dx, lessThan(short.dx));
+    expect(find.text(_pt[KApp.inviteTipIfNot]), findsNothing);
     expect(funnel.dataOf(AnalyticsEvents.inviteHelpOpen), {'source': 'push'});
   });
 
-  testWidgets('"not_opened" leads with what the invitation is for',
-      (tester) async {
-    final invite = pendingInvite();
-    await _pump(tester, source(members: const [admin], invitations: [invite]),
-        helpId: invite.id, helpKind: 'not_opened');
-    final steps = tester.getTopLeft(find.text(_pt[KApp.inviteHelpStepsHeading]));
-    final purpose =
-        tester.getTopLeft(find.text(_pt[KApp.inviteHelpPurposeHeading]));
-    expect(purpose.dy, lessThan(steps.dy));
+  testWidgets('"not_opened" leads with the short message', (tester) async {
+    await _pump(tester, _family(),
+        helpId: _seatInvite().id, helpKind: 'not_opened');
+    expect(_field(tester), contains(_pt.format(KApp.inviteHelpMsgShort, ['Lia'])));
   });
 
   testWidgets('a route to an invitation no longer open opens nothing',
       (tester) async {
-    await _pump(tester,
-        source(members: const [admin], invitations: [pendingInvite()]),
-        helpId: 999, helpKind: 'opened');
-    expect(find.text(_pt[KApp.inviteHelpTitle]), findsNothing);
+    await _pump(tester, _family(), helpId: 999, helpKind: 'opened');
+    expect(find.byType(InviteHelpSheet), findsNothing);
   });
 
   group('the nudge row in Notificações', () {

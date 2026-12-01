@@ -78,6 +78,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(l[KApp.famAddAndShare]));
       await tester.pumpAndSettle();
+      await fam.shareFromComposer(tester, l);
 
       expect(ds.addedPending.single['email'], isNull);
       expect(ds.createdInvitations, [
@@ -105,6 +106,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(l[K.famSendInvite]));
       await tester.pumpAndSettle();
+      await fam.shareFromComposer(tester, l);
 
       // add_pending_member issued the invitation (42) with the address.
       expect(ds.createdInvitations, isEmpty);
@@ -128,6 +130,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('share-invite-6')));
       await tester.tap(find.byKey(const ValueKey('share-invite-6')));
       await tester.pumpAndSettle();
+      await fam.shareFromComposer(tester, l);
 
       expect(ds.createdInvitations, [
         {'email': null, 'roleId': 2, 'profileId': 6}
@@ -198,6 +201,7 @@ void main() {
       await tester.ensureVisible(find.text(l[KApp.famShareAgain]));
       await tester.tap(find.text(l[KApp.famShareAgain]));
       await tester.pumpAndSettle();
+      await fam.shareFromComposer(tester, l);
 
       expect(ds.createdInvitations.single['email'], '');
       expect(ds.mailedInvitations, isEmpty);
@@ -226,6 +230,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(l[KApp.famAddAndShare]));
       await tester.pumpAndSettle();
+      await fam.shareFromComposer(tester, l);
 
       expect(copied, contains('/register?invite='));
       expect(find.text(l[K.errSaveFailed]), findsNothing);

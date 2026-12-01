@@ -233,15 +233,42 @@ abstract final class KApp {
   static const String famShareAgain = 'app.fam.shareAgain';
   // F-112: the "help them understand the invitation" sheet and its doors.
   static const String inviteHelpTitle = 'app.inviteHelp.title';
+  static const String inviteHelpTitleNamed = 'app.inviteHelp.titleNamed';
   static const String inviteHelpIntro = 'app.inviteHelp.intro';
-  static const String inviteHelpPurposeHeading = 'app.inviteHelp.purposeHeading';
-  static const String inviteHelpStepsHeading = 'app.inviteHelp.stepsHeading';
+  static const String inviteHelpMessageLabel = 'app.inviteHelp.messageLabel';
+  static const String inviteHelpLinkNote = 'app.inviteHelp.linkNote';
+  static const String inviteHelpChipShort = 'app.inviteHelp.chip.short';
+  static const String inviteHelpChipExplain = 'app.inviteHelp.chip.explain';
+  static const String inviteHelpChipChild = 'app.inviteHelp.chip.child';
+  static const String inviteHelpChipSteps = 'app.inviteHelp.chip.steps';
+  static const String inviteHelpHello = 'app.inviteHelp.hello';
+  static const String inviteHelpHelloAnon = 'app.inviteHelp.helloAnon';
   static const String inviteHelpWhatsApp = 'app.inviteHelp.whatsApp';
   static const String inviteHelpCopy = 'app.inviteHelp.copy';
   static const String inviteHelpCopied = 'app.inviteHelp.copied';
-  static const String inviteHelpMsgPurposeCalendar = 'app.inviteHelp.msg.purposeCalendar';
-  static const String inviteHelpMsgPurposeTogether = 'app.inviteHelp.msg.purposeTogether';
+  static const String inviteHelpMsgShort = 'app.inviteHelp.msg.short';
+  static const String inviteHelpMsgShortNoChild = 'app.inviteHelp.msg.shortNoChild';
+  static const String inviteHelpMsgExplain = 'app.inviteHelp.msg.explain';
+  static const String inviteHelpMsgExplainNoChild = 'app.inviteHelp.msg.explainNoChild';
+  static const String inviteHelpMsgChild = 'app.inviteHelp.msg.child';
+  static const String inviteHelpMsgChildNoChild = 'app.inviteHelp.msg.childNoChild';
   static const String inviteHelpMsgSteps = 'app.inviteHelp.msg.steps';
+  static const String inviteHelpMsgStepsNoChild = 'app.inviteHelp.msg.stepsNoChild';
+  static const String inviteHelpImageToggle = 'app.inviteHelp.imageToggle';
+  static const String inviteHelpImageNote = 'app.inviteHelp.imageNote';
+  static const String inviteHelpImageTitle = 'app.inviteHelp.imageTitle';
+  static const String inviteHelpImageTitleNoChild = 'app.inviteHelp.imageTitleNoChild';
+  static const String inviteHelpImageRange = 'app.inviteHelp.imageRange';
+  static const String inviteHelpImageUnplanned = 'app.inviteHelp.imageUnplanned';
+  static const String inviteHelpImageFooter = 'app.inviteHelp.imageFooter';
+  static const String inviteTipsTitle = 'app.inviteTips.title';
+  static const String inviteTipPlanFirst = 'app.inviteTips.planFirst';
+  static const String inviteTipTalkFirst = 'app.inviteTips.talkFirst';
+  static const String inviteTipChild = 'app.inviteTips.child';
+  static const String inviteTipChildNoName = 'app.inviteTips.childNoName';
+  static const String inviteTipFree = 'app.inviteTips.free';
+  static const String inviteTipTime = 'app.inviteTips.time';
+  static const String inviteTipIfNot = 'app.inviteTips.ifNot';
   static const String famInviteHelpMenu = 'app.fam.inviteHelpMenu';
   static const String notifInviteHelpAction = 'app.notif.inviteHelpAction';
   static const String notifSendInviteAction = 'app.notif.sendInviteAction';
@@ -1264,15 +1291,42 @@ abstract final class KApp {
     famInviteEmailUnsentHint,
     famShareAgain,
     inviteHelpTitle,
+    inviteHelpTitleNamed,
     inviteHelpIntro,
-    inviteHelpPurposeHeading,
-    inviteHelpStepsHeading,
+    inviteHelpMessageLabel,
+    inviteHelpLinkNote,
+    inviteHelpChipShort,
+    inviteHelpChipExplain,
+    inviteHelpChipChild,
+    inviteHelpChipSteps,
+    inviteHelpHello,
+    inviteHelpHelloAnon,
     inviteHelpWhatsApp,
     inviteHelpCopy,
     inviteHelpCopied,
-    inviteHelpMsgPurposeCalendar,
-    inviteHelpMsgPurposeTogether,
+    inviteHelpMsgShort,
+    inviteHelpMsgShortNoChild,
+    inviteHelpMsgExplain,
+    inviteHelpMsgExplainNoChild,
+    inviteHelpMsgChild,
+    inviteHelpMsgChildNoChild,
     inviteHelpMsgSteps,
+    inviteHelpMsgStepsNoChild,
+    inviteHelpImageToggle,
+    inviteHelpImageNote,
+    inviteHelpImageTitle,
+    inviteHelpImageTitleNoChild,
+    inviteHelpImageRange,
+    inviteHelpImageUnplanned,
+    inviteHelpImageFooter,
+    inviteTipsTitle,
+    inviteTipPlanFirst,
+    inviteTipTalkFirst,
+    inviteTipChild,
+    inviteTipChildNoName,
+    inviteTipFree,
+    inviteTipTime,
+    inviteTipIfNot,
     famInviteHelpMenu,
     notifInviteHelpAction,
     notifSendInviteAction,
@@ -2201,16 +2255,43 @@ abstract final class StringsAppPtBr {
         'O e-mail não saiu. Compartilhe o link — pelo WhatsApp costuma '
             'funcionar melhor.',
     KApp.famShareAgain: 'Compartilhar de novo',
-    KApp.inviteHelpTitle: 'Ajudar a entender o convite',
-    KApp.inviteHelpIntro: 'Quem recebe um convite nem sempre entende para que ele serve, ou como entrar. Falar com calma costuma ajudar: escolha uma mensagem pronta e mande pelo WhatsApp — ou copie e mande do seu jeito.',
-    KApp.inviteHelpPurposeHeading: 'Para que serve',
-    KApp.inviteHelpStepsHeading: 'Como entrar',
+    KApp.inviteHelpTitle: 'Enviar o convite',
+    KApp.inviteHelpTitleNamed: 'Convite para {0}',
+    KApp.inviteHelpIntro: 'Escolha uma mensagem, ajuste do seu jeito e mande. Falar com calma costuma ajudar quem recebe a entender para que serve o convite.',
+    KApp.inviteHelpMessageLabel: 'Sua mensagem',
+    KApp.inviteHelpLinkNote: 'O link do convite vai sozinho na última linha: {0}',
+    KApp.inviteHelpChipShort: 'Curta',
+    KApp.inviteHelpChipExplain: 'Explicativa',
+    KApp.inviteHelpChipChild: 'Pela criança',
+    KApp.inviteHelpChipSteps: 'Como entrar',
+    KApp.inviteHelpHello: 'Oi, {0}.',
+    KApp.inviteHelpHelloAnon: 'Oi!',
     KApp.inviteHelpWhatsApp: 'Enviar pelo WhatsApp',
     KApp.inviteHelpCopy: 'Copiar',
     KApp.inviteHelpCopied: 'Mensagem copiada',
-    KApp.inviteHelpMsgPurposeCalendar: 'Oi! Te mandei um convite para o Entrelares, o aplicativo que estou usando para organizar o calendário da criança. A ideia é a gente acompanhar juntos os mesmos dias: quem fica com a criança em cada um, os horários de entrega e as trocas que combinarmos — tudo num lugar só, sem depender de mensagens soltas. O convite é este:',
-    KApp.inviteHelpMsgPurposeTogether: 'Oi! Queria que você se juntasse a mim no Entrelares, para a gente ter um calendário só da criança. Ele ajuda a combinar as trocas com antecedência, a evitar desencontros na hora da entrega e a deixar tudo registrado. Quando puder, dá uma olhada:',
-    KApp.inviteHelpMsgSteps: 'Oi! Para se juntar a mim no calendário da criança é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) pronto, o calendário da família já aparece para você. Se travar em algum passo, me avise que eu ajudo.',
+    KApp.inviteHelpMsgShort: 'Organizei o calendário de {0} no Entrelares. Se quiser ver os dias e combinar as trocas por lá, é por este link:',
+    KApp.inviteHelpMsgShortNoChild: 'Organizei o calendário da criança no Entrelares. Se quiser ver os dias e combinar as trocas por lá, é por este link:',
+    KApp.inviteHelpMsgExplain: 'Estou usando o Entrelares para organizar o calendário de {0}: quem fica em cada dia, os horários de entrega e as trocas combinadas, tudo num lugar só. Entrar não tem custo para você, e você vê o mesmo calendário que eu. O convite é este:',
+    KApp.inviteHelpMsgExplainNoChild: 'Estou usando o Entrelares para organizar o calendário da criança: quem fica em cada dia, os horários de entrega e as trocas combinadas, tudo num lugar só. Entrar não tem custo para você, e você vê o mesmo calendário que eu. O convite é este:',
+    KApp.inviteHelpMsgChild: 'Para a rotina de {0} ficar mais tranquila, montei os próximos dias no Entrelares. Assim fica claro quem fica com {0} em cada dia, e as entregas acontecem sem desencontro. Quando puder, dá uma olhada:',
+    KApp.inviteHelpMsgChildNoChild: 'Para a rotina da criança ficar mais tranquila, montei os próximos dias no Entrelares. Assim fica claro quem fica com a criança em cada dia, e as entregas acontecem sem desencontro. Quando puder, dá uma olhada:',
+    KApp.inviteHelpMsgSteps: 'Para entrar no calendário de {0} é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) pronto, os dias já aparecem para você. Se travar em algum passo, me avise que eu ajudo.',
+    KApp.inviteHelpMsgStepsNoChild: 'Para entrar no calendário da criança é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) pronto, os dias já aparecem para você. Se travar em algum passo, me avise que eu ajudo.',
+    KApp.inviteHelpImageToggle: 'Enviar junto a imagem dos próximos dias',
+    KApp.inviteHelpImageNote: 'A imagem vai pelo Compartilhar. Pelo botão do WhatsApp segue só o texto.',
+    KApp.inviteHelpImageTitle: 'Os próximos dias de {0}',
+    KApp.inviteHelpImageTitleNoChild: 'Os próximos dias',
+    KApp.inviteHelpImageRange: 'De {0} a {1}',
+    KApp.inviteHelpImageUnplanned: 'Ainda sem responsável',
+    KApp.inviteHelpImageFooter: 'Organizado no Entrelares',
+    KApp.inviteTipsTitle: 'Dicas de como convidar com tranquilidade',
+    KApp.inviteTipPlanFirst: 'Planeje os dias antes de convidar: um calendário pronto mostra para que o app serve melhor do que qualquer explicação.',
+    KApp.inviteTipTalkFirst: 'Se puder, fale antes. Uma mensagem sua dizendo por que está usando o app chega melhor do que um link sozinho.',
+    KApp.inviteTipChild: 'Fale da rotina de {0}, não de vocês dois.',
+    KApp.inviteTipChildNoName: 'Fale da rotina da criança, não de vocês dois.',
+    KApp.inviteTipFree: 'Conte que entrar não tem custo e que a pessoa vê o mesmo calendário que você.',
+    KApp.inviteTipTime: 'Dê tempo, sem insistir. Se o convite expirar, você recebe uma notificação e pode compartilhar de novo.',
+    KApp.inviteTipIfNot: 'Se a pessoa não quiser entrar, tudo bem: o calendário continua funcionando com você, os dias planejados para ela ficam como estão, e o convite pode ser enviado de novo mais tarde.',
     KApp.famInviteHelpMenu: 'Ajudar a entender o convite',
     KApp.notifInviteHelpAction: 'Ver mensagens prontas',
     KApp.notifSendInviteAction: 'Mandar o convite',
@@ -3233,16 +3314,43 @@ abstract final class StringsAppEn {
         'The e-mail did not go out. Share the link — WhatsApp usually works '
             'best.',
     KApp.famShareAgain: 'Share again',
-    KApp.inviteHelpTitle: 'Help them understand the invitation',
-    KApp.inviteHelpIntro: 'Whoever gets an invitation does not always understand what it is for, or how to join. Talking calmly usually helps: pick a ready-made message and send it on WhatsApp — or copy it and send it your own way.',
-    KApp.inviteHelpPurposeHeading: 'What it is for',
-    KApp.inviteHelpStepsHeading: 'How to join',
+    KApp.inviteHelpTitle: 'Send the invitation',
+    KApp.inviteHelpTitleNamed: 'Invitation for {0}',
+    KApp.inviteHelpIntro: 'Pick a message, adjust it your way and send it. Talking calmly usually helps whoever receives it understand what the invitation is for.',
+    KApp.inviteHelpMessageLabel: 'Your message',
+    KApp.inviteHelpLinkNote: 'The invitation link goes alone on the last line: {0}',
+    KApp.inviteHelpChipShort: 'Short',
+    KApp.inviteHelpChipExplain: 'Explanatory',
+    KApp.inviteHelpChipChild: 'About the child',
+    KApp.inviteHelpChipSteps: 'How to join',
+    KApp.inviteHelpHello: 'Hi {0}.',
+    KApp.inviteHelpHelloAnon: 'Hi!',
     KApp.inviteHelpWhatsApp: 'Send on WhatsApp',
     KApp.inviteHelpCopy: 'Copy',
     KApp.inviteHelpCopied: 'Message copied',
-    KApp.inviteHelpMsgPurposeCalendar: "Hi! I sent you an invitation to Entrelares, the app I'm using to organize the child's calendar. The idea is that we follow the same days together: who has the child on each one, the handoff times and the swaps we agree on — all in one place, without relying on scattered messages. Here is the invitation:",
-    KApp.inviteHelpMsgPurposeTogether: "Hi! I'd like you to join me on Entrelares, so we have a single calendar for the child. It helps us agree on swaps ahead of time, avoid mix-ups at handoff time and keep everything on record. Take a look when you can:",
-    KApp.inviteHelpMsgSteps: "Hi! Joining me on the child's calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) that's it, the family's calendar shows up for you. If you get stuck on any step, tell me and I'll help.",
+    KApp.inviteHelpMsgShort: "I've organized {0}'s calendar on Entrelares. If you'd like to see the days and arrange swaps there, it's through this link:",
+    KApp.inviteHelpMsgShortNoChild: "I've organized the child's calendar on Entrelares. If you'd like to see the days and arrange swaps there, it's through this link:",
+    KApp.inviteHelpMsgExplain: "I'm using Entrelares to organize {0}'s calendar: who is with them on each day, the handoff times and the swaps agreed on, all in one place. Joining costs you nothing, and you see the same calendar I do. Here is the invitation:",
+    KApp.inviteHelpMsgExplainNoChild: "I'm using Entrelares to organize the child's calendar: who is with them on each day, the handoff times and the swaps agreed on, all in one place. Joining costs you nothing, and you see the same calendar I do. Here is the invitation:",
+    KApp.inviteHelpMsgChild: "To make {0}'s routine calmer, I've planned the next days on Entrelares. That way it's clear who is with {0} on each day, and handoffs happen without mix-ups. Take a look when you can:",
+    KApp.inviteHelpMsgChildNoChild: "To make the child's routine calmer, I've planned the next days on Entrelares. That way it's clear who is with the child on each day, and handoffs happen without mix-ups. Take a look when you can:",
+    KApp.inviteHelpMsgSteps: "Joining {0}'s calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) that's it, the days show up for you. If you get stuck on any step, tell me and I'll help.",
+    KApp.inviteHelpMsgStepsNoChild: "Joining the child's calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) that's it, the days show up for you. If you get stuck on any step, tell me and I'll help.",
+    KApp.inviteHelpImageToggle: 'Attach a picture of the next days',
+    KApp.inviteHelpImageNote: 'The picture goes through Share. The WhatsApp button sends the text only.',
+    KApp.inviteHelpImageTitle: "{0}'s next days",
+    KApp.inviteHelpImageTitleNoChild: 'The next days',
+    KApp.inviteHelpImageRange: '{0} to {1}',
+    KApp.inviteHelpImageUnplanned: 'No one planned yet',
+    KApp.inviteHelpImageFooter: 'Organized on Entrelares',
+    KApp.inviteTipsTitle: 'Tips on how to invite calmly',
+    KApp.inviteTipPlanFirst: 'Plan the days before inviting: a calendar that is ready shows what the app is for better than any explanation.',
+    KApp.inviteTipTalkFirst: 'If you can, talk first. A message from you saying why you are using the app lands better than a link on its own.',
+    KApp.inviteTipChild: "Talk about {0}'s routine, not about the two of you.",
+    KApp.inviteTipChildNoName: "Talk about the child's routine, not about the two of you.",
+    KApp.inviteTipFree: 'Say that joining costs nothing and that they will see the same calendar you do.',
+    KApp.inviteTipTime: 'Give it time, without insisting. If the invitation expires, you get a notification and can share it again.',
+    KApp.inviteTipIfNot: 'If they do not want to join, that is fine: the calendar keeps working with you, the days planned for them stay as they are, and the invitation can be sent again later.',
     KApp.famInviteHelpMenu: 'Help them understand the invitation',
     KApp.notifInviteHelpAction: 'See ready-made messages',
     KApp.notifSendInviteAction: 'Send the invitation',

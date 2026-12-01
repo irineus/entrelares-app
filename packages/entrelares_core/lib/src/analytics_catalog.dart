@@ -50,6 +50,11 @@ abstract final class AnalyticsEvents {
   // invitation card's ⋮). A send is a tap on "Enviar pelo WhatsApp" or
   // "Copiar": `channel` = whatsapp / copy, `template` = the ready-made
   // message's token (InviteHelpRules.all) — never its text, never the link.
+  // U-70 + U-71, 01/12/2026 — every "Compartilhar" opens the same sheet:
+  // `source` gains share; `channel` gains share (the system sheet); the
+  // templates are short / explain / child / steps (F-112's calendar and
+  // together end there); `image` and `edited` are yes / no — the picture went
+  // along, the founder changed the draft. Never a name, never the text.
   static const inviteHelpOpen = 'invite-help-open';
   static const inviteHelpSend = 'invite-help-send';
   // U-69, 01/12/2026 — the invitation's warm page, before the sign-up form:
@@ -140,7 +145,7 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.referralSignup: {'channel'},
     AnalyticsEvents.referralShare: {'channel'},
     AnalyticsEvents.inviteHelpOpen: {'source'},
-    AnalyticsEvents.inviteHelpSend: {'channel', 'template'},
+    AnalyticsEvents.inviteHelpSend: {'channel', 'template', 'image', 'edited'},
     AnalyticsEvents.invitePreviewView: {'channel'},
     AnalyticsEvents.invitePreviewAccept: {'channel'},
     AnalyticsEvents.wizardStarted: {},

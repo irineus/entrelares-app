@@ -19,6 +19,7 @@ import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_db_contracts/models/role.dart';
 import 'package:entrelares_db_contracts/models/subscription.dart';
 import 'package:entrelares_app/screens/family_screen.dart';
+import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 import 'package:entrelares_app/widgets/role_picker.dart';
 import 'package:entrelares_app/services/admin_mode.dart';
 import 'package:entrelares_app/services/analytics_service.dart';
@@ -102,6 +103,17 @@ FamilyInvitation expiredInvite({int id = 11}) => FamilyInvitation(
       expiresAt: DateTime.now().toUtc().subtract(const Duration(days: 1)),
     );
 
+/// U-70: every "Compartilhar" opens the composer; its pinned "Compartilhar"
+/// is what reaches the system share sheet.
+Future<void> shareFromComposer(WidgetTester tester, Localization l) async {
+  final share = find.descendant(
+      of: find.byType(InviteHelpSheet),
+      matching: find.widgetWithText(FilledButton, l[KApp.commonShare]));
+  expect(share, findsOne, reason: 'the composer is open');
+  await tester.tap(share);
+  await tester.pumpAndSettle();
+}
+
 /// U-47: opens a card's ⋮ and waits for the menu.
 Future<void> openMenu(WidgetTester tester, Key key) async {
   await tester.tap(find.byKey(key));
@@ -161,7 +173,10 @@ Future<void> pumpFamily(
         onOpenAdminMode: onOpenAdminMode,
         onOpenDeletion: onOpenDeletion,
         analytics: analytics,
-        onShareInvite: onShareInvite,
+        // U-70: the screen hands the PNG too; these tests read the text.
+        onShareInvite: onShareInvite == null
+            ? null
+            : (message, {image}) => onShareInvite(message),
         onOpenProfile: onOpenProfile,
         onOpenChildren: onOpenChildren,
       ),
@@ -541,10 +556,20 @@ void main() {
 
         await tester.tap(find.text(lang[KApp.commonShare]));
         await tester.pumpAndSettle();
+        await shareFromComposer(tester, lang);
 
+        // U-70: the composer's first template, in the sender's language — no
+        // seat behind this fixture, so "Oi!" and the child-less wording.
         expect(shared, hasLength(1), reason: '$language');
-        expect(shared.single, startsWith(lang[K.famInviteShareText]),
+        expect(shared.single, startsWith(lang[KApp.inviteHelpHelloAnon]),
             reason: '$language');
+        expect(shared.single, contains(lang[KApp.inviteHelpMsgShortNoChild]),
+            reason: '$language');
+        // Close the composer before the next language pumps over it.
+        await tester.tap(find.descendant(
+            of: find.byType(InviteHelpSheet),
+            matching: find.byTooltip(lang[K.commonClose])));
+        await tester.pumpAndSettle();
         expect(
             shared.single,
             endsWith('/register?invite='
@@ -593,6 +618,7 @@ void main() {
 
       await tester.tap(find.text(l[KApp.famShareAgain]));
       await tester.pumpAndSettle();
+      await shareFromComposer(tester, l);
 
       expect(ds.createdInvitations, [
         {'email': 'antigo@example.com', 'roleId': 1, 'profileId': null}
@@ -601,7 +627,7 @@ void main() {
       expect(shared, hasLength(1));
       expect(shared.single,
           endsWith('/register?invite=renewed-0000-0000-0000-000000000042'));
-      expect(shared.single, startsWith(l[K.famInviteShareText]));
+      expect(shared.single, startsWith(l[KApp.inviteHelpHelloAnon]));
     });
 
     testWidgets('the plain resend (behind the ⋮) re-creates and mails only',
