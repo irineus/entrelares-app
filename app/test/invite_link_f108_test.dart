@@ -92,8 +92,8 @@ void main() {
       expect(funnel.dataOf(AnalyticsEvents.inviteSent), {'email': 'link'});
     });
 
-    testWidgets('with an e-mail typed the message goes out AND the share '
-        'sheet opens', (tester) async {
+    testWidgets('with an e-mail typed the message goes out, the sheet says '
+        'so, and "Mandar também" shares the link', (tester) async {
       final ds = fam.source(plan: 'premium', settings: _linkOn);
       final shared = <String>[];
       await fam.pumpFamily(tester, ds,
@@ -105,6 +105,11 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Mãe'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l[K.famSendInvite]));
+      await tester.pumpAndSettle();
+      // U-70 follow-up (owner, 03/12/2026): the e-mail left, so the founder
+      // reads that first; the composer is the offer behind "Mandar também".
+      expect(find.byKey(FamilyScreen.inviteMailedSheetKey), findsOne);
+      await tester.tap(find.text(l[KApp.inviteMailedShare]));
       await tester.pumpAndSettle();
       await fam.shareFromComposer(tester, l);
 

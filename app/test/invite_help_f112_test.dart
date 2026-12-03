@@ -354,4 +354,74 @@ void main() {
       expect(family, 1);
     });
   });
+
+  // U-70 follow-up (owner, 03/12/2026): the composer opening unasked right
+  // after an e-mailed invitation made the founder wonder whether it had left.
+  // The e-mail now says so first; the composer is "Mandar também".
+  group('after inviting with an e-mail', () {
+    FakeCustodyDataSource linkOn() => source(
+        plan: 'premium', settings: const {'feature.invite_link': 'true'});
+
+    Future<void> invite(WidgetTester tester) async {
+      await enterInviteName(tester, _pt);
+      await tester.enterText(
+          find.widgetWithText(TextField, _pt[K.commonEmail]),
+          'vovo@example.com');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Mãe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_pt[K.famSendInvite]));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the sheet says it left, to whom, and "Agora não" ends there',
+        (tester) async {
+      final ds = linkOn();
+      await _pump(tester, ds);
+      await invite(tester);
+
+      expect(ds.mailedInvitations, [42]);
+      expect(find.byKey(FamilyScreen.inviteMailedSheetKey), findsOne);
+      expect(find.text(_pt[KApp.inviteMailedTitle]), findsOne);
+      expect(
+          find.text(_pt.format(KApp.inviteMailedTo, ['vovo@example.com'])),
+          findsOne);
+      expect(find.text(_pt[KApp.inviteMailedAlso]), findsOne);
+      expect(find.byType(InviteHelpSheet), findsNothing,
+          reason: 'the composer is an offer, not the next screen');
+
+      await tester.tap(find.text(_pt[KApp.inviteMailedLater]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(FamilyScreen.inviteMailedSheetKey), findsNothing);
+      expect(find.byType(InviteHelpSheet), findsNothing);
+      expect(find.text(_pt[K.famInviteEmailSent]), findsNothing,
+          reason: 'one message, not two: the sheet replaced the snack');
+    });
+
+    testWidgets('"Mandar também" opens the composer for that invitation',
+        (tester) async {
+      final ds = linkOn();
+      await _pump(tester, ds);
+      await invite(tester);
+
+      await tester.tap(find.text(_pt[KApp.inviteMailedShare]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(FamilyScreen.inviteMailedSheetKey), findsNothing);
+      expect(find.byType(InviteHelpSheet), findsOne);
+      expect(find.text(_pt[KApp.inviteHelpIntro]), findsOne);
+      expect(find.textContaining('born-0000-0000-0000-000000000042'),
+          findsOne,
+          reason: 'the composer carries the invitation just created');
+    });
+
+    testWidgets('an e-mail that failed opens the composer right away',
+        (tester) async {
+      final ds = linkOn()..inviteEmailSucceeds = false;
+      await _pump(tester, ds);
+      await invite(tester);
+
+      expect(find.byKey(FamilyScreen.inviteMailedSheetKey), findsNothing);
+      expect(find.byType(InviteHelpSheet), findsOne,
+          reason: 'without the e-mail the link is the only way there');
+    });
+  });
 }

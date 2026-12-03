@@ -181,15 +181,24 @@ void main() {
     await pumpUntilFound(
         tester, find.byKey(FamilyScreen.invitationMenuKey(invitationId)),
         reason: 'the invitation card, with its menu, must be on the page');
-    // U-70: with `feature.invite_link` on, the composer opens by itself right
-    // after the send (the moment the admin names the other caregiver is the
-    // moment they are in the chat). It reads the next days first, so it lands
-    // a beat after the card; close it before reaching for the card's ⋮.
+    // U-70: with `feature.invite_link` on, something opens by itself right
+    // after the send — since 03/12/2026 (owner) the "Convite enviado por
+    // e-mail" sheet when the e-mail left (the composer is its "Mandar
+    // também"), the composer itself when it did not. It lands a beat after
+    // the card; close whichever came before reaching for the card's ⋮.
     final composer = find.byType(InviteHelpSheet);
-    for (var i = 0; i < 40 && composer.evaluate().isEmpty; i++) {
+    final mailedSheet = find.byKey(FamilyScreen.inviteMailedSheetKey);
+    for (var i = 0;
+        i < 40 &&
+            composer.evaluate().isEmpty &&
+            mailedSheet.evaluate().isEmpty;
+        i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    if (composer.evaluate().isNotEmpty) {
+    if (mailedSheet.evaluate().isNotEmpty) {
+      await tester.tap(find.text(l[KApp.inviteMailedLater]));
+      await tester.pumpAndSettle();
+    } else if (composer.evaluate().isNotEmpty) {
       await tester.tap(find.descendant(
           of: composer, matching: find.byTooltip(l[K.commonClose])));
       await tester.pumpAndSettle();

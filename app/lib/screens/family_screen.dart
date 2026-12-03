@@ -117,6 +117,10 @@ class FamilyScreen extends StatefulWidget {
   /// the system clipboard.
   final Future<void> Function(String text)? onCopyText;
 
+  /// U-70 follow-up: the sheet that says an invitation already left by
+  /// e-mail, before offering the composer.
+  static const Key inviteMailedSheetKey = Key('invite-mailed-sheet');
+
   const FamilyScreen({
     super.key,
     required this.dataSource,
@@ -528,10 +532,17 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
         });
         await _load();
         if (!mounted) return;
-        // The share sheet opens right away (owner, 19/11/2026): the moment the
-        // admin names the other caregiver is the moment they are in the chat.
+        // Without an e-mail that left, the composer opens right away (owner,
+        // 19/11/2026): the link is the only way to the other caregiver. When
+        // the e-mail DID leave, the founder reads that first and the composer
+        // is an offer (owner, 03/12/2026): opening it unasked made people
+        // wonder whether the invitation had been sent at all.
         final created =
             _invitations.where((i) => i.id == invitationId).firstOrNull;
+        if (created != null && mailed) {
+          await _offerShareAfterMail(created, email, l);
+          return;
+        }
         if (created != null) await _shareLink(created, l);
         if (!mounted) return;
         showAppSnack(
@@ -696,6 +707,36 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
       if (!mounted) return;
       showAppSnack(context, l[K.famErrCopy], type: AppSnackType.error);
     }
+  }
+
+  /// U-70 follow-up (owner, 03/12/2026): the e-mail went out, so the sheet
+  /// says so — the address, in the success tone — and offers the composer as
+  /// an extra ("Mandar também"), never as the next screen. The sheet replaces
+  /// the "Convite enviado por e-mail!" snack: one message, not two.
+  Future<void> _offerShareAfterMail(
+      FamilyInvitation invitation, String email, Localization l) async {
+    final share = await showAppSheet<bool>(
+      context: context,
+      builder: (sheetContext) => AppSheetFrame(
+        key: FamilyScreen.inviteMailedSheetKey,
+        title: l[KApp.inviteMailedTitle],
+        primaryLabel: l[KApp.inviteMailedShare],
+        onPrimary: () => Navigator.of(sheetContext).pop(true),
+        secondaryLabel: l[KApp.inviteMailedLater],
+        onSecondary: () => Navigator.of(sheetContext).pop(false),
+        children: [
+          AppBanner(
+            tone: sheetContext.tokens.success,
+            icon: Icons.mark_email_read_outlined,
+            message: l.format(KApp.inviteMailedTo, [email]),
+          ),
+          const SizedBox(height: Spacing.md),
+          Text(l[KApp.inviteMailedAlso],
+              style: Theme.of(sheetContext).textTheme.bodyMedium),
+        ],
+      ),
+    );
+    if (share == true && mounted) await _shareLink(invitation, l);
   }
 
   /// U-70 (owner, 01/12/2026): every "Compartilhar" — right after a
