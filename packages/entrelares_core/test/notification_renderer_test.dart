@@ -389,6 +389,10 @@ void main() {
     ('invitation_nudge',
         '{"kind":"no_invite","name":"Bruno Lima","profile_id":9}',
         'Bruno Lima já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando Bruno Lima chegar.'),
+    // F-113: what decline_invitation() stores, word for word.
+    ('invitation_nudge',
+        '{"kind":"declined","name":"Bruno Lima","invitation_id":7}',
+        'Bruno Lima preferiu não entrar por agora. O calendário segue funcionando com você, e você pode convidar de novo quando fizer sentido.'),
     // F-103: what set_member_admin() stores, word for word.
     ('admin_changed', '{"kind":"granted","name":"Ana Souza"}',
         'Ana Souza tornou você administrador(a) da família.'),
@@ -523,6 +527,7 @@ void main() {
       ('invitation_nudge', '{"kind":"not_opened","name":"Ana","family":"Souza"}'),
       ('invitation_nudge', '{"kind":"opened","name":"Ana","family":"Souza"}'),
       ('invitation_nudge', '{"kind":"no_invite","name":"Ana"}'),
+      ('invitation_nudge', '{"kind":"declined","name":"Ana"}'),
       ('admin_changed', '{"kind":"granted","name":"Ana"}'),
       ('admin_changed', '{"kind":"revoked","name":"Ana"}'),
       ('premium_request', '{"kind":"ask","name":"Ana","gate":"chat"}'),

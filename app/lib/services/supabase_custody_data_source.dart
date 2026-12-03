@@ -1358,6 +1358,27 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
   }
 
   @override
+  Future<String?> declineInvitation(String token) async {
+    if (!InviteFormRules.isTokenShaped(token)) return null;
+    final name = await _client
+        .rpc<dynamic>('decline_invitation', params: {'p_token': token})
+        .timeout(const Duration(seconds: 10));
+    return name is String ? name : null;
+  }
+
+  @override
+  Future<String?> fetchDeclinedInviter(String token) async {
+    if (!InviteFormRules.isTokenShaped(token)) return null;
+    try {
+      final name = await _client.rpc<dynamic>('invitation_declined_inviter',
+          params: {'p_token': token}).timeout(const Duration(seconds: 8));
+      return name is String ? name : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<String> fetchInviteTokenStatus(String token) async {
     if (!InviteFormRules.isTokenShaped(token)) return 'unusable';
     try {

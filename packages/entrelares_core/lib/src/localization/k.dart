@@ -858,6 +858,8 @@ abstract final class K {
   static const String notifRenderInvitationNudgeOpened = 'notifRender.invitationNudgeOpened';
   static const String notifRenderTitleInvitationNudgeNoInvite = 'notifRender.title.invitationNudgeNoInvite';
   static const String notifRenderInvitationNudgeNoInvite = 'notifRender.invitationNudgeNoInvite';
+  static const String notifRenderTitleInvitationNudgeDeclined = 'notifRender.title.invitationNudgeDeclined';
+  static const String notifRenderInvitationNudgeDeclined = 'notifRender.invitationNudgeDeclined';
 
   /// F-103: an admin granted or removed the reader's admin bit (`name` = who).
   static const String notifRenderTitleAdminGranted = 'notifRender.title.adminGranted';
@@ -2071,6 +2073,8 @@ abstract final class K {
     notifRenderInvitationNudgeOpened,
     notifRenderTitleInvitationNudgeNoInvite,
     notifRenderInvitationNudgeNoInvite,
+    notifRenderTitleInvitationNudgeDeclined,
+    notifRenderInvitationNudgeDeclined,
     notifRenderTitleAdminGranted,
     notifRenderTitleAdminRevoked,
     notifRenderAdminGranted,

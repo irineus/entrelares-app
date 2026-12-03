@@ -101,7 +101,7 @@ void main() {
     });
 
     test('every invitation nudge opens the Família page (F-112)', () {
-      for (final kind in ['not_opened', 'opened', 'no_invite']) {
+      for (final kind in ['not_opened', 'opened', 'no_invite', 'declined']) {
         expect(PushRouting.landingFor('invitation_nudge', kind: kind),
             NotificationLanding.family,
             reason: kind);

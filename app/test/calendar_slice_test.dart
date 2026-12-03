@@ -865,6 +865,25 @@ class FakeCustodyDataSource implements CustodyDataSource {
   Future<String> fetchInviteTokenStatus(String token) async =>
       inviteTokenStatus;
 
+  /// F-113: what `decline_invitation` answers (null = nothing to decline),
+  /// the tokens it was called with, and a call that cannot reach the server.
+  String? declineAnswer = 'Ana';
+  bool declineFails = false;
+  final List<String> declinedTokens = [];
+
+  @override
+  Future<String?> declineInvitation(String token) async {
+    if (declineFails) throw Exception('offline');
+    declinedTokens.add(token);
+    return declineAnswer;
+  }
+
+  /// F-113: the inviter a reopened declined link names.
+  String? declinedInviter;
+
+  @override
+  Future<String?> fetchDeclinedInviter(String token) async => declinedInviter;
+
   @override
   Future<PendingInvitationOffer?> fetchMyPendingInvitation() async =>
       pendingInvitation;

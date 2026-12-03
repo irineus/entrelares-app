@@ -14,6 +14,8 @@ void main() {
       expect(InviteHelpRules.helpInvitationId('invitation_nudge', 'opened', 42.0), 42);
       // No invitation yet: Família, where ⋮ says "Convidar".
       expect(InviteHelpRules.helpInvitationId('invitation_nudge', 'no_invite', '42'), isNull);
+      // F-113: the invitee said no — Família, where the card is already gone.
+      expect(InviteHelpRules.helpInvitationId('invitation_nudge', 'declined', '42'), isNull);
       expect(InviteHelpRules.helpInvitationId('invitation_expired', 'expired', '42'), isNull);
       expect(InviteHelpRules.helpInvitationId('invitation_nudge', 'opened', ''), isNull);
       expect(InviteHelpRules.helpInvitationId('invitation_nudge', 'opened', 'x'), isNull);

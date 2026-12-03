@@ -31,16 +31,22 @@ class InvitePreviewView extends StatefulWidget {
   final VoidCallback onLater;
   final VoidCallback onLearnMore;
 
+  /// F-113 — "Não quero participar": opens the question, never declines by
+  /// itself.
+  final VoidCallback onDecline;
+
   const InvitePreviewView({
     super.key,
     required this.preview,
     required this.onAccept,
     required this.onLater,
     required this.onLearnMore,
+    required this.onDecline,
   });
 
   static const acceptKey = ValueKey('invite-preview-accept');
   static const laterKey = ValueKey('invite-preview-later');
+  static const declineKey = ValueKey('invite-preview-decline');
   static const learnMoreKey = ValueKey('invite-preview-learn-more');
   static const freeKey = ValueKey('invite-preview-free');
   static Key stripKey(int index) => ValueKey('invite-preview-strip-$index');
@@ -308,6 +314,13 @@ class _InvitePreviewViewState extends State<InvitePreviewView>
                 onPressed: widget.onLater,
                 child: Text(l[KApp.invitePreviewLater]),
               ),
+              // F-113: the respectful "no" — as quiet as "Agora não", and
+              // only a question until the next screen's button.
+              TextButton(
+                key: InvitePreviewView.declineKey,
+                onPressed: widget.onDecline,
+                child: Text(l[KApp.invitePreviewDecline]),
+              ),
               TextButton(
                 key: InvitePreviewView.learnMoreKey,
                 onPressed: widget.onLearnMore,
@@ -566,6 +579,99 @@ class InvitePreviewLaterView extends StatelessWidget {
           onPressed: onLearnMore,
           child: Text(l[KApp.invitePreviewLearnMore]),
         ),
+      ],
+    );
+  }
+}
+
+/// F-113 — the invitee's "no", in three faces: the question (with the way
+/// back), the calm line after it, and the page a declined link opens on later.
+/// No reason is asked; [inviterName] is the inviter's first name, or empty.
+enum InviteDeclineFace { ask, done, again }
+
+class InviteDeclineView extends StatelessWidget {
+  final InviteDeclineFace face;
+  final String inviterName;
+
+  /// [InviteDeclineFace.ask] only: confirm, back to the invitation, and
+  /// whether the call is running / failed.
+  final VoidCallback? onConfirm;
+  final VoidCallback? onBack;
+  final bool busy;
+  final bool failed;
+
+  const InviteDeclineView({
+    super.key,
+    required this.face,
+    required this.inviterName,
+    this.onConfirm,
+    this.onBack,
+    this.busy = false,
+    this.failed = false,
+  });
+
+  static const confirmKey = ValueKey('invite-decline-confirm');
+  static const backKey = ValueKey('invite-decline-back');
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context).l;
+    final text = Theme.of(context).textTheme;
+    final who = inviterName.trim().isEmpty
+        ? l[KApp.invitePreviewDeclineSomeone]
+        : inviterName.trim();
+    final (title, body) = switch (face) {
+      InviteDeclineFace.ask => (
+          l[KApp.invitePreviewDeclineAskTitle],
+          l.format(KApp.invitePreviewDeclineAskBody, [who]),
+        ),
+      InviteDeclineFace.done => (
+          l[KApp.invitePreviewLaterTitle],
+          l.format(KApp.invitePreviewDeclinedBody, [who]),
+        ),
+      InviteDeclineFace.again => (
+          l[KApp.invitePreviewDeclinedAgainTitle],
+          l.format(KApp.invitePreviewDeclinedAgainBody, [who]),
+        ),
+    };
+    return Column(
+      key: ValueKey('invite-decline-${face.name}'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Icon(
+              face == InviteDeclineFace.ask
+                  ? Icons.help_outline
+                  : Icons.check_circle_outline,
+              size: 48,
+              color: context.tokens.accent.solid),
+        ),
+        const SizedBox(height: Spacing.md),
+        Text(title, textAlign: TextAlign.center, style: text.headlineSmall),
+        const SizedBox(height: Spacing.md),
+        Text(body, textAlign: TextAlign.center),
+        if (face == InviteDeclineFace.ask) ...[
+          if (failed) ...[
+            const SizedBox(height: Spacing.md),
+            Text(l[KApp.invitePreviewDeclineError],
+                textAlign: TextAlign.center,
+                style: text.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error)),
+          ],
+          const SizedBox(height: Spacing.lg),
+          FilledButton.tonal(
+            key: confirmKey,
+            onPressed: busy ? null : onConfirm,
+            child: Text(l[KApp.invitePreviewDecline]),
+          ),
+          const SizedBox(height: Spacing.sm),
+          TextButton(
+            key: backKey,
+            onPressed: busy ? null : onBack,
+            child: Text(l[KApp.invitePreviewDeclineBack]),
+          ),
+        ],
       ],
     );
   }

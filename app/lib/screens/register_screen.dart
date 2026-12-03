@@ -44,6 +44,10 @@ class RegisterScreen extends StatefulWidget {
   /// invitation (App Link or a pasted link).
   final String? inviteToken;
 
+  /// F-113 — the e-mail's "Não quero participar" link (`decline=1`): the page
+  /// opens on the question instead of the preview.
+  final bool declineRequested;
+
   final CustodyDataSource dataSource;
 
   /// T-37 — optional: the sign-up funnel is instrumentation, never a step.
@@ -109,6 +113,7 @@ class RegisterScreen extends StatefulWidget {
     this.onSignInWithGoogle,
     this.onGoogleIdToken,
     this.inviteToken,
+    this.declineRequested = false,
     this.referralCode,
     this.installReferrer,
     this.acquisition,
@@ -185,6 +190,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// URL, like U-44's steps: the system back on the form returns here.
   bool _previewOpen = false;
   bool _previewLater = false;
+
+  /// F-113 — the invitee's "no": the question is up ([_declineAsk]), the call
+  /// is running or failed, and, once it went through, the inviter's first name
+  /// for the calm line ([_declinedBy]). [_declinedBefore] is a link opened
+  /// again after a decline: the calm page with "peça um novo convite a Ana".
+  bool _declineAsk = false;
+  bool _declineBusy = false;
+  bool _declineFailed = false;
+  String? _declinedBy;
+  String? _declinedBefore;
 
   /// F-80 — the code to send with the founder's sign-up, resolved once: the
   /// flag is asked first and the code (the link's, or the Install Referrer's
@@ -286,8 +301,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     // F-88: an unusable token is told apart only when it was ACCEPTED.
-    final accepted = info == null &&
-        await widget.dataSource.fetchInviteTokenStatus(token) == 'accepted';
+    // F-113: or DECLINED — the calm page, never "inválido".
+    final status =
+        info == null ? await widget.dataSource.fetchInviteTokenStatus(token) : null;
+    final accepted = status == 'accepted';
+    final declinedBefore = status == 'declined'
+        ? (await widget.dataSource.fetchDeclinedInviter(token) ?? '')
+        : null;
     // U-69: only a caregiver invitation for a pending member has a preview
     // (`bindsAddress` is exactly the viewer and the legacy ones); the server
     // refuses the rest anyway, so this only saves the round trip.
@@ -300,12 +320,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _inviteUnreachable = false;
       _inviteAccepted = accepted;
       if (info == null) {
-        _inviteInvalid = true;
+        _declinedBefore = declinedBefore;
+        _inviteInvalid = declinedBefore == null;
         return;
       }
       _invite = info;
       _preview = preview;
       _previewOpen = preview != null;
+      // F-113: the e-mail's decline link opens on the question — only for an
+      // invitation the invitee can decline (the ones with a preview).
+      _declineAsk = preview != null && widget.declineRequested;
       // The invitation's address, when it has one. F-108: a caregiver
       // invitation for a pending member takes another address too (it then
       // confirms first); a viewer's or a legacy one still refuses any other.
@@ -336,10 +360,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   /// U-69 — back to the page from the form (system back) or from "Agora não".
+  /// F-113: and from the decline question.
   void _backToPreview() => setState(() {
         _previewOpen = true;
         _previewLater = false;
+        _declineAsk = false;
+        _declineFailed = false;
       });
+
+  /// F-113 — "Não quero participar" on the page: the question, nothing more.
+  void _askDecline() => setState(() {
+        _declineAsk = true;
+        _declineFailed = false;
+      });
+
+  /// F-113 — the confirmed "no". The server closes the invitation and tells
+  /// the inviter; a token that stopped being open meanwhile reads as invalid.
+  Future<void> _confirmDecline() async {
+    final token = widget.inviteToken?.trim();
+    if (token == null || _declineBusy) return;
+    setState(() {
+      _declineBusy = true;
+      _declineFailed = false;
+    });
+    String? inviter;
+    try {
+      inviter = await widget.dataSource.declineInvitation(token);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _declineBusy = false;
+        _declineFailed = true;
+      });
+      return;
+    }
+    if (!mounted) return;
+    if (inviter != null) {
+      unawaited(widget.analytics?.trackEvent(
+          AnalyticsEvents.invitePreviewDecline,
+          props: {'channel': InvitePreviewRules.channelProp(isWeb: kIsWeb)}));
+    }
+    setState(() {
+      _declineBusy = false;
+      _declineAsk = false;
+      if (inviter == null) {
+        _inviteInvalid = true;
+      } else {
+        _declinedBy = inviter;
+      }
+    });
+  }
 
   void _openInvitedPage() => _openWebPage(
       DeepLinkUrls.invitedPage(AppL10n.of(context).l.current));
@@ -614,11 +684,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // U-69: the same for the invitee who accepted the preview — the system
     // back on the form returns to the page, and "Agora não" back to it too.
     final formOverPreview = showsForm && _preview != null && !_previewOpen;
+    final askingDecline = _declineAsk && _declinedBy == null;
     return PopScope(
-      canPop: !(showsForm && _onFamilyStep) && !formOverPreview && !_previewLater,
+      canPop: !(showsForm && _onFamilyStep) &&
+          !formOverPreview &&
+          !_previewLater &&
+          !askingDecline,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || _busy) return;
-        if (formOverPreview || _previewLater) {
+        if (didPop || _busy || _declineBusy) return;
+        if (formOverPreview || _previewLater || askingDecline) {
           _backToPreview();
         } else {
           _backToAccount();
@@ -645,6 +719,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_inviteUnreachable) return _inviteUnreachableState(l);
     if (_inviteInvalid && _inviteAccepted) return _inviteAcceptedState(l);
     if (_inviteInvalid) return _inviteInvalidState(l);
+    if (_declinedBefore case final inviter?) {
+      return InviteDeclineView(
+          face: InviteDeclineFace.again, inviterName: inviter);
+    }
+    if (_declinedBy case final inviter?) {
+      return InviteDeclineView(face: InviteDeclineFace.done, inviterName: inviter);
+    }
+    if (_preview case final preview? when _declineAsk) {
+      return InviteDeclineView(
+        face: InviteDeclineFace.ask,
+        inviterName: preview.inviterName,
+        onConfirm: _confirmDecline,
+        onBack: _backToPreview,
+        busy: _declineBusy,
+        failed: _declineFailed,
+      );
+    }
     if (_signUpDone) return _confirmEmailState(l);
     if (_migrationWarning) return _migrationState(l);
     if (_preview case final preview? when _previewLater) {
@@ -660,6 +751,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onAccept: _acceptPreview,
         onLater: () => setState(() => _previewLater = true),
         onLearnMore: _openInvitedPage,
+        onDecline: _askDecline,
       );
     }
     return _form(l);

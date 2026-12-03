@@ -349,6 +349,7 @@ class _EntrelaresAppState extends State<EntrelaresApp>
           dataSource: _dataSource,
           analytics: _analytics,
           inviteToken: InviteFormRules.inviteTokenFrom(state.uri),
+          declineRequested: InviteFormRules.declineRequested(state.uri),
           referralCode: _pendingReferralCode,
           installReferrer: _installReferrer,
           acquisition: _pendingAcquisition,

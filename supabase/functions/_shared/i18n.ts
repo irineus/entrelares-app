@@ -200,6 +200,18 @@ export interface SwapStrings {
   invitationOpenUntil: (date: string) => string;
   invitationLearnMore: string;
   invitationLearnMoreUrl: string;
+  // F-113 — the respectful "no", in both invitation e-mails, and the ONE
+  // reminder to an invitee who has not opened the invitation. The decline link
+  // opens the app's invitation page with the question; the button there is
+  // what declines (a mail scanner fetching the link changes nothing).
+  invitationDeclineLead: string;
+  invitationDeclineLink: string;
+  subjInvitationReminderChild: (inviter: string, children: string) => string;
+  subjInvitationReminderFamily: (inviter: string) => string;
+  invitationReminderTitle: string;
+  invitationReminderLeadChild: (inviter: string, children: string, until: string) => string;
+  invitationReminderLeadFamily: (inviter: string, until: string) => string;
+  invitationReminderOnlyOnce: string;
   /** "and" between children's names. */
   and: string;
 }
@@ -248,6 +260,14 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationOpenUntil: (d) => `O convite fica aberto até ${d}.`,
     invitationLearnMore: "Quer entender com calma antes de entrar? Leia as respostas para quem recebeu um convite",
     invitationLearnMoreUrl: "https://entrelares.app/convidado",
+    invitationDeclineLead: "Se você prefere não participar, tudo bem: quem convidou fica sabendo, sem detalhes, e este convite se encerra.",
+    invitationDeclineLink: "Não quero participar",
+    subjInvitationReminderChild: (i, c) => `O convite de ${i} para o calendário de ${c} segue aberto`,
+    subjInvitationReminderFamily: (i) => `O convite de ${i} para o Entrelares segue aberto`,
+    invitationReminderTitle: "O convite segue aberto",
+    invitationReminderLeadChild: (i, c, d) => `<strong>${i}</strong> chamou você para acompanhar junto o calendário de <strong>${c}</strong> no Entrelares, e o convite segue aberto até ${d}.`,
+    invitationReminderLeadFamily: (i, d) => `<strong>${i}</strong> chamou você para acompanhar junto o calendário da família no Entrelares, e o convite segue aberto até ${d}.`,
+    invitationReminderOnlyOnce: "Este é o único lembrete deste convite.",
     and: "e",
   },
   en: {
@@ -293,6 +313,14 @@ const SWAP: Record<Lang, SwapStrings> = {
     invitationOpenUntil: (d) => `The invitation stays open until ${d}.`,
     invitationLearnMore: "Want to understand it calmly before joining? Read the answers for whoever received an invitation",
     invitationLearnMoreUrl: "https://entrelares.app/en/invited",
+    invitationDeclineLead: "If you would rather not take part, that is fine: whoever invited you will know, with no details, and this invitation closes.",
+    invitationDeclineLink: "I do not want to take part",
+    subjInvitationReminderChild: (i, c) => `${i}'s invitation to ${c}'s calendar is still open`,
+    subjInvitationReminderFamily: (i) => `${i}'s invitation to Entrelares is still open`,
+    invitationReminderTitle: "The invitation is still open",
+    invitationReminderLeadChild: (i, c, d) => `<strong>${i}</strong> invited you to follow <strong>${c}</strong>'s calendar together on Entrelares, and the invitation stays open until ${d}.`,
+    invitationReminderLeadFamily: (i, d) => `<strong>${i}</strong> invited you to follow the family calendar together on Entrelares, and the invitation stays open until ${d}.`,
+    invitationReminderOnlyOnce: "This is the only reminder about this invitation.",
     and: "and",
   },
 };

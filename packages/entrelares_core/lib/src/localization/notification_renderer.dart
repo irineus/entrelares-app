@@ -202,6 +202,9 @@ abstract final class NotificationRenderer {
             K.notifRenderInvitationNudgeOpened, [name, p['family']!]);
       case 'invitation_nudge' when name != null && kind == 'no_invite':
         return l.format(K.notifRenderInvitationNudgeNoInvite, [name]);
+      // F-113: the invitee declined — to the inviter, once, no reason given.
+      case 'invitation_nudge' when name != null && kind == 'declined':
+        return l.format(K.notifRenderInvitationNudgeDeclined, [name]);
 
       // F-103: an admin granted or removed the reader's admin bit.
       case 'admin_changed' when name != null && kind == 'granted':
@@ -574,6 +577,7 @@ abstract final class NotificationRenderer {
               'not_opened' => K.notifRenderTitleInvitationNudgeNotOpened,
               'opened' => K.notifRenderTitleInvitationNudgeOpened,
               'no_invite' => K.notifRenderTitleInvitationNudgeNoInvite,
+              'declined' => K.notifRenderTitleInvitationNudgeDeclined,
               _ => null,
             },
       'admin_changed' => switch (kind) {

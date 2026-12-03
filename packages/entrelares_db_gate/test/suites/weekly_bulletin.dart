@@ -37,6 +37,8 @@ const _bulletinKeys = {
   'pending_no_invite_7d', 'invited_7d', 'invitee_joined_7d',
   // F-112: an invitation opened by its invitee in those 7 days
   'invitations_opened_7d',
+  // F-113: the one reminder to the invitee, and a declined invitation
+  'invitee_reminded_7d', 'invitations_declined_7d',
 };
 
 Set<String> _keysOf(Object? node) => switch (node) {
