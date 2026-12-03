@@ -486,8 +486,20 @@ abstract class CustodyDataSource {
   Future<InvitationPreview?> fetchInvitationPreview(String token);
 
   /// F-88: `pending` / `accepted` / `unusable` — so an invitation already
-  /// accepted reads "é só entrar" instead of "peça um novo".
+  /// accepted reads "é só entrar" instead of "peça um novo". F-113 adds
+  /// `declined`: the invitee said no, and the link opens a calm page.
   Future<String> fetchInviteTokenStatus(String token);
+
+  /// F-113: `decline_invitation` — the invitee declines a caregiver invitation
+  /// for a pending member. Answers the inviter's first name (`''` when there is
+  /// none), also on a retry; null when there was nothing to decline (accepted,
+  /// revoked, expired meanwhile). Throws when the server could not be reached.
+  Future<String?> declineInvitation(String token);
+
+  /// F-113: for a declined token, the inviter's first name (`''` when there is
+  /// none) — the reopened link's "peça um novo convite a Ana". Null otherwise
+  /// and on any failure.
+  Future<String?> fetchDeclinedInviter(String token);
 
   /// F-88: the open invitation to the caller's VERIFIED e-mail from another
   /// family, offered only while the caller's own family is empty (nobody

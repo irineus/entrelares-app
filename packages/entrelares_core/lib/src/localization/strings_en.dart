@@ -754,6 +754,8 @@ abstract final class StringsEn {
     K.notifRenderInvitationNudgeOpened: '{0} opened the invitation but has not joined you in the family {1} yet. To help them understand the idea of Entrelares, what it can help with and how to join, we prepared ready-made messages, with the steps, for you to send on WhatsApp.',
     K.notifRenderTitleInvitationNudgeNoInvite: 'The invitation has not been sent yet',
     K.notifRenderInvitationNudgeNoInvite: '{0} is already in the family but has not received the invitation. Whenever you feel ready, send it — the calendar will be ready for when {0} arrives.',
+    K.notifRenderTitleInvitationNudgeDeclined: 'Answer to the invitation',
+    K.notifRenderInvitationNudgeDeclined: '{0} would rather not join for now. The calendar keeps working with you, and you can invite again whenever it makes sense.',
     K.notifRenderTitleAdminGranted: 'You are now an admin',
     K.notifRenderTitleAdminRevoked: 'You are no longer an admin',
     K.notifRenderAdminGranted: '{0} made you an admin of the family.',

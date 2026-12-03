@@ -410,6 +410,40 @@ select count(*)                                          as nudged,
    and founder_nudged_at + interval '7 days' < now();
 ```
 
+### 4.6-ter-ter The invitee's "no" and the one reminder (F-113) — nothing to do by hand
+
+Created by `20261203120000_f113_invitation_decline_and_reminder.sql`:
+
+- **`decline_invitation(token)`** — anonymous, the token is the capability. The
+  invitation page's *Não quero participar* (and the e-mails' decline link,
+  `/register?invite=<token>&decline=1`, which only opens the question) closes a
+  caregiver invitation for a pending member: `declined_at` **and** `revoked_at`,
+  so every "is it open" filter already refuses it. The inviter gets ONE
+  `invitation_nudge` of kind `declined` (push + in-app, lands on Família, where
+  the card is gone); the account timeline logs no `invitation_revoked` for it;
+  `invitation_declines` keeps the count past the purge. A reopened link answers
+  `invite_token_status = 'declined'` and `invitation_declined_inviter()` — a calm
+  page, never "inválido".
+- **`invitee-reminders-hourly`** (`0 12-23 * * *`, 09:00–20:00 in Brasília) →
+  `send-swap-email` with `{"emailType":"invitation_reminders"}` (secret key on
+  `apikey`, Vault `functions_base_url` / `secret_key`, like the F-70 crons).
+  `invitee_reminders_due()` picks ONE reminder per e-mailed caregiver invitation
+  not opened and not declined, `invitation.invitee_reminder_hours` (default 72;
+  0 = off, else 24–120) after `email_sent_at`, within
+  `invitation.invitee_reminder_daily_cap` per São Paulo day (default 20 — Resend's
+  100/day is per ACCOUNT); the function stamps `invitee_reminder_sent()` only
+  after Resend accepted (L-20). A link invitation gets nothing (the founder is
+  its channel). F-59's justification for a second e-mail type: the invitee has
+  no account and no app, so e-mail is the only channel there is.
+
+```sql
+select jobname, schedule from cron.job where jobname = 'invitee-reminders-hourly';
+-- Reminders sent per day, and declines, since the instrument started.
+select (sent_at at time zone 'America/Sao_Paulo')::date as day, count(*)
+  from public.invitee_reminder_sends group by 1 order by 1 desc limit 14;
+select count(*) from public.invitation_declines;
+```
+
 ### 4.6-quater The `weekly-bulletin` cron (T-99) — nothing to do by hand
 
 Created by `20261002190000_t99_weekly_bulletin.sql`: **`weekly-bulletin`**,

@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 import 'suites/account_deletion.dart';
 import 'suites/acquisition_source.dart';
 import 'suites/signup_child.dart';
+import 'suites/invitation_decline.dart';
 import 'suites/invitation_expiry.dart';
 import 'suites/invitation_nudge.dart';
 import 'suites/invitation_preview.dart';
@@ -247,6 +248,7 @@ void main() {
   // F-112: the invitation was opened (stamped on the server), and one gentle
   // nudge to the founder / to the admins of a pending member never invited.
   invitationNudgeTests(fx);
+  invitationDeclineTests(fx);
   // U-69: what a caregiver invitation shows before sign-up — first names and
   // the next 14 days, NULL for a dead/viewer/legacy token, and the F-112 stamp.
   invitationPreviewTests(fx);

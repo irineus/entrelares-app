@@ -282,6 +282,13 @@ abstract final class InviteFormRules {
     return (token == null || token.trim().isEmpty) ? null : token.trim();
   }
 
+  /// F-113 — the invitation e-mail's "Não quero participar" link adds
+  /// `decline=1`: the page opens on the question instead of the preview. The
+  /// link itself declines nothing (a mail scanner fetches every link); the
+  /// button on the page does.
+  static bool declineRequested(Uri uri) =>
+      inviteTokenFrom(uri) != null && uri.queryParameters['decline'] == '1';
+
   /// F-108 — the invitation an App Link carried into a SIGNED-IN app, or null.
   ///
   /// On Android `https://web.entrelares.app/register?invite=…` opens the app

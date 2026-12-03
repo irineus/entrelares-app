@@ -62,6 +62,9 @@ abstract final class AnalyticsEvents {
   // `channel` = web / android — never a name, a family or the token.
   static const invitePreviewView = 'invite-preview-view';
   static const invitePreviewAccept = 'invite-preview-accept';
+  // F-113, 03/12/2026 — the invitee declined on that page (after the
+  // question). `channel` only, like the two above.
+  static const invitePreviewDecline = 'invite-preview-decline';
 
   // ── Planning and the swap workflow ──────────────────────────────────────
   static const wizardStarted = 'wizard-started'; // T-78, 23/09/2026
@@ -148,6 +151,7 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.inviteHelpSend: {'channel', 'template', 'image', 'edited'},
     AnalyticsEvents.invitePreviewView: {'channel'},
     AnalyticsEvents.invitePreviewAccept: {'channel'},
+    AnalyticsEvents.invitePreviewDecline: {'channel'},
     AnalyticsEvents.wizardStarted: {},
     AnalyticsEvents.wizardCompleted: {'created', 'replaced', 'handoff'},
     AnalyticsEvents.swapRequested: {'scenario'},

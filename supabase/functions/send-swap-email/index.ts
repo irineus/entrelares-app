@@ -24,6 +24,18 @@ import { common, formatDateIn, type Lang, resolveLang, roleLabel, swap as swapTe
 //
 // The F-38 monthly quota went with them — it only ever counted these e-mails
 // and the invitation, and a family is not rationed on invitations.
+//
+// F-113 (03/12/2026) — the SECOND message, and the only other one: ONE reminder
+// to an invitee who has not opened a caregiver invitation, sent by the hourly
+// cron (emailType `invitation_reminders`, secret key only). F-59's test holds
+// for it the same way: the invitee has no account and no app, so e-mail is the
+// only channel there is; a link invitation gets nothing (the founder is its
+// channel, F-112). The database picks the rows within the day's cap
+// (`invitee_reminders_due`), this function sends each and stamps it ONLY after
+// Resend accepted (`invitee_reminder_sent`) — L-20's rule: state never advances
+// for a message that did not leave. Both caregiver e-mails carry the decline
+// line; the link opens the app's invitation page, whose button declines, so a
+// mail scanner fetching every link changes nothing.
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 
@@ -61,6 +73,7 @@ const RETIRED_SWAP_EMAIL_TYPES: readonly string[] = [
 
 interface EmailPayload {
   invitationId?: number;    // required for emailType "invitation" (F-15)
+  familyId?: number;        // F-113: scopes "invitation_reminders" to one family (the DB gate)
   emailType: string;
 }
 
@@ -89,7 +102,17 @@ serve(async (req: Request) => {
       return jsonResponse({ error: "Não autorizado." }, 401);
     }
 
-    const { invitationId, emailType }: EmailPayload = await req.json();
+    const { invitationId, familyId, emailType }: EmailPayload = await req.json();
+
+    // F-113: the reminder batch is the cron's, never a member's — a session
+    // could otherwise mail every due invitee on demand.
+    if (emailType === "invitation_reminders") {
+      if (!isSecretKeyCaller(req, serviceKey)) {
+        console.warn("[send-swap-email] invitation_reminders refused — not the secret key");
+        return jsonResponse({ error: "Não autorizado." }, 403);
+      }
+      return await handleInviteeReminders(supabase, familyId ?? null, resendKey, fromEmail, fromName, appUrl);
+    }
 
     if (emailType === "invitation") {
       if (!invitationId) {
@@ -112,6 +135,8 @@ serve(async (req: Request) => {
 
 // ── F-15: invitation e-mail ───────────────────────────────────────────────────
 
+const INVITATION_COLUMNS = "id, family_id, email, token, created_at, expires_at, accepted_at, revoked_at, profile_id, member_type, families(name), profiles!family_invitations_invited_by_fkey(full_name, language_effective), roles(role, label_pt)";
+
 // deno-lint-ignore no-explicit-any
 async function handleInvitationEmail(
   supabase: any,
@@ -123,7 +148,7 @@ async function handleInvitationEmail(
 ): Promise<Response> {
   const { data, error } = await supabase
     .from("family_invitations")
-    .select("id, family_id, email, token, created_at, expires_at, accepted_at, revoked_at, profile_id, member_type, families(name), profiles!family_invitations_invited_by_fkey(full_name, language_effective), roles(role, label_pt)")
+    .select(INVITATION_COLUMNS)
     .eq("id", invitationId)
     .single();
 
@@ -191,7 +216,7 @@ async function handleInvitationEmail(
   }
 
   const message = preview
-    ? warmInvitation(lang, preview, roleName, familyName, inviteLink, expiresBr, inviterRaw)
+    ? warmInvitation(lang, preview, roleName, familyName, inviteLink, expiresBr, inviterRaw, "invitation")
     : {
       subject: t.subjInvitation(inviterRaw),
       // F-56: an invitation FOR a pending member states what stays (the admin's
@@ -222,6 +247,86 @@ async function handleInvitationEmail(
   });
 }
 
+// ── F-113: the one reminder to the invitee ───────────────────────────────────
+
+// deno-lint-ignore no-explicit-any
+async function handleInviteeReminders(
+  supabase: any,
+  familyId: number | null,
+  resendKey: string,
+  fromEmail: string,
+  fromName: string,
+  appUrl: string,
+): Promise<Response> {
+  const { data: due, error: dueError } = await supabase
+    .rpc("invitee_reminders_due", { p_family_id: familyId });
+  if (dueError) {
+    console.error(`[send-swap-email] reminders: due list unavailable — ${dueError.message}`);
+    return jsonResponse({ error: "Due list unavailable." }, 500);
+  }
+
+  const ids = ((due ?? []) as { invitation_id: number }[]).map((r) => r.invitation_id);
+  let sent = 0, suppressed = 0, skipped = 0, failed = 0;
+
+  for (const id of ids) {
+    const { data, error } = await supabase
+      .from("family_invitations")
+      .select(INVITATION_COLUMNS)
+      .eq("id", id)
+      .single();
+    // The row may have moved since the list was read (accepted, declined,
+    // purged): it simply is not due any more.
+    if (error || !data || !data.email || data.accepted_at || data.revoked_at
+        || new Date(data.expires_at) <= new Date()) {
+      skipped++;
+      continue;
+    }
+
+    const { data: pv, error: pvError } = await supabase
+      .rpc("invitation_preview_data", { p_invitation_id: id });
+    if (pvError || !pv) {
+      // Without the preview there is no reminder worth sending; the row stays
+      // due and is tried again next hour.
+      console.error(`[send-swap-email] reminders: preview unavailable for ${id} — ${pvError?.message ?? "no data"}`);
+      skipped++;
+      continue;
+    }
+
+    const lang       = resolveLang(data.profiles?.language_effective);
+    const t          = swapText(lang);
+    const inviterRaw = data.profiles?.full_name ?? t.fallbackOtherCaregiver;
+    const familyName = escapeHtml(data.families?.name ?? t.fallbackFamily);
+    const roleName   = escapeHtml(roleLabel(lang, data.roles?.role, data.roles?.label_pt)
+      || (data.roles?.role ?? ""));
+    const inviteLink = `${appUrl}/register?invite=${data.token}`;
+    const expiresBr  = formatDateIn(lang, String(data.expires_at).slice(0, 10));
+    const message    = warmInvitation(lang, pv as PreviewData, roleName, familyName, inviteLink,
+      expiresBr, inviterRaw, "reminder");
+
+    let delivered: boolean;
+    try {
+      delivered = await sendEmail(resendKey, fromEmail, fromName, { to: data.email, ...message });
+    } catch (err) {
+      // A refusal (the account's daily quota, most likely) would refuse the
+      // rest too: stop, stamp nothing, and the next hour picks them up again.
+      console.error(`[send-swap-email] reminders: Resend refused — ${String(err)}`);
+      failed++;
+      break;
+    }
+
+    const { error: stampError } = await supabase
+      .rpc("invitee_reminder_sent", { p_invitation_id: id });
+    if (stampError) {
+      console.error(`[send-swap-email] reminders: ${id} sent but not stamped — ${stampError.message}`);
+    }
+    if (delivered) sent++; else suppressed++;
+  }
+
+  // S-13: counts only, never an address.
+  console.log(`[send-swap-email] reminders — due=${ids.length} sent=${sent} suppressed=${suppressed} skipped=${skipped} failed=${failed}`);
+  return jsonResponse({ sent, suppressed, skipped, failed });
+}
+
 interface EmailMessage {
   to: string;
   subject: string;
@@ -234,15 +339,25 @@ interface EmailMessage {
  * as it stood when the message left, and says so. [preview] is the RPC's
  * answer, first names only; [roleName] and [familyName] arrive escaped; the
  * subject is plain text and takes the raw names, on one line.
+ *
+ * F-113: [mode] `reminder` is the one reminder — its own subject, a lead that
+ * says the invitation is still open, and "the only reminder" at the end. Both
+ * modes carry the decline line (owner, 03/12/2026: in both e-mails).
  */
 function warmInvitation(lang: Lang, preview: PreviewData, roleName: string, familyName: string,
-  inviteLink: string, expiresBr: string, inviterFullName: string): { subject: string; html: string } {
+  inviteLink: string, expiresBr: string, inviterFullName: string,
+  mode: "invitation" | "reminder"): { subject: string; html: string } {
   const t = swapText(lang);
+  const reminder = mode === "reminder";
   const inviterRaw = (preview.inviter_name ?? "").trim() || t.fallbackOtherCaregiver;
   const childrenRaw = joinNames(preview.children.map((c) => c.first_name), t.and);
-  const subject = (childrenRaw
-    ? t.subjInvitationChild(inviterRaw, childrenRaw)
-    : t.subjInvitationFamily(inviterRaw, preview.family_name)).replace(/\s+/g, " ").trim();
+  const subject = (reminder
+    ? (childrenRaw ? t.subjInvitationReminderChild(inviterRaw, childrenRaw) : t.subjInvitationReminderFamily(inviterRaw))
+    : (childrenRaw
+      ? t.subjInvitationChild(inviterRaw, childrenRaw)
+      : t.subjInvitationFamily(inviterRaw, preview.family_name))).replace(/\s+/g, " ").trim();
+  // F-113: GET only opens the page; its button is what declines.
+  const declineLink = `${inviteLink}&decline=1`;
 
   const inviter = escapeHtml(inviterRaw);
   const children = childrenRaw == null ? null : escapeHtml(childrenRaw);
@@ -262,17 +377,25 @@ function warmInvitation(lang: Lang, preview: PreviewData, roleName: string, fami
     legend: stripLegend(preview, s, t.invitationLegendYou),
   })).join("\n     ");
 
-  const html = baseTemplate(lang, t.invitationTitle,
+  const lead = reminder
+    ? (children ? t.invitationReminderLeadChild(inviter, children, expiresBr) : t.invitationReminderLeadFamily(inviter, expiresBr))
+    : (children ? t.invitationLeadChild(inviter, children) : t.invitationLeadFamily(inviter));
+
+  const html = baseTemplate(lang, reminder ? t.invitationReminderTitle : t.invitationTitle,
     `${heading(invitee ? t.invitationHello(invitee) : t.invitationHelloAnon)}
-     ${paragraph(children ? t.invitationLeadChild(inviter, children) : t.invitationLeadFamily(inviter))}
+     ${paragraph(lead)}
      ${roleName ? paragraph(t.invitationRoleIn(roleName, familyName)) : ""}
      ${grids}
      ${strips.length ? small(t.invitationCalendarAsOf(formatDateIn(lang, preview.today))) : ""}
-     ${paragraph(t.invitationPointsLead, "after")}
-     ${list(t.invitationPoints)}
+     ${reminder ? "" : paragraph(t.invitationPointsLead, "after")}
+     ${reminder ? "" : list(t.invitationPoints)}
      ${paragraph(t.invitationFree, "last")}
      ${button(inviteLink, t.invitationViewButton)}
-     ${small(`${t.invitationOpenUntil(expiresBr)} ${smallLink(t.invitationLearnMoreUrl, t.invitationLearnMore)}.`)}
+     ${small(reminder
+      ? `${smallLink(t.invitationLearnMoreUrl, t.invitationLearnMore)}.`
+      : `${t.invitationOpenUntil(expiresBr)} ${smallLink(t.invitationLearnMoreUrl, t.invitationLearnMore)}.`)}
+     ${small(`${t.invitationDeclineLead} ${smallLink(declineLink, t.invitationDeclineLink)}.`)}
+     ${reminder ? small(t.invitationReminderOnlyOnce) : ""}
      ${small(`${t.invitationLinkFallback}<br/>${rawUrl(inviteLink)}`)}
      ${small(t.invitationSafety(escapeHtml(inviterFullName)), true)}
      ${small(`${t.invitationPrivacyPlaceholder} ${smallLink("https://entrelares.app/privacidade", t.invitationPrivacyLink)}.`, true)}`

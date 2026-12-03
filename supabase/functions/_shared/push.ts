@@ -114,7 +114,8 @@ export const PUSH_TYPES: readonly string[] = [
 	// F-112. ONE gentle nudge about an invitation, never e-mail (F-59): to the
 	// inviter, invitation.founder_nudge_hours after it was created and while it
 	// is open — kind `not_opened` or `opened`; or to the admins, about a pending
-	// member nobody invited — kind `no_invite`. States no day, so it is rendered
+	// member nobody invited — kind `no_invite`. F-113: kind `declined`, to the
+	// inviter, when the invitee said no. States no day, so it is rendered
 	// before the date guard. Every kind lands on Família.
 	"invitation_nudge",
 	// F-102. A member who is not an admin met a Premium gate and asked: "Bruno
@@ -271,6 +272,8 @@ const K = {
 	invitationNudgeOpened: "notifRender.invitationNudgeOpened",
 	titleInvitationNudgeNoInvite: "notifRender.title.invitationNudgeNoInvite",
 	invitationNudgeNoInvite: "notifRender.invitationNudgeNoInvite",
+	titleInvitationNudgeDeclined: "notifRender.title.invitationNudgeDeclined",
+	invitationNudgeDeclined: "notifRender.invitationNudgeDeclined",
 	titleAdminGranted: "notifRender.title.adminGranted",
 	titleAdminRevoked: "notifRender.title.adminRevoked",
 	adminGranted: "notifRender.adminGranted",
@@ -416,6 +419,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.invitationNudgeOpened": "{0} abriu o convite, mas ainda não se juntou a você na família {1}. Para ajudar a outra pessoa a entender a ideia do Entrelares, no que ele pode ajudar e como entrar, preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.",
 		"notifRender.title.invitationNudgeNoInvite": "O convite ainda não foi enviado",
 		"notifRender.invitationNudgeNoInvite": "{0} já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando {0} chegar.",
+		"notifRender.title.invitationNudgeDeclined": "Resposta ao convite",
+		"notifRender.invitationNudgeDeclined": "{0} preferiu não entrar por agora. O calendário segue funcionando com você, e você pode convidar de novo quando fizer sentido.",
 		"notifRender.title.adminGranted": "Você agora é administrador(a)",
 		"notifRender.title.adminRevoked": "Você deixou de ser administrador(a)",
 		"notifRender.adminGranted": "{0} tornou você administrador(a) da família.",
@@ -555,6 +560,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.invitationNudgeOpened": "{0} opened the invitation but has not joined you in the family {1} yet. To help them understand the idea of Entrelares, what it can help with and how to join, we prepared ready-made messages, with the steps, for you to send on WhatsApp.",
 		"notifRender.title.invitationNudgeNoInvite": "The invitation has not been sent yet",
 		"notifRender.invitationNudgeNoInvite": "{0} is already in the family but has not received the invitation. Whenever you feel ready, send it — the calendar will be ready for when {0} arrives.",
+		"notifRender.title.invitationNudgeDeclined": "Answer to the invitation",
+		"notifRender.invitationNudgeDeclined": "{0} would rather not join for now. The calendar keeps working with you, and you can invite again whenever it makes sense.",
 		"notifRender.title.adminGranted": "You are now an admin",
 		"notifRender.title.adminRevoked": "You are no longer an admin",
 		"notifRender.adminGranted": "{0} made you an admin of the family.",
@@ -677,6 +684,9 @@ function renderMembership(lang: Lang, type: string, params: PushParams): PushCop
 					return { title: fmt(lang, K.titleInvitationNudgeOpened), body: fmt(lang, K.invitationNudgeOpened, [who, params["family"]]) };
 				case "no_invite":
 					return { title: fmt(lang, K.titleInvitationNudgeNoInvite), body: fmt(lang, K.invitationNudgeNoInvite, [who]) };
+				// F-113: the invitee declined — to the inviter, once, no reason given.
+				case "declined":
+					return { title: fmt(lang, K.titleInvitationNudgeDeclined), body: fmt(lang, K.invitationNudgeDeclined, [who]) };
 				default:
 					return null;
 			}

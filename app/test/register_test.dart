@@ -42,6 +42,7 @@ Future<void> pumpRegister(
   WidgetTester tester, {
   required FakeCustodyDataSource dataSource,
   String? inviteToken,
+  bool declineRequested = false,
   String? referralCode,
   InstallReferrer? installReferrer,
   AppLanguage language = AppLanguage.ptBr,
@@ -64,6 +65,7 @@ Future<void> pumpRegister(
         dataSource: dataSource,
         analytics: analytics,
         inviteToken: inviteToken,
+        declineRequested: declineRequested,
         referralCode: referralCode,
         installReferrer: installReferrer,
         onSignIn: (email, password) async => signIns?.add(email),

@@ -755,6 +755,8 @@ abstract final class StringsPtBr {
     K.notifRenderInvitationNudgeOpened: '{0} abriu o convite, mas ainda não se juntou a você na família {1}. Para ajudar a outra pessoa a entender a ideia do Entrelares, no que ele pode ajudar e como entrar, preparamos mensagens prontas, com o passo a passo, para você mandar pelo WhatsApp.',
     K.notifRenderTitleInvitationNudgeNoInvite: 'O convite ainda não foi enviado',
     K.notifRenderInvitationNudgeNoInvite: '{0} já está na família, mas ainda não recebeu o convite. Quando se sentir à vontade, mande o convite — o calendário fica pronto para quando {0} chegar.',
+    K.notifRenderTitleInvitationNudgeDeclined: 'Resposta ao convite',
+    K.notifRenderInvitationNudgeDeclined: '{0} preferiu não entrar por agora. O calendário segue funcionando com você, e você pode convidar de novo quando fizer sentido.',
     // F-103: byte-identical to what set_member_admin() stores.
     K.notifRenderTitleAdminGranted: 'Você agora é administrador(a)',
     K.notifRenderTitleAdminRevoked: 'Você deixou de ser administrador(a)',

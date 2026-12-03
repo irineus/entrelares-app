@@ -728,6 +728,15 @@ abstract final class KApp {
   static const String invitePreviewLaterTitle = 'app.invitePreview.laterTitle';
   static const String invitePreviewLaterBody = 'app.invitePreview.laterBody';
   static const String invitePreviewLaterBack = 'app.invitePreview.laterBack';
+  static const String invitePreviewDecline = 'app.invitePreview.decline';
+  static const String invitePreviewDeclineAskTitle = 'app.invitePreview.declineAskTitle';
+  static const String invitePreviewDeclineAskBody = 'app.invitePreview.declineAskBody';
+  static const String invitePreviewDeclineBack = 'app.invitePreview.declineBack';
+  static const String invitePreviewDeclineError = 'app.invitePreview.declineError';
+  static const String invitePreviewDeclinedBody = 'app.invitePreview.declinedBody';
+  static const String invitePreviewDeclinedAgainTitle = 'app.invitePreview.declinedAgainTitle';
+  static const String invitePreviewDeclinedAgainBody = 'app.invitePreview.declinedAgainBody';
+  static const String invitePreviewDeclineSomeone = 'app.invitePreview.declineSomeone';
   static const String famInviteChildName = 'app.fam.inviteChildName';
   static const String famInviteChildHint = 'app.fam.inviteChildHint';
   static const String famInviteChildHelp = 'app.fam.inviteChildHelp';
@@ -1682,6 +1691,15 @@ abstract final class KApp {
     invitePreviewLaterTitle,
     invitePreviewLaterBody,
     invitePreviewLaterBack,
+    invitePreviewDecline,
+    invitePreviewDeclineAskTitle,
+    invitePreviewDeclineAskBody,
+    invitePreviewDeclineBack,
+    invitePreviewDeclineError,
+    invitePreviewDeclinedBody,
+    invitePreviewDeclinedAgainTitle,
+    invitePreviewDeclinedAgainBody,
+    invitePreviewDeclineSomeone,
     famInviteChildName,
     famInviteChildHint,
     famInviteChildHelp,
@@ -2731,6 +2749,15 @@ abstract final class StringsAppPtBr {
     KApp.invitePreviewLaterTitle: 'Tudo bem',
     KApp.invitePreviewLaterBody: 'O convite continua valendo até {0}. Quando quiser, é só abrir este mesmo link.',
     KApp.invitePreviewLaterBack: 'Ver o convite de novo',
+    KApp.invitePreviewDecline: 'Não quero participar',
+    KApp.invitePreviewDeclineAskTitle: 'Prefere não participar?',
+    KApp.invitePreviewDeclineAskBody: 'O convite se encerra e {0} vai saber que você preferiu não entrar, sem nenhum detalhe. Nenhum outro e-mail sobre este convite chega a você.',
+    KApp.invitePreviewDeclineBack: 'Voltar ao convite',
+    KApp.invitePreviewDeclineError: 'Não deu para concluir agora. Confira a conexão e tente de novo.',
+    KApp.invitePreviewDeclinedBody: 'Pronto: {0} vai saber, sem detalhes. Se um dia mudar de ideia, é só pedir um novo convite.',
+    KApp.invitePreviewDeclinedAgainTitle: 'Você preferiu não entrar',
+    KApp.invitePreviewDeclinedAgainBody: 'Este convite foi encerrado a seu pedido. Se mudar de ideia, peça um novo convite a {0}.',
+    KApp.invitePreviewDeclineSomeone: 'quem convidou você',
     KApp.famInviteChildName: 'Primeiro nome da criança (opcional)',
     KApp.famInviteChildHint: 'Ex.: Lia',
     KApp.famInviteChildHelp: 'A criança fica cadastrada na família, e o convite diz de quem é o calendário — "o calendário de Lia". Pode deixar em branco.',
@@ -3788,6 +3815,15 @@ abstract final class StringsAppEn {
     KApp.invitePreviewLaterTitle: 'That is fine',
     KApp.invitePreviewLaterBody: 'The invitation stays valid until {0}. Whenever you want, just open this same link.',
     KApp.invitePreviewLaterBack: 'See the invitation again',
+    KApp.invitePreviewDecline: 'I do not want to take part',
+    KApp.invitePreviewDeclineAskTitle: 'Would you rather not take part?',
+    KApp.invitePreviewDeclineAskBody: 'The invitation closes and {0} will know you would rather not join, with no details. No other e-mail about this invitation reaches you.',
+    KApp.invitePreviewDeclineBack: 'Back to the invitation',
+    KApp.invitePreviewDeclineError: 'That did not go through. Check the connection and try again.',
+    KApp.invitePreviewDeclinedBody: 'Done: {0} will know, with no details. If you ever change your mind, just ask for a new invitation.',
+    KApp.invitePreviewDeclinedAgainTitle: 'You chose not to join',
+    KApp.invitePreviewDeclinedAgainBody: 'This invitation was closed at your request. If you change your mind, ask {0} for a new invitation.',
+    KApp.invitePreviewDeclineSomeone: 'whoever invited you',
     KApp.famInviteChildName: 'Child\'s first name (optional)',
     KApp.famInviteChildHint: 'e.g. Lia',
     KApp.famInviteChildHelp: 'The child is added to the family, and the invitation says whose calendar it is — "Lia\'s calendar". You can leave it blank.',
