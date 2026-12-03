@@ -195,7 +195,7 @@ npx supabase functions deploy billing-checkout     --project-ref <project-ref>
 
 | Function | Purpose |
 |---|---|
-| `send-swap-email` | Since F-59 (02/10/2026) the F-15 `invitation` e-mail ONLY. The swap-workflow types (request, answers, cancellations, reverts, the F-24 `reminder`/`auto_approved`) are push + in-app; Android builds already in Production still call them, and they get 200 `{skipped: "push_only"}`. Since F-108 (19/11/2026) a LINK invitation (no address) answers 200 `{skipped: "link"}` and stamps nothing |
+| `send-swap-email` | Since F-59 (02/10/2026) the F-15 `invitation` e-mail ONLY — plus, since F-113 (03/12/2026), its ONE reminder to an invitee who never opened it (`invitation_reminders`, secret key only, called by the `invitee-reminders-hourly` cron; §4.6-ter-ter). The swap-workflow types (request, answers, cancellations, reverts, the F-24 `reminder`/`auto_approved`) are push + in-app; Android builds already in Production still call them, and they get 200 `{skipped: "push_only"}`. Since F-108 (19/11/2026) a LINK invitation (no address) answers 200 `{skipped: "link"}` and stamps nothing |
 | `auto-approve-expired` | Cron worker (F-24): calls the `auto_approve_expired()` RPC (24 h reminders + 48 h auto-approval). The rows it writes push through the notifications trigger; no e-mail since F-59 |
 | `register-invitee` | F-15 invite sign-up: `admin.createUser` + profile/family wiring for a user joining via an invitation link (first casualty if the JWT key is on ES256 — see S-16). Since F-108 (19/11/2026) ONLY for the address the invitation was mailed to (pre-confirmed, U-17); any other address — and every link invitation, which has none — signs up normally with `invite_token` in the metadata and takes the seat at e-mail confirmation (`claim_invitation_on_confirm`, a trigger on `auth.users`). A link invitation sent here answers 400 "Atualize o aplicativo…" (only a pre-F-108 build does that) |
 | `elevate` | S-10 sudo elevation: opens the short-lived window the guarded destructive actions require. Two proofs since S-21 — the current password, or a one-time code mailed through `send-account-email`, which is the only door a Google session has |
@@ -219,7 +219,9 @@ npx supabase functions deploy billing-checkout     --project-ref <project-ref>
 
 > **What is still e-mail (F-59, 02/10/2026).** The owner's rule: e-mail only where nothing
 > else can reach the reader, or where a written promise names e-mail. That is the auth links
-> (`send-auth-email`: sign-up, recovery, e-mail change), the S-21 sudo code, the invitation,
+> (`send-auth-email`: sign-up, recovery, e-mail change), the S-21 sudo code, the invitation
+> and, since F-113 (03/12/2026), its one reminder to an invitee who never opened it (the
+> invitee has no account and no app, so e-mail is the only channel there is),
 > the F-68 support confirmation, the family-deletion request + its D-3 reminder, the
 > post-purge farewell, the Premium grace warning (the Terms promise it by e-mail) and the
 > leaver's own confirmation. Everything else is push + in-app, and a reader without push is
