@@ -235,6 +235,13 @@ abstract final class KApp {
   static const String inviteHelpTitle = 'app.inviteHelp.title';
   static const String inviteHelpTitleNamed = 'app.inviteHelp.titleNamed';
   static const String inviteHelpIntro = 'app.inviteHelp.intro';
+  // U-70 follow-up (owner, 03/12/2026): an invitation that already left by
+  // e-mail says so first; the composer is an offer, never the next screen.
+  static const String inviteMailedTitle = 'app.inviteMailed.title';
+  static const String inviteMailedTo = 'app.inviteMailed.to';
+  static const String inviteMailedAlso = 'app.inviteMailed.also';
+  static const String inviteMailedShare = 'app.inviteMailed.share';
+  static const String inviteMailedLater = 'app.inviteMailed.later';
   static const String inviteHelpMessageLabel = 'app.inviteHelp.messageLabel';
   static const String inviteHelpLinkNote = 'app.inviteHelp.linkNote';
   static const String inviteHelpChipShort = 'app.inviteHelp.chip.short';
@@ -1302,6 +1309,11 @@ abstract final class KApp {
     inviteHelpTitle,
     inviteHelpTitleNamed,
     inviteHelpIntro,
+    inviteMailedTitle,
+    inviteMailedTo,
+    inviteMailedAlso,
+    inviteMailedShare,
+    inviteMailedLater,
     inviteHelpMessageLabel,
     inviteHelpLinkNote,
     inviteHelpChipShort,
@@ -2275,7 +2287,12 @@ abstract final class StringsAppPtBr {
     KApp.famShareAgain: 'Compartilhar de novo',
     KApp.inviteHelpTitle: 'Enviar o convite',
     KApp.inviteHelpTitleNamed: 'Convite para {0}',
-    KApp.inviteHelpIntro: 'Escolha uma mensagem, ajuste do seu jeito e mande. Falar com calma costuma ajudar quem recebe a entender para que serve o convite.',
+    KApp.inviteHelpIntro: 'Escolha uma mensagem e, se quiser, ajuste do seu jeito. Explicar para que serve o convite e o calendário compartilhado ajuda quem recebe a entender o objetivo.',
+    KApp.inviteMailedTitle: 'Convite enviado por e-mail',
+    KApp.inviteMailedTo: 'O convite foi para {0}.',
+    KApp.inviteMailedAlso: 'Se quiser, você também pode mandar o link pelo WhatsApp ou outro app, com uma mensagem sua.',
+    KApp.inviteMailedShare: 'Mandar também',
+    KApp.inviteMailedLater: 'Agora não',
     KApp.inviteHelpMessageLabel: 'Sua mensagem',
     KApp.inviteHelpLinkNote: 'O link do convite vai sozinho na última linha: {0}',
     KApp.inviteHelpChipShort: 'Curta',
@@ -3343,7 +3360,12 @@ abstract final class StringsAppEn {
     KApp.famShareAgain: 'Share again',
     KApp.inviteHelpTitle: 'Send the invitation',
     KApp.inviteHelpTitleNamed: 'Invitation for {0}',
-    KApp.inviteHelpIntro: 'Pick a message, adjust it your way and send it. Talking calmly usually helps whoever receives it understand what the invitation is for.',
+    KApp.inviteHelpIntro: 'Pick a message and, if you like, adjust it your way. Explaining what the invitation and the shared calendar are for helps the person who receives it understand the goal.',
+    KApp.inviteMailedTitle: 'Invitation sent by e-mail',
+    KApp.inviteMailedTo: 'The invitation went to {0}.',
+    KApp.inviteMailedAlso: 'If you like, you can also send the link on WhatsApp or another app, with a message of your own.',
+    KApp.inviteMailedShare: 'Send it too',
+    KApp.inviteMailedLater: 'Not now',
     KApp.inviteHelpMessageLabel: 'Your message',
     KApp.inviteHelpLinkNote: 'The invitation link goes alone on the last line: {0}',
     KApp.inviteHelpChipShort: 'Short',
