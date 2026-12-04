@@ -67,6 +67,23 @@ FakeCustodyDataSource source(
       ..family = Family(id: 7, name: 'Souza', plan: plan)
       ..publicSettings = settings;
 
+/// T-113: the first read of the expenses fails, the next ones answer.
+class _ExpensesFailOnce extends FakeCustodyDataSource {
+  _ExpensesFailOnce() : super(members: const [ana, bruno], days: const []);
+  int reads = 0;
+
+  @override
+  Future<List<Expense>> fetchExpenses(
+      {DateTime? from, DateTime? to, bool includeDeleted = false}) async {
+    reads++;
+    if (reads == 1) {
+      throw Exception('TimeoutException after 0:00:20.000000: no answer');
+    }
+    return super.fetchExpenses(
+        from: from, to: to, includeDeleted: includeDeleted);
+  }
+}
+
 Future<void> pump(WidgetTester tester, FakeCustodyDataSource ds) async {
   await tester.binding.setSurfaceSize(const Size(420, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -198,6 +215,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('expense-1')), findsOne);
     expect(find.byKey(const ValueKey('payment-9')), findsNothing);
+  });
+
+  testWidgets('a failed load tries again when the reader comes back (T-113)',
+      (tester) async {
+    // The owner's phone, 03/12/2026: Despesas failed once and stayed failed —
+    // every return to the tab was swallowed by the failure itself.
+    final ds = _ExpensesFailOnce()
+      ..family = const Family(id: 7, name: 'Souza', plan: 'premium')
+      ..publicSettings = const {'feature.expenses': 'true'}
+      ..expenses = [expense(1)];
+    await pump(tester, ds);
+    expect(find.text(l[KApp.expenseErrLoad]), findsOne);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(ds.reads, 2);
+    expect(find.text(l[KApp.expenseErrLoad]), findsNothing);
+    expect(find.text('Mensalidade'), findsWidgets);
   });
 
   testWidgets('an expense written on the other phone shows up by itself',

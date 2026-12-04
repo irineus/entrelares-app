@@ -9,6 +9,11 @@
 /// appear. Only establishing the connection is bounded: a slow RESPONSE on a
 /// working connection (a PDF export, a big month) is untouched.
 ///
+/// T-113 (04/12/2026) adds, on BOTH platforms, a deadline for a READ's
+/// response headers and one retry when its pooled connection had died
+/// (`ReadResilientClient`). Still nothing times a body, and writes are
+/// untouched.
+///
 /// The web has no such knob and no such hang — the browser gives up on its
 /// own and says so as `XMLHttpRequest error`.
 ///
