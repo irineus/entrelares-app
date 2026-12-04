@@ -75,6 +75,7 @@ export 'src/invite_preview_rules.dart';
 export 'src/push_target.dart';
 export 'src/push_today_rules.dart';
 export 'src/quick_swap_rules.dart';
+export 'src/boot_session_rules.dart';
 export 'src/refresh_guard_rules.dart';
 export 'src/referral_rules.dart';
 export 'src/report_rules.dart';

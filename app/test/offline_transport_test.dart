@@ -60,15 +60,16 @@ String _restoredSession({required Duration expiresIn}) {
   });
 }
 
-Future<GoTrueClient> _authWithRestoredSession(http.Client transport) async {
+Future<GoTrueClient> _authWithRestoredSession(http.Client transport,
+    {Duration expiresIn = const Duration(minutes: -5)}) async {
   final auth = GoTrueClient(
     url: '$_unreachable/auth/v1',
     httpClient: transport,
     autoRefreshToken: false,
   );
-  // Expired: the refresh the gate asks for is the one a morning boot needs.
-  await auth.setInitialSession(
-      _restoredSession(expiresIn: const Duration(minutes: -5)));
+  // Expired by default: the refresh the gate asks for BEFORE routing is the
+  // one a morning boot needs.
+  await auth.setInitialSession(_restoredSession(expiresIn: expiresIn));
   return auth;
 }
 
@@ -215,6 +216,88 @@ void main() {
 
       expect(verdict, RestoredSession.alive);
       expect(auth.currentSession, isNotNull);
+    });
+
+    group('T-112 — a token with time left routes before the refresh answers',
+        () {
+      test('alive at once; the refresh runs alongside', () async {
+        final refresh = Completer<http.Response>();
+        var refreshes = 0;
+        final auth = await _authWithRestoredSession(
+            MockClient((request) {
+              refreshes++;
+              return refresh.future;
+            }),
+            expiresIn: const Duration(minutes: 45));
+        final gate = SessionGate(auth);
+
+        final verdict = await gate.validateRestoredSession();
+
+        expect(verdict, RestoredSession.alive,
+            reason: 'the splash must not wait for GoTrue');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(refreshes, 1, reason: 'the refresh still happens, every boot');
+        refresh.complete(_json(http.Request('POST', Uri.parse(_unreachable)),
+            jsonDecode(_restoredSession(expiresIn: const Duration(hours: 1)))));
+        await gate.backgroundCheck;
+        expect(auth.currentSession, isNotNull);
+      });
+
+      test('a refused refresh token still signs out — after routing', () async {
+        final auth = await _authWithRestoredSession(
+            MockClient((request) async => _json(
+                request,
+                {
+                  'code': 400,
+                  'error_code': 'refresh_token_not_found',
+                  'msg': 'Invalid Refresh Token: Refresh Token Not Found',
+                },
+                400)),
+            expiresIn: const Duration(minutes: 45));
+        final signedOut = auth.onAuthStateChange
+            .firstWhere((s) => s.event == AuthChangeEvent.signedOut);
+        final gate = SessionGate(auth);
+
+        expect(await gate.validateRestoredSession(), RestoredSession.alive);
+        await gate.backgroundCheck;
+
+        expect(auth.currentSession, isNull,
+            reason: 'lesson 1.1 holds: a dead refresh token ends the session');
+        await signedOut.timeout(const Duration(seconds: 2),
+            onTimeout: () => fail('the app listens for signedOut to route'));
+      });
+
+      test('no network for the background refresh keeps the session',
+          () async {
+        final status = ConnectivityStatus();
+        final auth = await _authWithRestoredSession(
+            ConnectivityHttpClient(status),
+            expiresIn: const Duration(minutes: 45));
+        final gate = SessionGate(auth);
+
+        expect(await gate.validateRestoredSession(), RestoredSession.alive);
+        await gate.backgroundCheck
+            ?.timeout(const Duration(seconds: 20), onTimeout: () {});
+
+        expect(auth.currentSession, isNotNull);
+      });
+
+      test('a token inside the margin still refreshes BEFORE routing',
+          () async {
+        final refresh = Completer<http.Response>();
+        final auth = await _authWithRestoredSession(
+            MockClient((request) => refresh.future),
+            expiresIn: const Duration(minutes: 3));
+        var answered = false;
+        final verdict = SessionGate(auth)
+            .validateRestoredSession()
+            .whenComplete(() => answered = true);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(answered, isFalse, reason: 'the gate waits for this refresh');
+        refresh.complete(_json(http.Request('POST', Uri.parse(_unreachable)),
+            jsonDecode(_restoredSession(expiresIn: const Duration(hours: 1)))));
+        expect(await verdict, RestoredSession.alive);
+      });
     });
 
     test('no restored session at all is signed out, without a request',
