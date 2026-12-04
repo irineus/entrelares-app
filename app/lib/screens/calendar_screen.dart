@@ -476,8 +476,13 @@ class _CalendarScreenState extends State<CalendarScreen>
     widget.connectivity?.addListener(_onConnectivityChanged);
     // T-18: a boot that already knows there is no network paints the device's
     // copy at once, instead of a skeleton for the ~7 s postgrest spends
-    // retrying. The load runs alongside and wins the moment the server answers.
-    if (_wasOffline) unawaited(_adoptCopyOf(_visibleMonth));
+    // retrying. T-112: online too — the server's answer is a waterfall of
+    // round trips to us-west-2, and on a cold connection the reader stared at
+    // a skeleton for seconds while the device held this month. The load runs
+    // alongside and wins the moment the server answers; until then a tap on a
+    // day waits for it ([_awaitServerGrid]). Android only: the web keeps no
+    // copy, and there `read()` answers null.
+    unawaited(_adoptCopyOf(_visibleMonth));
     _load();
     _loadHorizonInputs();
     _watch();
@@ -652,6 +657,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       _ownProfile ??= snap.ownProfile;
       if (_upcomingRows.isEmpty) _upcomingRows = snap.upcoming;
       if (fillsGrid) {
+        _gridFromCopy = true;
         _monthRows = snap.days;
         _monthFrozen = snap.frozen;
         _loadedMonth = month;
@@ -675,6 +681,39 @@ class _CalendarScreenState extends State<CalendarScreen>
       widget.connectivity?.loadedData(snap.savedAt);
     }
     return fillsGrid;
+  }
+
+  /// T-112 — whether the grid on screen is still the device's copy, painted
+  /// while the server's first answer is on its way.
+  bool _gridFromCopy = false;
+  Completer<void>? _serverGrid;
+
+  void _serverGridArrived() {
+    _gridFromCopy = false;
+    _settleServerGridWait();
+  }
+
+  /// Wakes a tap waiting in [_awaitServerGrid] — also when the read FAILED: the
+  /// tap then opens on what is there, and offline the sheets lose their
+  /// actions exactly as T-18 decided.
+  void _settleServerGridWait() {
+    final waiting = _serverGrid;
+    _serverGrid = null;
+    if (waiting != null && !waiting.isCompleted) waiting.complete();
+  }
+
+  /// T-112 — a day opened from the copy would offer actions on a plan that may
+  /// have changed on another phone since it was saved. Online, the tap waits
+  /// for the server's grid (normally a second or two); offline it opens at
+  /// once, read-only, as before. Past [_serverGridPatience] it opens anyway:
+  /// every write is the server's to accept, and a tap must not be eaten.
+  static const _serverGridPatience = Duration(seconds: 8);
+
+  Future<bool> _awaitServerGrid() async {
+    if (!_gridFromCopy || _offline) return true;
+    final wait = _serverGrid ??= Completer<void>();
+    await wait.future.timeout(_serverGridPatience, onTimeout: () {});
+    return mounted;
   }
 
   /// T-18 — refresh on reconnect. Any response from the server (another tab's
@@ -730,20 +769,27 @@ class _CalendarScreenState extends State<CalendarScreen>
     }
     _horizonInFlight = true;
     try {
+      // T-112: both reads leave together — they were one round trip after
+      // the other, and on a cold connection each one costs seconds.
+      // The settings failure is caught where the read starts: it lands while
+      // the family read is still being awaited.
+      final familyF = widget.dataSource.fetchOwnFamily();
+      final valuesF = widget.dataSource.fetchPublicSettings().then(
+          (v) => v,
+          // Seeded fallbacks, retried by the next load.
+          onError: (Object _) => const <String, String>{});
       Family? family;
       var failed = false;
       try {
-        family = await widget.dataSource.fetchOwnFamily();
+        family = await familyF;
       } catch (_) {
         failed = true;
       }
       PublicSettings? settings;
-      try {
-        final values = await widget.dataSource.fetchPublicSettings();
-        // An empty answer is RLS saying "no session yet", not a table with
-        // no rows — it is a failed read, and it keeps the last good one.
-        if (values.isNotEmpty) settings = PublicSettings(values);
-      } catch (_) {/* seeded fallbacks, retried by the next load */}
+      final values = await valuesF;
+      // An empty answer is RLS saying "no session yet", not a table with no
+      // rows — it is a failed read, and it keeps the last good one.
+      if (values.isNotEmpty) settings = PublicSettings(values);
       if (!mounted) return;
       // The month's agenda marks wait on this flag: a first read that lands
       // after the first load reloads once, so the marks do not wait a poll.
@@ -857,6 +903,7 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   @override
   void dispose() {
+    _settleServerGridWait();
     WidgetsBinding.instance.removeObserver(this);
     widget.adminMode.removeListener(_onAdminModeChanged);
     widget.onboarding?.removeListener(_onOnboardingPing);
@@ -1047,6 +1094,7 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   /// Puts [data] on screen as [month]'s rows. Call inside setState.
   void _showMonthData(DateTime month, _MonthData data, int seq) {
+    _serverGridArrived();
     _monthRows = data.rows;
     _monthFrozen = data.frozen;
     _monthEvents = data.events;
@@ -1235,6 +1283,7 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// on screen (the strip dates it) or the device's copy; anything else says
   /// so.
   Future<void> _loadFailed(Object e, DateTime month) async {
+    _settleServerGridWait();
     final l = AppL10n.of(context).l;
     final raw = e.toString();
     final offline = isNetworkFailure(raw);
@@ -1770,6 +1819,7 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   /// What a tap on [date]'s cell opens — also a day cited in the Conversa.
   Future<void> _openDayAsTapped(DateTime date, {bool askSwap = false}) async {
+    if (!await _awaitServerGrid()) return;
     // F-07: in *Todas* the day is every child's — read it whole.
     if (_perChild && _lane == null) {
       await _openAllChildrenDay(date);

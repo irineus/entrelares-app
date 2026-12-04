@@ -5,12 +5,15 @@
 // store is proven on disk in `offline_cache_test.dart`). The data source is the shared fake, which only throws the real
 // `package:http` exception class — every decision under test (when to serve
 // the copy, what fills the grid, which actions disappear) is the screen's own.
+import 'dart:async';
+
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:entrelares_db_contracts/models/care_schedule.dart';
+import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_app/screens/calendar_screen.dart';
 import 'package:entrelares_app/services/account_identity.dart';
 import 'package:entrelares_app/services/admin_mode.dart';
@@ -34,6 +37,20 @@ final pt = Localization(AppLanguage.ptBr);
 
 final noNetwork = http.ClientException(
     'Connection refused', Uri.parse('https://x.supabase.co/rest/v1/profiles'));
+
+/// The roster read held until [server] completes — the server's waterfall on
+/// a cold connection, without a real clock.
+class _HeldMembers extends FakeCustodyDataSource {
+  final Completer<void> server;
+
+  _HeldMembers(this.server, {required super.members, required super.days});
+
+  @override
+  Future<List<Member>> fetchMembers() async {
+    await server.future;
+    return super.fetchMembers();
+  }
+}
 
 class _MemoryStore implements OfflineCacheStore {
   final Map<String, String> files = {};
@@ -155,21 +172,57 @@ void main() {
       expect(identity.initial, 'A');
     });
 
-    testWidgets('online, the copy is never shown in place of the server',
+    testWidgets(
+        'online, the copy paints first and the server wins when it answers',
         (tester) async {
-      // An old plan painted as current, with no strip, is the opposite
-      // mistake — the copy exists for the offline case only.
+      // T-112: before, an online boot drew a skeleton for the whole server
+      // waterfall — seconds on a cold connection — while the device held
+      // this very month. The copy now paints at once, and the real read
+      // replaces it the moment it lands.
       final cache = cacheFor('u1');
       await seedCopy(cache, ownerOfDay10: 2);
-      final ds = FakeCustodyDataSource(
+      final server = Completer<void>();
+      final ds = _HeldMembers(server,
           members: [ana, bruno], days: [row(1, dayOfMonth(10), 1)]);
 
       await tester.pumpWidget(calendarApp(ds, ConnectivityStatus(), cache));
       await tester.pump();
-      expect(inGrid('B'), findsNothing);
+      await tester.pump();
+      expect(inGrid('B'), findsWidgets, reason: 'the copy, while online');
+
+      server.complete();
       await tester.pumpAndSettle();
-      expect(inGrid('B'), findsNothing);
-      expect(inGrid('A'), findsWidgets, reason: 'the finder reads the grid');
+      expect(inGrid('B'), findsNothing, reason: 'the server always wins');
+      expect(inGrid('A'), findsWidgets);
+    });
+
+    testWidgets('a day tapped on the copy waits for the server\'s answer',
+        (tester) async {
+      // T-112: a sheet opened from the copy would offer actions on a plan
+      // that may have changed on the other phone since it was saved.
+      final day = futureDay;
+      if (day == null) return;
+      final cache = cacheFor('u1');
+      await seedCopy(cache);
+      final server = Completer<void>();
+      final ds = _HeldMembers(server, members: [ana, bruno], days: []);
+
+      await tester.pumpWidget(calendarApp(ds, ConnectivityStatus(), cache));
+      await tester.pump();
+      await tester.pump();
+      final cell = find.text('$day').last;
+      await tester.ensureVisible(cell);
+      await tester.pump();
+      await tester.tap(cell);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(pt[K.commonSave]), findsNothing,
+          reason: 'no sheet on the copy while the server is on its way');
+
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(pt[K.commonSave]), findsOneWidget,
+          reason: 'the tap is kept, and opens on the server\'s day');
+      expect(find.textContaining(pt[KApp.offlineWriteBlocked]), findsNothing);
     });
 
     testWidgets('a copy of ANOTHER month fills the today card, not the grid',

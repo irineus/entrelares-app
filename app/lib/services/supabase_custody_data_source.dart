@@ -163,13 +163,39 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
     return rows.isEmpty ? null : Family.fromJson(rows.first);
   }
 
+  /// T-112: the owner's rule is that the app reads `app_settings` ONCE per
+  /// opening (25/09/2026) — yet five screens asked for it on every load, each
+  /// a round trip to us-west-2. The first good read is kept for the process
+  /// and the signed-in user it was read for; reads asked while one is in
+  /// flight share it, so the boot can start it beside the profile and the
+  /// calendar picks it up instead of asking again. An empty answer (RLS with
+  /// no session yet) or a failure is never kept: the next caller reads again.
+  Map<String, String>? _settings;
+  String? _settingsUser;
+  Future<Map<String, String>>? _settingsInFlight;
+
   @override
-  Future<Map<String, String>> fetchPublicSettings() async {
+  Future<Map<String, String>> fetchPublicSettings() {
+    final uid = _client.auth.currentUser?.id;
+    final kept = _settings;
+    if (kept != null && uid != null && _settingsUser == uid) {
+      return Future.value(kept);
+    }
+    return _settingsInFlight ??=
+        _readPublicSettings(uid).whenComplete(() => _settingsInFlight = null);
+  }
+
+  Future<Map<String, String>> _readPublicSettings(String? uid) async {
     final rows = await _client.from('app_settings').select('key, value');
-    return {
+    final values = {
       for (final row in rows)
         (row['key'] as String): (row['value'] as String? ?? ''),
     };
+    if (values.isNotEmpty && uid != null && uid == _client.auth.currentUser?.id) {
+      _settings = values;
+      _settingsUser = uid;
+    }
+    return values;
   }
 
   @override

@@ -336,31 +336,44 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _loadAll() async {
     setState(() => _loading = true);
     try {
-      final profiles = await widget.dataSource.fetchMembers();
-      final me = await widget.dataSource.fetchOwnProfile();
-      final incoming =
-          me == null ? <SwapRequest>[] : await widget.dataSource.fetchPendingForMe(me.id);
-      final sent =
-          me == null ? <SwapRequest>[] : await widget.dataSource.fetchSentRequests(me.id);
-      // Best-effort: the notifications page must not fail to open because an
-      // aviso could not be counted.
+      // T-114: two waves instead of six steps. The roster and the reader's
+      // profile go together; everything else needs only the profile id and
+      // goes together after it. Same failures as before: the avisos are
+      // best-effort, any other read takes the page to its error state.
+      final profilesF = widget.dataSource.fetchMembers();
+      final meF = widget.dataSource.fetchOwnProfile();
+      await Future.wait<Object?>([profilesF, meF]);
+      final profiles = await profilesF;
+      final me = await meF;
+      var incoming = <SwapRequest>[];
+      var sent = <SwapRequest>[];
       var notices = <DayNotice>[];
+      var history = <AppNotification>[];
       if (me != null) {
-        try {
-          notices = [
-            for (final n in await widget.dataSource
-                .fetchDayNotices(FamilyTime.now()))
-              if (n.isOpen &&
-                  n.senderProfileId != me.id &&
-                  NoticeRequest.fromWire(n.request) != null &&
-                  NoticeRequest.fromWire(n.request) != NoticeRequest.info)
-                n
-          ];
-        } catch (_) {/* keep the page */}
+        final incomingF = widget.dataSource.fetchPendingForMe(me.id);
+        final sentF = widget.dataSource.fetchSentRequests(me.id);
+        // Best-effort: the notifications page must not fail to open because
+        // an aviso could not be counted.
+        final noticesF = widget.dataSource
+            .fetchDayNotices(FamilyTime.now())
+            .then<List<DayNotice>>(
+                (all) => [
+                      for (final n in all)
+                        if (n.isOpen &&
+                            n.senderProfileId != me.id &&
+                            NoticeRequest.fromWire(n.request) != null &&
+                            NoticeRequest.fromWire(n.request) !=
+                                NoticeRequest.info)
+                          n
+                    ],
+                onError: (Object _) => <DayNotice>[]);
+        final historyF = widget.dataSource.fetchNotifications(me.id);
+        await Future.wait<Object?>([incomingF, sentF, noticesF, historyF]);
+        incoming = await incomingF;
+        sent = await sentF;
+        notices = await noticesF;
+        history = await historyF;
       }
-      final history = me == null
-          ? <AppNotification>[]
-          : await widget.dataSource.fetchNotifications(me.id);
       if (!mounted) return;
       setState(() {
         _allProfiles = profiles;

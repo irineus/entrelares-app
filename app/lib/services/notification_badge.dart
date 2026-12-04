@@ -58,31 +58,57 @@ class NotificationBadge extends ChangeNotifier {
 
   /// Best-effort: a failed read keeps the last known count (web parity — the
   /// badge is a hint, never a gate).
-  Future<void> refresh() async {
+  /// T-114: a refresh asked while one is in flight does not start a second
+  /// chain of round trips — it runs once more when the current one ends, so
+  /// the change that asked for it is still counted. At boot the expenses tab,
+  /// the chat tab and the push start each asked at the same instant.
+  Future<void>? _inFlight;
+  bool _again = false;
+
+  Future<void> refresh() {
+    if (_inFlight != null) {
+      _again = true;
+      return _inFlight!;
+    }
+    return _inFlight = () async {
+      try {
+        do {
+          _again = false;
+          await _count();
+        } while (_again && !_disposed);
+      } finally {
+        _inFlight = null;
+      }
+    }();
+  }
+
+  /// The profile first (every count is keyed on it), then the three counts
+  /// together — they were three round trips one after the other (T-114).
+  Future<void> _count() async {
     try {
       final me = await _dataSource.fetchOwnProfile();
       if (me == null) {
         _set(0, 0, 0);
         return;
       }
-      final pending = await _dataSource.fetchPendingForMe(me.id);
-      var unread = 0;
-      if (chatOn) {
-        try {
-          unread = await _dataSource.fetchChatUnreadCount(me.id);
-        } catch (_) {/* the pending count still stands */}
-      }
-      var settlements = settlementsToConfirm;
-      if (expensesOn) {
-        try {
-          settlements = (await _dataSource.fetchSettlements())
-              .where((s) => s.isPending && s.toProfile == me.id)
-              .length;
-        } catch (_) {/* keep the last settle-up count */}
-      } else {
-        settlements = 0;
-      }
-      _set(pending.length, unread, settlements);
+      final pendingF = _dataSource.fetchPendingForMe(me.id);
+      final unreadF = chatOn
+          ? _dataSource
+              .fetchChatUnreadCount(me.id)
+              // The pending count still stands.
+              .then<int>((n) => n, onError: (Object _) => 0)
+          : Future.value(0);
+      final keep = settlementsToConfirm;
+      final settlementsF = expensesOn
+          ? _dataSource.fetchSettlements().then<int>(
+              (rows) => rows
+                  .where((s) => s.isPending && s.toProfile == me.id)
+                  .length,
+              // Keep the last settle-up count.
+              onError: (Object _) => keep)
+          : Future.value(0);
+      await Future.wait<Object?>([pendingF, unreadF, settlementsF]);
+      _set((await pendingF).length, await unreadF, await settlementsF);
     } catch (_) {/* keep the last count */}
   }
 

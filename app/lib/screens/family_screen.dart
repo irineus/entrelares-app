@@ -349,61 +349,41 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
       // as viewers; and with viewers on, the viewer invitations need the
       // list whatever the caregiver count.
       final seated = members.where((m) => !m.hasLeft && !m.isViewer).length;
-      final invitations = seated < settings.maxCaregivers ||
+      final me = results[3] as Member?;
+      // T-114: the second wave leaves together — each read below depends only
+      // on the first wave, never on another of them. They used to go one
+      // after the other: six round trips to us-west-2 under the skeleton.
+      // A failure keeps its old meaning: the invitations, the deletion and the
+      // referral code take the screen to its error state; the children, the
+      // subscription and the plan fact degrade on their own.
+      final invitationsF = seated < settings.maxCaregivers ||
               members.any((m) => m.isPendingMember) ||
               settings.viewersEnabled
-          ? await widget.dataSource.fetchOpenInvitations()
-          : <FamilyInvitation>[];
-      final deletion = await widget.dataSource.fetchPendingFamilyDeletion();
+          ? widget.dataSource.fetchOpenInvitations()
+          : Future.value(<FamilyInvitation>[]);
+      final deletionF = widget.dataSource.fetchPendingFamilyDeletion();
       // F-55: best-effort — the row degrades to its empty subtitle rather
       // than taking the roster down with it.
-      List<Child>? children;
-      if (settings.childAgendaEnabled && widget.onOpenChildren != null) {
-        try {
-          children = await widget.dataSource.fetchChildren();
-        } catch (_) {
-          children = const [];
-        }
-      }
-
+      final childrenF = settings.childAgendaEnabled &&
+              widget.onOpenChildren != null
+          ? widget.dataSource
+              .fetchChildren()
+              .then<List<Child>?>((c) => c, onError: (Object _) => const <Child>[])
+          : Future<List<Child>?>.value(null);
       // T-39: the subscription row only matters while billing is on — with the
       // master switch off there is no paid period to summarise, and asking for
       // a row we would ignore is a round-trip for nothing.
-      final subscription = settings.billingEnabled
-          ? await widget.dataSource.fetchSubscription()
-          : null;
-
-      // F-80 PR 2: dark, nothing is asked. A viewer reads the family, it does
-      // not represent it to another one (the server refuses it too), and a
-      // departed or account-less member speaks for no family.
-      // U-61: and only a family that is complete (a second live caregiver)
-      // and active (a plan exists) is asked to bring in another one — the
-      // audit saw the card on a founder alone who had not even invited the
-      // co-parent. The plan fact is one bounded read, asked only once the
-      // cheaper conditions hold; a failed read offers nothing.
-      final me = results[3] as Member?;
-      String? referralCode;
-      if (me != null && settings.referralEnabled) {
-        final hasOther = members
-            .any((m) => m.id != me.id && m.isActiveMember && !m.isViewer);
-        var hasPlan = false;
-        if (hasOther && me.isActiveMember && !me.isViewer) {
-          try {
-            hasPlan = (await widget.dataSource.fetchOnboardingFacts(
-                    myProfileId: me.id, includeSwapParticipation: false))
-                .hasAnyPlannedDay;
-          } catch (_) {/* no answer: no card */}
-        }
-        if (ReferralRules.offerCard(
-          enabled: settings.referralEnabled,
-          isActiveMember: me.isActiveMember,
-          isViewer: me.isViewer,
-          hasOtherActiveMember: hasOther,
-          hasAnyPlannedDay: hasPlan,
-        )) {
-          referralCode = await widget.dataSource.fetchMyReferralCode();
-        }
-      }
+      final subscriptionF = settings.billingEnabled
+          ? widget.dataSource.fetchSubscription()
+          : Future<Subscription?>.value(null);
+      final referralF = _readReferralCode(me, members, settings);
+      await Future.wait<Object?>(
+          [invitationsF, deletionF, childrenF, subscriptionF, referralF]);
+      final invitations = await invitationsF;
+      final deletion = await deletionF;
+      final children = await childrenF;
+      final subscription = await subscriptionF;
+      final referralCode = await referralF;
 
       if (!mounted) return;
       setState(() {
@@ -430,6 +410,39 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
             : KApp.errFamilyLoad;
       });
     }
+  }
+
+  /// F-80 PR 2: dark, nothing is asked. A viewer reads the family, it does
+  /// not represent it to another one (the server refuses it too), and a
+  /// departed or account-less member speaks for no family.
+  /// U-61: and only a family that is complete (a second live caregiver)
+  /// and active (a plan exists) is asked to bring in another one — the
+  /// audit saw the card on a founder alone who had not even invited the
+  /// co-parent. The plan fact is one bounded read, asked only once the
+  /// cheaper conditions hold; a failed read offers nothing.
+  Future<String?> _readReferralCode(
+      Member? me, List<Member> members, PublicSettings settings) async {
+    if (me == null || !settings.referralEnabled) return null;
+    final hasOther =
+        members.any((m) => m.id != me.id && m.isActiveMember && !m.isViewer);
+    var hasPlan = false;
+    if (hasOther && me.isActiveMember && !me.isViewer) {
+      try {
+        hasPlan = (await widget.dataSource.fetchOnboardingFacts(
+                myProfileId: me.id, includeSwapParticipation: false))
+            .hasAnyPlannedDay;
+      } catch (_) {/* no answer: no card */}
+    }
+    if (!ReferralRules.offerCard(
+      enabled: settings.referralEnabled,
+      isActiveMember: me.isActiveMember,
+      isViewer: me.isViewer,
+      hasOtherActiveMember: hasOther,
+      hasAnyPlannedDay: hasPlan,
+    )) {
+      return null;
+    }
+    return widget.dataSource.fetchMyReferralCode();
   }
 
   String _roleLabel(int? roleId, AppLanguage language) {

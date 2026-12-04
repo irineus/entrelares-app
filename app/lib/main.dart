@@ -1627,8 +1627,10 @@ class _EntrelaresAppState extends State<EntrelaresApp>
 
   Future<void> _openGate() async {
     // Lesson 1.1: a restored session proves nothing — validate with
-    // refreshSession() BEFORE routing (Blazor got this for free via
-    // forceLoad; Flutter has no equivalent).
+    // refreshSession() (Blazor got this for free via forceLoad; Flutter has
+    // no equivalent). Since T-112 only a token that is expired or about to be
+    // waits for it under the splash; one with time left routes now and the
+    // refresh runs alongside — a refusal still arrives as `signedOut`.
     final hadSession = _client.auth.currentSession != null;
     // T-18: a refresh that cannot reach the server keeps the session and opens
     // the app offline; only a refusal lands on login.
@@ -1953,6 +1955,11 @@ class _EntrelaresAppState extends State<EntrelaresApp>
     if (_resolvingPhase) return;
     _resolvingPhase = true;
     try {
+      // T-112: the parameters every first screen needs, read BESIDE the
+      // profile instead of after it — the data source keeps the answer for
+      // the opening, so the calendar finds it there. Best-effort: a failure
+      // is the calendar's to retry, exactly as before.
+      unawaited(_dataSource.fetchPublicSettings().then((_) {}, onError: (_) {}));
       Member? me;
       var profileKnown = true;
       try {
@@ -1961,6 +1968,11 @@ class _EntrelaresAppState extends State<EntrelaresApp>
         profileKnown = false;
       }
       if (!mounted) return;
+      // T-112: a boot that routed before its refresh answered can learn,
+      // during this read, that the refresh token is dead. The `signedOut`
+      // listener already took the reader to login; deciding a phase now would
+      // put a session-less shell back on screen.
+      if (_client.auth.currentSession == null) return;
       if (profileKnown && me == null) {
         _setPhase(_AuthPhase.onboarding);
         return;

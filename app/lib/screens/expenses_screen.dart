@@ -173,8 +173,16 @@ class _ExpensesScreenState extends State<ExpensesScreen>
 
   /// [silent]: a change on the channel, a poll or a return — the screen
   /// keeps what it shows until the new read lands, and a failed one keeps it.
+  ///
+  /// T-113: a screen showing the load failure tries again the next time a
+  /// silent trigger arrives — coming back to the tab, or to the app — and
+  /// visibly, because there is nothing on screen to keep. Before, the failure
+  /// swallowed every silent trigger, and the only way out was the button; on
+  /// the owner's phone (03/12/2026) Despesas "never opened" until the app was
+  /// killed.
   Future<void> _load({bool silent = false}) async {
-    if (silent && (_loading || _loadFailed)) return;
+    if (silent && _loading) return;
+    if (silent && _loadFailed) silent = false;
     if (!silent) {
       setState(() {
         _loading = true;
