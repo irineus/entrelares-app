@@ -40,7 +40,12 @@ class AppRouteGate {
   final ConsentGateState Function() consentState;
 
   /// The router's `redirect` callback; null means "stay here".
-  String? redirect(String matchedLocation) {
+  ///
+  /// [query] is the location's query, read by [RouteRules] for ONE thing:
+  /// F-116's closed `next` token on the login. Before F-116 the gate saw only
+  /// the path, which is exactly why a `?next=` could not have reached it.
+  String? redirect(String matchedLocation,
+      {Map<String, String> query = const {}}) {
     final current = phase();
 
     // The web's order, and it matters: authentication first, then the exit
@@ -62,6 +67,7 @@ class AppRouteGate {
       }
     }
 
-    return RouteRules.redirect(phase: current, location: matchedLocation);
+    return RouteRules.redirect(
+        phase: current, location: matchedLocation, query: query);
   }
 }

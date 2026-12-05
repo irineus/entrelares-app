@@ -85,6 +85,11 @@ abstract final class AnalyticsEvents {
   // F-115, 05/12/2026: the "como fica se aprovar" preview was opened.
   // `from` = calendar / incoming / sent (which door).
   static const calendarPreviewOpen = 'calendar-preview-open';
+  // F-116, 05/12/2026: the `/pendentes` link was followed. `step` = open-in
+  // (signed in, straight to Para você) / open-out (sent to the login) /
+  // after-login (the login carried the destination to the end). An EVENT
+  // because the redirect skips the pageview of `/pendentes` itself.
+  static const pendingLink = 'pending-link';
   static const adminModeOffer = 'admin-mode-offer'; // F-67, 21/09/2026
   static const adminModeToggle = 'admin-mode-toggle'; // T-78
   static const pdfExport = 'pdf-export'; // T-78
@@ -192,6 +197,7 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.supportContactSent: {'category', 'signed_in'},
     AnalyticsEvents.calendarExport: {'layers', 'period', 'scope', 'size'},
     AnalyticsEvents.calendarPreviewOpen: {'channel', 'from'},
+    AnalyticsEvents.pendingLink: {'channel', 'step'},
     AnalyticsEvents.premiumGateClick: {'gate'},
     // F-79 (02/10/2026): `admin` (may this reader pay at all) and `buyable`
     // (were a price card and "Assinar" built for them) — before that date

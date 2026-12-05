@@ -55,6 +55,10 @@ class LoginScreen extends StatefulWidget {
   /// F-87: the `error_code` an expired or used e-mail link landed with.
   final String? linkErrorCode;
 
+  /// F-116: the reader came through the `/pendentes` link — one info line
+  /// says the sign-in leads to the requests waiting for their answer.
+  final bool pendingLinkNote;
+
   /// Opens `/register` — live since lote 4.
   final VoidCallback onSignUp;
 
@@ -83,6 +87,7 @@ class LoginScreen extends StatefulWidget {
       this.onForgotPasswordFor,
       this.onResendConfirmation,
       this.linkErrorCode,
+      this.pendingLinkNote = false,
       required this.onSignUp,
       required this.prefs,
       this.googleEnabled,
@@ -273,6 +278,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 24),
+                if (widget.pendingLinkNote) ...[
+                  AppBanner(
+                    key: const ValueKey('login-pending-link'),
+                    tone: context.tokens.info,
+                    icon: Icons.swap_horiz,
+                    message: l[KApp.pendingLinkLoginNote],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (widget.linkErrorCode != null) ...[
                   AppBanner(
                     key: const ValueKey('login-link-expired'),

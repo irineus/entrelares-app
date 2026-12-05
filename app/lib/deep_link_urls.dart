@@ -30,6 +30,11 @@ abstract final class DeepLinkUrls {
   /// often on another device.
   static String get login => '$webOrigin/login';
 
+  /// F-116 — the link that lands on the requests waiting for an answer
+  /// (Notificações → Para você), signed in or not; an App Link on Android.
+  /// F-117's WhatsApp summary carries it, alone on its last line.
+  static String get pendingAnswers => PendingLinkRules.linkOn(webOrigin);
+
   /// The LANDING's origin. Legal pages live there, and that is not a detail of
   /// taste: `webOrigin` is the address changing hands in the cutover, and this
   /// app has no `/privacy` route of its own (lote 4: one copy of the legal

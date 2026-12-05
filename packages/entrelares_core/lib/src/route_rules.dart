@@ -15,6 +15,8 @@
 /// it is the right one. Nothing to remember, nothing to lose.
 library;
 
+import 'pending_link_rules.dart';
+
 enum AuthPhase {
   /// The restored session is still being validated. **The router does not
   /// exist in this phase** — the app shows the splash instead of routing at
@@ -99,15 +101,25 @@ abstract final class RouteRules {
   /// Staying is the answer that matters on the web: the location this is asked
   /// about is the URL the reader typed, pasted, refreshed or tapped in a
   /// notification, and an authenticated reader keeps it untouched.
+  ///
+  /// [location] is the PATH (`matchedLocation`); [query] is read for ONE
+  /// thing only — F-116's closed `next` token on the login
+  /// ([PendingLinkRules]). It is not a remembered destination: it lives in
+  /// the URL the browser shows, and T-64 stands.
   static String? redirect({
     required AuthPhase phase,
     required String location,
+    Map<String, String> query = const {},
   }) =>
       switch (phase) {
         // Unreachable in practice — the app renders the splash instead of
         // routing while the gate decides, precisely so that nothing moves the
         // URL before the answer. Null keeps that promise if it is ever asked.
         AuthPhase.gate => null,
+        // F-116: the link's reader signs in and lands on the answers — the
+        // destination rides in the login's own URL.
+        AuthPhase.anon when location == PendingLinkRules.path =>
+          PendingLinkRules.loginWithNext,
         AuthPhase.anon => isPublic(location) ? null : login,
         // F-57: a profile-less session is confined to the onboarding screen —
         // the S-11 leaving confinement's shape, for the opposite end of the
@@ -117,6 +129,14 @@ abstract final class RouteRules {
             location == onboarding || isVerify(location) || location == help
                 ? null
                 : onboarding,
+        // F-116: `/pendentes` never renders; a signed-in reader goes straight
+        // to Para você, and so does a login that carried the token.
+        AuthPhase.authed when location == PendingLinkRules.path =>
+          PendingLinkRules.pendingTarget,
+        AuthPhase.authed
+            when location == login &&
+                PendingLinkRules.targetFrom(query) != null =>
+          PendingLinkRules.targetFrom(query),
         AuthPhase.authed =>
             anonymousOnlyRoutes.contains(location) ? home : null,
       };

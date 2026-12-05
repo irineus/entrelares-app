@@ -273,7 +273,19 @@ Bilíngue por leitor (PT-BR / EN), portado do app web:
   listava o prod (`com.entrelares.app`, F-54); o statement do dev
   (`com.entrelares.flutter`, certificado de sideload T-55) entra por PR pareado no
   `entrelares-app-legacy`. Build DEBUG nunca verifica (certificado por máquina) — QA de deep
-  link usa o release dev.
+  link usa o release dev. Hoje são TRÊS paths, presos no `web_channel_test`:
+  `/update-password`, `/register` (lote 4, convite) e **`/pendentes` (F-116, 05/12/2026)** —
+  o link que o resumo do WhatsApp (F-117) leva aos pedidos que esperam resposta. Ele nunca
+  desenha nada: logado vai a Notificações → Para você; deslogado vai a `/login?next=pendentes`,
+  e o login devolve a esse destino porque o token mora na URL que o navegador mostra
+  (`PendingLinkRules`, core — conjunto FECHADO, nunca um caminho livre; o T-64 continua: nada
+  é lembrado em memória). Não é o que o T-65 recusou: aquele era App Link para rota que JÁ
+  existia (`/family` colado passaria a abrir o app); este é um endereço NOVO, que só existe
+  para abrir as respostas. Limites: um build dev monta o link em `qa.entrelares.app`, que não
+  é host de App Link — no QA o link abre o navegador; e o App Link só abre o app nos builds
+  que carregam o F-116 (Internal → Production segue a promoção de sempre). Como o manifest é
+  o mesmo nos dois flavors e o `assetlinks.json` lista o pacote dev, o APK dev do PR também
+  reivindica `https://web.entrelares.app/pendentes`.
 - **Entrega entre canais (T-65, 11/09/2026):** quem lê `web.entrelares.app` no Chrome do
   Android e TAMBÉM tem o app instalado ganha um convite para atravessar — e ele existe
   justamente porque **nenhum endereço `https` muda de dono**. Cobrir `/` com App Link não

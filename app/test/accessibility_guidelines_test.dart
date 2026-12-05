@@ -536,6 +536,9 @@ void main() {
             onSignInWithGoogle: () async {},
             // F-68: the help link is on the first screen everybody meets.
             onHelp: () {},
+            // F-116: the note of a login reached through `/pendentes` — the
+            // tallest version of the screen, measured at 1.3× too.
+            pendingLinkNote: true,
           ),
           dark: dark,
         ),
