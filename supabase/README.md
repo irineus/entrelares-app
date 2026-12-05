@@ -2696,6 +2696,13 @@ where it happened. The first real proof of this was an accident: a local browser
 
 `web_channel_test` pins all four, including the ORDER of (4) against the publish.
 
+**The CLI is pinned: `@sentry/cli@3.8.2` (05/12/2026).** `npm install -g @sentry/cli` used to
+take `latest`, and `@sentry/cli` **4.0.0** (04/12/2026) is a different tool. Its only binary is
+`sentry`, not `sentry-cli`, so `deploy-web` failed with *"sentry-cli: command not found"* on the
+merges of #442 and #444, before the publish. `web.entrelares.app` stayed on the previous build
+until the pin shipped. `gate_proof_test` refuses an unpinned install. Moving to 4.x means
+re-checking the three calls above against the new tool.
+
 **No `sourcemaps inject`.** It stamps debug ids into the bundle and expects the events to carry
 them back, which a hand-written client does not send. Matching here is by release + URL, which is
 exactly why step 2 is worth a test.
