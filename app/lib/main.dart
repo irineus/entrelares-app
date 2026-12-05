@@ -312,9 +312,16 @@ class _EntrelaresAppState extends State<EntrelaresApp>
         // web's U-10 animated calendar, ported to Flutter over the tokens.
         builder: (_, _) => const AppSplash(),
       ),
+      // F-116: the link that lands on the answers. It never renders — the
+      // redirect sends every phase somewhere else (RouteRules) — but it is a
+      // real route, so the path is matched and never meets the not-found.
+      GoRoute(
+        path: PendingLinkRules.path,
+        builder: (_, _) => const AppSplash(),
+      ),
       GoRoute(
         path: '/login',
-        builder: (_, _) => LoginScreen(
+        builder: (_, state) => LoginScreen(
           onSignIn: _signIn,
           onForgotPassword: () => _router.go('/reset-password'),
           onForgotPasswordFor: (email) {
@@ -323,6 +330,9 @@ class _EntrelaresAppState extends State<EntrelaresApp>
           },
           onResendConfirmation: _resendConfirmation,
           linkErrorCode: _authLinkError,
+          // F-116: reached through `/pendentes` — say why the login is here.
+          pendingLinkNote:
+              PendingLinkRules.showsLoginNote(state.uri.queryParameters),
           onSignUp: () => _router.go('/register'),
           onHelp: () => _openHelp(from: '/login'),
           prefs: widget.prefs,
@@ -1025,7 +1035,36 @@ class _EntrelaresAppState extends State<EntrelaresApp>
 
   String? _redirect(BuildContext context, GoRouterState state) {
     _noteAppLinkInvite(state.uri);
-    return _routeGate.redirect(state.matchedLocation);
+    _notePendingLink(state);
+    return _routeGate.redirect(state.matchedLocation,
+        query: state.uri.queryParameters);
+  }
+
+  /// F-116 — the `/pendentes` link's arrival is an EVENT (T-78), counted
+  /// here because the redirect moves the reader on before any pageview of
+  /// `/pendentes` exists. go_router may ask the same navigation twice (the
+  /// parse and a refresh ping), so one step within a few seconds of itself is
+  /// one arrival; a second tap minutes later is a second action (T-76).
+  String? _pendingLinkStep;
+  DateTime? _pendingLinkAt;
+
+  void _notePendingLink(GoRouterState state) {
+    final step = PendingLinkRules.stepFor(
+        phase: _routePhase,
+        location: state.matchedLocation,
+        query: state.uri.queryParameters);
+    if (step == null) return;
+    final now = DateTime.now();
+    final last = _pendingLinkAt;
+    if (step == _pendingLinkStep &&
+        last != null &&
+        now.difference(last) < const Duration(seconds: 5)) {
+      return;
+    }
+    _pendingLinkStep = step;
+    _pendingLinkAt = now;
+    unawaited(_analytics.trackEvent(AnalyticsEvents.pendingLink,
+        props: {'step': step}));
   }
 
   /// F-108: an App Link to `/register?invite=` opened on an Android app that

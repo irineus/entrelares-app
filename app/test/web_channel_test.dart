@@ -807,16 +807,33 @@ void main() {
       }
     });
 
-    test('the App Links that DO exist are still the two that always did', () {
+    test('the App Links that DO exist are exactly these three', () {
       // The list is short on purpose and each entry is a URL the app took
       // over from the browser. A new one is a product decision, not a detail.
+      // F-116 (owner, 05/12/2026) added `/pendentes` — a NEW path that exists
+      // only to open the answers, so no address that used to open in the
+      // browser changed owner (T-65's objection was to EXISTING routes).
       final filters =
           _appLinkFilters(_androidManifest().readAsStringSync()).join();
       final paths = RegExp(r'android:path="([^"]+)"')
           .allMatches(filters)
           .map((m) => m.group(1))
           .toSet();
-      expect(paths, {'/update-password', '/register'});
+      expect(paths,
+          {'/update-password', '/register', PendingLinkRules.path});
+    });
+
+    test('F-116: the App Link and the route are the same address', () {
+      // The manifest claims the path, the router answers it, and the link
+      // handed out is built from both — one spelling, or the tap opens the
+      // app on the not-found.
+      final main = File('lib/main.dart').readAsStringSync();
+      expect(main, contains('path: PendingLinkRules.path'));
+      expect(PendingLinkRules.linkOn('https://web.entrelares.app'),
+          'https://web.entrelares.app/pendentes');
+      final filters =
+          _appLinkFilters(_androidManifest().readAsStringSync()).join();
+      expect(filters, contains('android:host="web.entrelares.app"'));
     });
   });
 

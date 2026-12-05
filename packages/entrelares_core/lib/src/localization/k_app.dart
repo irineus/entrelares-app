@@ -1109,6 +1109,8 @@ abstract final class KApp {
   static const String authResendSent = 'app.auth.resendSent';
   static const String authResendWait = 'app.auth.resendWait';
   static const String authLinkExpired = 'app.auth.linkExpired';
+  /// F-116: the login reached through the `/pendentes` link says why.
+  static const String pendingLinkLoginNote = 'app.pendingLink.loginNote';
   static const String registerCheckSpam = 'app.register.checkSpam';
   static const String registerFixEmail = 'app.register.fixEmail';
   static const String registerInviteEmailHelper = 'app.register.inviteEmailHelper';
@@ -2039,6 +2041,7 @@ abstract final class KApp {
     authResendSent,
     authResendWait,
     authLinkExpired,
+    pendingLinkLoginNote,
     registerCheckSpam,
     registerFixEmail,
     registerInviteEmailHelper,
@@ -3125,6 +3128,7 @@ abstract final class StringsAppPtBr {
     KApp.authResendConfirmation: 'Reenviar e-mail de confirmação',
     KApp.authResendSent: 'Enviamos de novo. Confira também a caixa de spam e a de promoções.',
     KApp.authResendWait: 'Reenviar em {0} s',
+    KApp.pendingLinkLoginNote: 'Entre para ver os pedidos que esperam sua resposta.',
     KApp.authLinkExpired: 'Este link expirou ou já foi usado. Entre com seu e-mail e senha — se o e-mail ainda não foi confirmado, você poderá pedir um novo link aqui.',
     KApp.registerCheckSpam: 'Não chegou? Confira a caixa de spam e a de promoções.',
     KApp.registerFixEmail: 'Corrigir o e-mail',
@@ -4205,6 +4209,7 @@ abstract final class StringsAppEn {
     KApp.authResendConfirmation: 'Resend the confirmation e-mail',
     KApp.authResendSent: 'Sent again. Check your spam and promotions folders too.',
     KApp.authResendWait: 'Resend in {0} s',
+    KApp.pendingLinkLoginNote: 'Sign in to see the requests waiting for your answer.',
     KApp.authLinkExpired: 'This link has expired or was already used. Sign in with your e-mail and password — if the e-mail is not confirmed yet, you can ask for a new link here.',
     KApp.registerCheckSpam: 'Nothing yet? Check your spam and promotions folders.',
     KApp.registerFixEmail: 'Fix the e-mail address',

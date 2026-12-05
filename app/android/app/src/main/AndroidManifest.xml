@@ -50,7 +50,16 @@
                  sign-up form with the token already in hand. It carries a
                  QUERY (?invite=…) and no path pattern is needed for that —
                  Android matches on the path alone and hands the full URI to
-                 the app, where the router keeps the query. -->
+                 the app, where the router keeps the query.
+
+                 /pendentes joined in F-116 (05/12/2026): the link a WhatsApp
+                 summary carries (F-117) to the requests waiting for an
+                 answer. T-65 refused App Links for EXISTING internal routes
+                 (a pasted /family would change owner for everyone with the
+                 app); this path is NEW and exists only to open the answers,
+                 so nothing that used to open in the browser changes owner.
+                 The router sends it to Notificações → Para você, or to a
+                 login that carries the destination (RouteRules). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -61,6 +70,9 @@
                 <data android:scheme="https"
                       android:host="web.entrelares.app"
                       android:path="/register"/>
+                <data android:scheme="https"
+                      android:host="web.entrelares.app"
+                      android:path="/pendentes"/>
             </intent-filter>
             <!-- T-65: the way ACROSS from the web channel. A reader on
                  web.entrelares.app in Chrome who also has this app had no way

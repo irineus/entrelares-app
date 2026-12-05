@@ -54,10 +54,16 @@ class _GateHarnessState extends State<_GateHarness> {
   late final GoRouter router = GoRouter(
     initialLocation: RouteRules.home,
     refreshListenable: _refresh,
-    redirect: (_, state) => gate.redirect(state.matchedLocation),
+    // The app's own call (main.dart): the path AND the query — F-116's `next`
+    // token lives in the login's query, invisible to the path alone.
+    redirect: (_, state) => gate.redirect(state.matchedLocation,
+        query: state.uri.queryParameters),
     errorBuilder: (_, state) => Text('404 ${state.uri}'),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const Text('SPLASH')),
+      GoRoute(
+          path: PendingLinkRules.path,
+          builder: (_, _) => const Text('PENDENTES')),
       GoRoute(path: '/login', builder: (_, _) => const Text('LOGIN')),
       GoRoute(path: '/register', builder: (_, _) => const Text('REGISTER')),
       GoRoute(path: '/onboarding', builder: (_, _) => const Text('ONBOARDING')),
@@ -274,6 +280,69 @@ void main() {
       expect(where(app), '/relatorios',
           reason: 'and the URL still shows what was asked for, so the reader '
               'can see the typo');
+    });
+  });
+
+  group('F-116: /pendentes lands on the answers', () {
+    testWidgets('signed in: straight to Para você — the link never renders',
+        (tester) async {
+      final app =
+          await bootAt(tester, PendingLinkRules.path, phase: AuthPhase.authed);
+
+      expect(find.text('NOTIFICATIONS'), findsOneWidget);
+      expect(find.text('PENDENTES'), findsNothing);
+      expect(where(app), PendingLinkRules.pendingTarget);
+      expect(reported(app), PendingLinkRules.pendingTarget,
+          reason: 'the address bar names the screen the reader is on, so a '
+              'reload stays on the answers');
+    });
+
+    testWidgets('signed out: the login carries the destination, and the '
+        'sign-in lands on Para você', (tester) async {
+      final app =
+          await bootAt(tester, PendingLinkRules.path, phase: AuthPhase.anon);
+      expect(find.text('LOGIN'), findsOneWidget);
+      expect(where(app), PendingLinkRules.loginWithNext);
+      expect(reported(app), PendingLinkRules.loginWithNext,
+          reason: 'the destination lives in the URL the browser shows — '
+              'nothing is remembered in memory (T-64)');
+
+      // The sign-in: `_signIn` navigates nowhere; the phase flips and the
+      // redirect reads the login's own query.
+      app.setPhase(AuthPhase.authed);
+      await tester.pumpAndSettle();
+      expect(where(app), PendingLinkRules.pendingTarget);
+
+      // And the authenticated boot's second ping does not undo it.
+      app.pingAgain();
+      await tester.pumpAndSettle();
+      expect(where(app), PendingLinkRules.pendingTarget);
+    });
+
+    testWidgets('a reload of the login with the token, already signed in, '
+        'goes to the answers too', (tester) async {
+      final app = await bootAt(tester, PendingLinkRules.loginWithNext,
+          phase: AuthPhase.authed);
+      expect(where(app), PendingLinkRules.pendingTarget);
+    });
+
+    testWidgets('a hand-written next is not an open redirect', (tester) async {
+      final app = await bootAt(tester, '/login?next=%2Ffamily',
+          phase: AuthPhase.authed);
+      expect(where(app), RouteRules.home);
+    });
+
+    testWidgets('a plain login still lands on the calendar', (tester) async {
+      final app = await bootAt(tester, '/family', phase: AuthPhase.anon);
+      app.setPhase(AuthPhase.authed);
+      await tester.pumpAndSettle();
+      expect(where(app), RouteRules.home);
+    });
+
+    testWidgets('the S-15 block still wins over the link', (tester) async {
+      final app = await bootAt(tester, PendingLinkRules.path,
+          phase: AuthPhase.authed, consentState: ConsentGateState.blocked);
+      expect(where(app), FamilyLifecycleRules.policyUpdateRoute);
     });
   });
 

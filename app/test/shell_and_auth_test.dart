@@ -527,6 +527,27 @@ void main() {
       expect(forgot, ['ana@example.com']);
     });
 
+    testWidgets('F-116: a login reached through /pendentes says why — and a '
+        'plain one says nothing', (tester) async {
+      Future<void> pump({required bool note}) async {
+        await tester.pumpWidget(wrap(LoginScreen(
+          onSignIn: (_, _) async {},
+          onForgotPassword: () {},
+          onSignUp: () {},
+          pendingLinkNote: note,
+          prefs: await prefs(),
+        )));
+        await tester.pumpAndSettle();
+      }
+
+      await pump(note: true);
+      expect(find.byKey(const ValueKey('login-pending-link')), findsOne);
+      expect(find.text(pt[KApp.pendingLinkLoginNote]), findsOne);
+
+      await pump(note: false);
+      expect(find.byKey(const ValueKey('login-pending-link')), findsNothing);
+    });
+
     testWidgets('the recovery form starts with that e-mail; a 429 has its own '
         'sentence', (tester) async {
       await tester.pumpWidget(wrap(ResetPasswordScreen(
