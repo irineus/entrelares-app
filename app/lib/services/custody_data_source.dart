@@ -221,6 +221,17 @@ abstract class CustodyDataSource {
   /// source. Months entirely in the past return empty without a round-trip.
   Future<List<SwapRequest>> fetchFrozenRequestsForMonth(int year, int month);
 
+  /// F-115: every OPEN request of the family (`pending`/`revert_pending`),
+  /// any date, any direction — what the "como fica se aprovar" preview
+  /// applies. RLS scopes it to the family; a viewer reads none (F-50).
+  Future<List<SwapRequest>> fetchOpenRequests();
+
+  /// F-115: the pre-edit snapshots (`activity_logs.old_data`) of open
+  /// reverts, by log id — `restore_pre_edit_state` restores exactly these, so
+  /// the preview reads them too. A missing id maps to null (the day was
+  /// created by the swapped edit).
+  Future<Map<int, Object?>> fetchPreEditSnapshots(List<int> logIds);
+
   /// Open requests awaiting MY response — the nav badge count and the
   /// "Para você" tab (⚠️ the bell badge counts THESE, not unread rows).
   Future<List<SwapRequest>> fetchPendingForMe(int myProfileId);

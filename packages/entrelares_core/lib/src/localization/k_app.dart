@@ -987,6 +987,17 @@ abstract final class KApp {
   static const String editorClearDayConfirm = 'app.swap.editorClearConfirm';
   static const String calAskSwap = 'app.swap.calAsk';
   static const String calAskSwapPick = 'app.swap.calAskPick';
+  // F-115: "como fica se aprovar" — the calendar with every open request
+  // applied, as a preview.
+  static const String previewEnter = 'app.preview.enter';
+  static const String previewExit = 'app.preview.exit';
+  static const String previewBannerOne = 'app.preview.bannerOne';
+  static const String previewBannerMany = 'app.preview.bannerMany';
+  static const String previewTapHint = 'app.preview.tapHint';
+  static const String previewFailed = 'app.preview.failed';
+  static const String previewCellAria = 'app.preview.cellAria';
+  static const String previewCellRemovedAria = 'app.preview.cellRemovedAria';
+  static const String previewSeeInCalendar = 'app.preview.seeInCalendar';
   static const String cardPendingTodayLine = 'app.swap.pendingTodayLine';
   static const String cardPendingTodayBody = 'app.swap.pendingTodayBody';
   static const String cardPendingTodayYouStay = 'app.swap.pendingTodayYouStay';
@@ -1921,6 +1932,15 @@ abstract final class KApp {
     editorClearDayConfirm,
     calAskSwap,
     calAskSwapPick,
+    previewEnter,
+    previewExit,
+    previewBannerOne,
+    previewBannerMany,
+    previewTapHint,
+    previewFailed,
+    previewCellAria,
+    previewCellRemovedAria,
+    previewSeeInCalendar,
     cardPendingTodayLine,
     cardPendingTodayBody,
     cardPendingTodayYouStay,
@@ -2999,6 +3019,15 @@ abstract final class StringsAppPtBr {
     KApp.editorClearDayConfirm: 'Limpar este dia? O que estava planejado nele é apagado, e o Histórico guarda o registro.',
     KApp.calAskSwap: 'Pedir troca de um dia',
     KApp.calAskSwapPick: 'Qual dia?',
+    KApp.previewEnter: 'Ver como fica se aprovar',
+    KApp.previewExit: 'Sair da prévia',
+    KApp.previewBannerOne: 'Prévia: o calendário se o pedido aberto for aprovado.',
+    KApp.previewBannerMany: 'Prévia: o calendário se os {0} pedidos abertos forem aprovados. Neste mês: {1}.',
+    KApp.previewTapHint: 'Na prévia, só os dias com pedido abrem.',
+    KApp.previewFailed: 'Não foi possível montar a prévia. Tente de novo.',
+    KApp.previewCellAria: 'Prévia: ficaria com {0}, pedido pendente',
+    KApp.previewCellRemovedAria: 'Prévia: o dia ficaria sem planejamento, pedido pendente',
+    KApp.previewSeeInCalendar: 'Ver no calendário como fica',
     KApp.cardPendingTodayLine: 'Pedido de hoje sem resposta: {0}',
     KApp.cardPendingTodayBody: '{0} segue responsável até {1} responder.',
     KApp.cardPendingTodayYouStay: 'Você segue responsável até {0} responder.',
@@ -4070,6 +4099,15 @@ abstract final class StringsAppEn {
     KApp.editorClearDayConfirm: 'Clear this day? What was planned on it is deleted, and the History keeps the record.',
     KApp.calAskSwap: 'Ask to swap a day',
     KApp.calAskSwapPick: 'Which day?',
+    KApp.previewEnter: 'See how it looks if approved',
+    KApp.previewExit: 'Exit preview',
+    KApp.previewBannerOne: 'Preview: the calendar if the open request is approved.',
+    KApp.previewBannerMany: 'Preview: the calendar if the {0} open requests are approved. This month: {1}.',
+    KApp.previewTapHint: 'In the preview, only days with a request open.',
+    KApp.previewFailed: 'The preview could not be built. Try again.',
+    KApp.previewCellAria: 'Preview: would be with {0}, request pending',
+    KApp.previewCellRemovedAria: 'Preview: the day would have no plan, request pending',
+    KApp.previewSeeInCalendar: 'See it on the calendar',
     KApp.cardPendingTodayLine: 'Today\'s request unanswered: {0}',
     KApp.cardPendingTodayBody: '{0} stays responsible until {1} answers.',
     KApp.cardPendingTodayYouStay: 'You stay responsible until {0} answers.',

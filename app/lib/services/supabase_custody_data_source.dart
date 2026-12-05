@@ -520,6 +520,33 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
   }
 
   @override
+  Future<List<SwapRequest>> fetchOpenRequests() async {
+    // Server-side filter: only the handful of open requests, never the
+    // family's history. Past dates included — an open request outlives its
+    // day (ATRASADO), and approving it still writes it.
+    final rows = await _client
+        .from('swap_requests')
+        .select()
+        .inFilter('status', ['pending', 'revert_pending']).order(
+            'schedule_date',
+            ascending: true);
+    return rows.map(SwapRequest.fromJson).toList();
+  }
+
+  @override
+  Future<Map<int, Object?>> fetchPreEditSnapshots(List<int> logIds) async {
+    if (logIds.isEmpty) return const {};
+    final rows = await _client
+        .from('activity_logs')
+        .select('id, old_data')
+        .inFilter('id', logIds);
+    return {
+      for (final id in logIds) id: null,
+      for (final r in rows) r['id'] as int: r['old_data'],
+    };
+  }
+
+  @override
   Future<List<SwapRequest>> fetchPendingForMe(int myProfileId) async {
     // Server-side filter: this backs the nav badge, so it must return only
     // the handful of open requests, not the full history.

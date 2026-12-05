@@ -82,6 +82,9 @@ abstract final class AnalyticsEvents {
   // `layers` = the picked layers as letters (h handoffs, e events, d days),
   // `period` month/year/custom, `scope` family/mine, `size` a count bucket.
   static const calendarExport = 'calendar-export';
+  // F-115, 05/12/2026: the "como fica se aprovar" preview was opened.
+  // `from` = calendar / incoming / sent (which door).
+  static const calendarPreviewOpen = 'calendar-preview-open';
   static const adminModeOffer = 'admin-mode-offer'; // F-67, 21/09/2026
   static const adminModeToggle = 'admin-mode-toggle'; // T-78
   static const pdfExport = 'pdf-export'; // T-78
@@ -188,6 +191,7 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.preferenceChanged: {'pref', 'value'},
     AnalyticsEvents.supportContactSent: {'category', 'signed_in'},
     AnalyticsEvents.calendarExport: {'layers', 'period', 'scope', 'size'},
+    AnalyticsEvents.calendarPreviewOpen: {'channel', 'from'},
     AnalyticsEvents.premiumGateClick: {'gate'},
     // F-79 (02/10/2026): `admin` (may this reader pay at all) and `buyable`
     // (were a price card and "Assinar" built for them) — before that date

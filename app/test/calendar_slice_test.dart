@@ -416,6 +416,23 @@ class FakeCustodyDataSource implements CustodyDataSource {
               r.scheduleDate.year == year && r.scheduleDate.month == month)
           .toList();
 
+  /// F-115: the preview's reads — every open request (the frozen list,
+  /// across months) and the revert snapshots by log id.
+  Map<int, Object?> preEditSnapshots = const {};
+  int openRequestReads = 0;
+
+  @override
+  Future<List<SwapRequest>> fetchOpenRequests() async {
+    openRequestReads++;
+    return [...frozenRequests]
+      ..sort((a, b) => a.scheduleDate.compareTo(b.scheduleDate));
+  }
+
+  @override
+  Future<Map<int, Object?>> fetchPreEditSnapshots(List<int> logIds) async => {
+        for (final id in logIds) id: preEditSnapshots[id],
+      };
+
   @override
   Future<List<SwapRequest>> fetchPendingForMe(int myProfileId) async =>
       pendingForMe;

@@ -21,6 +21,13 @@ class CareSchedule {
   /// why [toUpdateJson] never sends it.
   final int? childId;
 
+  /// T-27's parking slot (`handoff_time_backup`): the time a day lost when it
+  /// stopped being a transition, given back when it becomes one again.
+  /// SERVER-OWNED and READ-ONLY here — the BEFORE trigger overwrites whatever
+  /// a payload says, and no write payload below carries it. Read since F-115,
+  /// so the "como fica se aprovar" preview shows the time that comes back.
+  final String? handoffTimeBackup;
+
   const CareSchedule({
     required this.id,
     required this.scheduleDate,
@@ -33,6 +40,7 @@ class CareSchedule {
     this.revision = 0,
     this.revisionToken = '',
     this.childId,
+    this.handoffTimeBackup,
   });
 
   int get effectiveParentId => actualParentId ?? scheduledParentId;
@@ -57,6 +65,7 @@ class CareSchedule {
         revision: (json['revision'] as int?) ?? 0,
         revisionToken: (json['revision_token'] as String?) ?? '',
         childId: json['child_id'] as int?,
+        handoffTimeBackup: json['handoff_time_backup'] as String?,
       );
 
   /// T-18 — the row back in the shape [fromJson] reads, for the device's
@@ -76,6 +85,7 @@ class CareSchedule {
         'revision': revision,
         'revision_token': revisionToken,
         'child_id': childId,
+        'handoff_time_backup': handoffTimeBackup,
       };
 
   /// INSERT payload: no id (identity), no tokens (server-stamped), no
@@ -131,5 +141,6 @@ class CareSchedule {
         revision: revision,
         revisionToken: revisionToken,
         childId: childId,
+        handoffTimeBackup: handoffTimeBackup,
       );
 }

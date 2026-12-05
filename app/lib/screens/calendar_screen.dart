@@ -155,6 +155,11 @@ class CalendarScreen extends StatefulWidget {
   /// opens that day's sheet once the month has loaded.
   final ValueNotifier<DateTime?>? dayRequest;
 
+  /// F-115: "Ver no calendário como fica" (*Para você*, *Enviadas*) and the
+  /// `/?preview=pending` address land here with the door they came from
+  /// ([PendingPreviewRules.fromToken]). Consumed like [planRequest].
+  final ValueNotifier<String?>? previewRequest;
+
   /// F-59: this device's push, read for the *Ativar notificações* strip under
   /// the Hoje card. Null (tests, a host without push) shows no strip.
   final PushService? push;
@@ -194,6 +199,10 @@ class CalendarScreen extends StatefulWidget {
   /// F-98: the Hoje card's own "Avisar" for whoever may send one today.
   static const noticeQuickActionKey = Key('notice-quick-action');
 
+  /// F-115: the app bar's "Ver como fica se aprovar" and the preview's strip.
+  static const previewEntryKey = Key('calendar-preview-entry');
+  static const previewBannerKey = Key('calendar-preview-banner');
+
   const CalendarScreen(
       {super.key,
       required this.dataSource,
@@ -217,7 +226,8 @@ class CalendarScreen extends StatefulWidget {
       this.pushTodayPrefs,
       this.systemStripShowing,
       this.planRequest,
-      this.dayRequest});
+      this.dayRequest,
+      this.previewRequest});
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -313,7 +323,8 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// what it always had: its rows are all in the family lane.
   void _applyLaneView() {
     final lane = _perChild ? _lane : null;
-    final view = _laneViewOf(_monthRows, _monthFrozen, _monthEvents);
+    final view = _laneViewOf(_monthRows, _monthFrozen, _monthEvents,
+        month: _loadedMonth);
     final upcoming = LaneViewRules.view<CareSchedule>(
       rows: _upcomingRows,
       isoOf: (d) => CareSchedule.isoDate(d.scheduleDate),
@@ -334,11 +345,14 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// visible month's ([_applyLaneView]) and, since T-106, a cached
   /// neighbour's while the finger drags it in ([_neighbourView]).
   _MonthView _laneViewOf(List<CareSchedule> rows, List<SwapRequest> frozenRows,
-      List<ChildEvent> events) {
+      List<ChildEvent> events, {DateTime? month}) {
     final lane = _perChild ? _lane : null;
     final order = [for (final c in _children) c.id];
+    // F-115: the preview changes the plan the grid paints, never the open
+    // requests' marks — a previewed day still says it is waiting.
+    final shown = _preview && month != null ? _previewed(rows, month) : rows;
     final days = LaneViewRules.view<CareSchedule>(
-      rows: rows,
+      rows: shown,
       isoOf: (d) => CareSchedule.isoDate(d.scheduleDate),
       childOf: (d) => d.childId,
       effectiveOf: (d) => d.effectiveParentId,
@@ -373,9 +387,11 @@ class _CalendarScreenState extends State<CalendarScreen>
   _MonthView _neighbourView(DateTime month) {
     final data = _monthCache[_monthKey(month)];
     if (data == null) return _MonthView.empty;
-    final key = '$_perChild|$_lane|${[for (final c in _children) c.id]}';
+    final key = '$_perChild|$_lane|${[for (final c in _children) c.id]}'
+        '|$_preview|$_previewStamp';
     if (data.viewKey != key) {
-      data.view = _laneViewOf(data.rows, data.frozen, data.events);
+      data.view =
+          _laneViewOf(data.rows, data.frozen, data.events, month: month);
       data.viewKey = key;
     }
     return data.view!;
@@ -491,6 +507,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     if (widget.planRequest?.value != null) _onPlanRequest();
     widget.dayRequest?.addListener(_onDayRequest);
     if (widget.dayRequest?.value != null) _onDayRequest();
+    widget.previewRequest?.addListener(_onPreviewRequest);
+    if (widget.previewRequest?.value != null) _onPreviewRequest();
   }
 
   /// F-35: the day a cited Conversa text asked for, held until a load that
@@ -512,6 +530,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     final day = widget.dayRequest?.value;
     if (day == null) return;
     widget.dayRequest!.value = null;
+    // F-115: a cited day opens on the real plan.
+    _exitPreview();
     _queueDay(day);
   }
 
@@ -572,8 +592,263 @@ class _CalendarScreenState extends State<CalendarScreen>
     final start = widget.planRequest?.value;
     if (start == null) return;
     widget.planRequest!.value = null;
+    // F-115: the wizard plans over the real plan, never over a proposal.
+    _exitPreview();
     _pendingPlanStart = start;
     _openPendingPlan();
+  }
+
+  // ── F-115: "Como fica se aprovar" ──
+  // The grid paints the plan with every open request applied, as S-25's
+  // approval would write it ([PendingPreviewRules] — a mirror; it never
+  // writes). The Hoje card stays on the real plan (owner, 05/12/2026).
+
+  /// The preview is on.
+  bool _preview = false;
+
+  /// The family's open requests (any month), read as the preview opens and
+  /// after every reload while it is on — the strip counts them.
+  List<SwapRequest> _openRequests = const [];
+
+  /// [_openRequests] as the simulation reads them, reverts with their plan.
+  List<PreviewRequest> _previewRequests = const [];
+
+  /// Each month's eve (its previous month's last day, every lane), by
+  /// [_monthKey]: day 1 is a transition or not depending on it.
+  final Map<int, List<CareSchedule>> _previewEdges = {};
+
+  /// Moves with every change of the preview's inputs, so a cached
+  /// neighbour's view is derived again.
+  int _previewStamp = 0;
+  bool _previewBusy = false;
+
+  /// The entry shows to a carer while the month on screen has an open
+  /// request — and, once on, stays to take the reader back out.
+  bool get _previewOffered =>
+      _preview ||
+      PendingPreviewRules.entryVisible(
+          openRequestsInMonth: _monthFrozen.length, isViewer: _iAmViewer);
+
+  void _onPreviewRequest() {
+    final from = widget.previewRequest?.value;
+    if (from == null) return;
+    widget.previewRequest!.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_enterPreview(from, land: true));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The open requests and, for each open revert, the plan its snapshot
+  /// gives — the same plan the revert's approval restores.
+  Future<({List<SwapRequest> open, List<PreviewRequest> requests})>
+      _readPreviewInputs() async {
+    final ds = widget.dataSource;
+    final open = await ds.fetchOpenRequests();
+    final logIds = [
+      for (final r in open)
+        if (r.isRevertPending && r.preEditLogId != null) r.preEditLogId!,
+    ];
+    final snapshots = logIds.isEmpty
+        ? const <int, Object?>{}
+        : await ds.fetchPreEditSnapshots(logIds);
+    return (
+      open: open,
+      requests: [
+        for (final r in open)
+          PreviewRequest(
+            id: r.id,
+            date: r.scheduleDate,
+            scheduleId: r.scheduleId,
+            isRevert: r.isRevertPending,
+            proposedActualParentId: r.proposedActualParentId,
+            proposedHandoffTime: r.proposedHandoffTime,
+            revertPlan: r.isRevertPending
+                ? revertRestorePlan(
+                    hasPreEditLogId: r.preEditLogId != null,
+                    oldData: snapshots[r.preEditLogId],
+                    revertNotes: r.revertNotes)
+                : const RevertClearActualOnly(),
+          ),
+      ],
+    );
+  }
+
+  /// Reads [month]'s eve once. Best-effort: without it day 1 reads as a
+  /// transition, which shows at most a time the server would park.
+  Future<void> _readPreviewEdge(DateTime month) async {
+    final key = _monthKey(month);
+    if (_previewEdges.containsKey(key)) return;
+    try {
+      _previewEdges[key] = await widget.dataSource
+          .fetchUpcoming(DateTime(month.year, month.month, 0), 0);
+    } catch (_) {}
+  }
+
+  /// A swipe in the preview: the new month's eve, then the grid again.
+  Future<void> _previewEdgeArrived(DateTime month) async {
+    await _readPreviewEdge(month);
+    if (!mounted || !_preview) return;
+    setState(() {
+      _previewStamp++;
+      _applyLaneView();
+    });
+  }
+
+  Future<void> _enterPreview(String from, {bool land = false}) async {
+    if (_previewBusy || _iAmViewer) return;
+    _previewBusy = true;
+    try {
+      final read = await _readPreviewInputs();
+      if (!mounted) return;
+      // Answered in the meantime: nothing to show, the calendar is the plan.
+      if (read.open.isEmpty) return;
+      if (_isSelectionMode) _cancelSelection();
+      final target = land
+          ? PendingPreviewRules.landingMonth(
+              [for (final r in read.open) r.scheduleDate], _today)
+          : _visibleMonth;
+      await _readPreviewEdge(target);
+      if (!mounted) return;
+      setState(() {
+        _openRequests = read.open;
+        _previewRequests = read.requests;
+        _preview = true;
+        _previewStamp++;
+        _applyLaneView();
+      });
+      final analytics = widget.analytics;
+      if (analytics != null) {
+        unawaited(analytics.trackEvent(AnalyticsEvents.calendarPreviewOpen,
+            props: {
+              ...analyticsFunnelProps(channel: analytics.channel),
+              'from': PendingPreviewRules.fromToken(from),
+            }));
+      }
+      final elsewhere = target.year != _visibleMonth.year ||
+          target.month != _visibleMonth.month;
+      if (elsewhere && _pageController.hasClients) {
+        // The page change reads the month and its eve.
+        _pageController.jumpToPage(_pageForMonth(target));
+      }
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, AppL10n.of(context).l[KApp.previewFailed],
+            type: AppSnackType.error);
+      }
+    } finally {
+      _previewBusy = false;
+    }
+  }
+
+  void _exitPreview() {
+    if (!_preview) return;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    setState(() {
+      _preview = false;
+      _openRequests = const [];
+      _previewRequests = const [];
+      _previewEdges.clear();
+      _previewStamp++;
+      _applyLaneView();
+    });
+  }
+
+  /// After a reload: the requests again (one may have been answered, a new
+  /// one sent) — none left ends the preview. A failed read keeps the one on
+  /// screen.
+  Future<void> _refreshPreview() async {
+    try {
+      final read = await _readPreviewInputs();
+      if (!mounted || !_preview) return;
+      if (read.open.isEmpty) {
+        _exitPreview();
+        return;
+      }
+      // The reload may have changed an eve too.
+      _previewEdges.clear();
+      await _readPreviewEdge(_visibleMonth);
+      if (!mounted || !_preview) return;
+      setState(() {
+        _openRequests = read.open;
+        _previewRequests = read.requests;
+        _previewStamp++;
+        _applyLaneView();
+      });
+    } catch (_) {}
+  }
+
+  /// [rows] (one month, every lane) as the approvals would leave them; a day
+  /// a revert deletes leaves the list.
+  List<CareSchedule> _previewed(List<CareSchedule> rows, DateTime month) {
+    if (_previewRequests.isEmpty) return rows;
+    final eve = DateTime(month.year, month.month, 0);
+    final edge = _previewEdges[_monthKey(month)] ??
+        [
+          for (final r in _monthCache[_monthKey(eve)]?.rows ??
+              const <CareSchedule>[])
+            if (dateOnly(r.scheduleDate) == eve) r,
+        ];
+    PreviewRow toRow(CareSchedule d) => PreviewRow(
+          id: d.id,
+          date: d.scheduleDate,
+          lane: d.childId,
+          scheduledParentId: d.scheduledParentId,
+          actualParentId: d.actualParentId,
+          handoffTime: d.handoffTime,
+          handoffTimeBackup: d.handoffTimeBackup,
+        );
+    final result = PendingPreviewRules.apply(
+      rows: [for (final d in edge) toRow(d), for (final d in rows) toRow(d)],
+      requests: _previewRequests,
+    );
+    return [
+      for (final d in rows)
+        if (result[d.id] case final p?)
+          d.copyWith(
+            scheduledParentId: p.scheduledParentId,
+            actualParentId: p.actualParentId,
+            handoffTime: p.handoffTime,
+          ),
+    ];
+  }
+
+  /// A tap in the preview: a day with a request opens its panel (the
+  /// request is the point); any other day says why nothing opens.
+  void _onPreviewTap(DateTime date) {
+    final request = _frozenByIso[CareSchedule.isoDate(date)];
+    if (request != null) {
+      _openFrozenDay(request);
+      return;
+    }
+    final l = AppL10n.of(context).l;
+    showAppSnack(context, l[KApp.previewTapHint],
+        type: AppSnackType.info,
+        actionLabel: l[KApp.previewExit],
+        onAction: _exitPreview);
+  }
+
+  Widget _previewBanner(Localization l) {
+    final total = _openRequests.length;
+    final inMonth = _openRequests
+        .where((r) =>
+            r.scheduleDate.year == _visibleMonth.year &&
+            r.scheduleDate.month == _visibleMonth.month)
+        .length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          Spacing.md, Spacing.xs, Spacing.md, Spacing.xs),
+      child: AppBanner(
+        key: CalendarScreen.previewBannerKey,
+        tone: context.tokens.info,
+        icon: Icons.preview_outlined,
+        message: total == 1
+            ? l[KApp.previewBannerOne]
+            : l.format(KApp.previewBannerMany, [total, inMonth]),
+        actionLabel: l[KApp.previewExit],
+        onAction: _exitPreview,
+      ),
+    );
   }
 
   void _openPendingPlan() {
@@ -910,6 +1185,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     widget.connectivity?.removeListener(_onConnectivityChanged);
     widget.planRequest?.removeListener(_onPlanRequest);
     widget.dayRequest?.removeListener(_onDayRequest);
+    widget.previewRequest?.removeListener(_onPreviewRequest);
     _unwatch?.call();
     _unwatchWorkflow?.call();
     _unwatchAgenda?.call();
@@ -1157,6 +1433,8 @@ class _CalendarScreenState extends State<CalendarScreen>
         _openPendingDay(seq);
         _afterMonthRead(month);
       }
+      // F-115: whatever asked for this reload may have answered a request.
+      if (_preview) unawaited(_refreshPreview());
       if (!showContext) return;
       final ownProfile = ctx.ownProfile;
       // U-28: the account button in every tab's app bar wears this.
@@ -1623,6 +1901,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     }
     setState(() => _visibleMonth = month);
     _loadMonth(month);
+    if (_preview) unawaited(_previewEdgeArrived(month));
   }
 
   /// The F-39 tier message — the paging bounce's snack, and the sentence the
@@ -1787,7 +2066,8 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// Mirror of LongPressDay: a press ADDS the day — unless it is already
   /// selected, and then it takes it out (owner's QA of 3.1.14).
   Future<void> _onDayLongPress(DateTime date) async {
-    if (_iAmViewer) return;
+    // F-115: the preview selects nothing — it is a picture of a proposal.
+    if (_iAmViewer || _preview) return;
     if (_refuseWriteInTodas()) return;
     HapticFeedback.mediumImpact();
     setState(() {
@@ -1808,6 +2088,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   void _onDayTap(DateTime date) {
+    if (_preview) {
+      _onPreviewTap(date);
+      return;
+    }
     if (_isSelectionMode) {
       HapticFeedback.selectionClick();
       _toggleDaySelection(date);
@@ -1885,7 +2169,8 @@ class _CalendarScreenState extends State<CalendarScreen>
       // day is frozen and offers no plan write; a past day keeps its relato).
       // Only for a day this screen holds (a request from another month,
       // reached from the Hoje strip, would open an empty day).
-      onViewDay: _daysByIso.containsKey(iso)
+      // F-115: not from the preview — the day on screen is the proposal.
+      onViewDay: !_preview && _daysByIso.containsKey(iso)
           ? () => _openDay(request.scheduleDate)
           : null,
       childName: _perChild ? _childName(request.childId) : null,
@@ -3410,6 +3695,20 @@ class _CalendarScreenState extends State<CalendarScreen>
             ),
             onPressed: widget.adminMode.toggle,
           ),
+        // F-115 (owner, 05/12/2026): "Ver como fica se aprovar" — only while
+        // the month on screen has an open request, and the same button
+        // leaves the preview.
+        if (!_isSelectionMode && _previewOffered)
+          IconButton(
+            key: CalendarScreen.previewEntryKey,
+            tooltip: l[_preview ? KApp.previewExit : KApp.previewEnter],
+            isSelected: _preview,
+            icon: const Icon(Icons.preview_outlined),
+            selectedIcon: const Icon(Icons.preview),
+            onPressed: _preview
+                ? _exitPreview
+                : () => _enterPreview(PendingPreviewRules.fromCalendar),
+          ),
         if (!_isSelectionMode)
           PopupMenuButton<_CalendarAction>(
             // The tour's third stop spotlights this button and its copy names
@@ -3431,8 +3730,9 @@ class _CalendarScreenState extends State<CalendarScreen>
               _CalendarAction.exportCalendar => _openExport(),
             },
             itemBuilder: (context) => [
-              // F-50: a viewer plans nothing and selects nothing.
-              if (!_iAmViewer)
+              // F-50: a viewer plans nothing and selects nothing. F-115: the
+              // preview plans, selects and clears nothing either.
+              if (!_iAmViewer && !_preview)
               PopupMenuItem(
                 value: _CalendarAction.wizard,
                 child: ListTile(
@@ -3442,7 +3742,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                   title: Text(l[K.calWizard]),
                 ),
               ),
-              if (!_iAmViewer)
+              if (!_iAmViewer && !_preview)
               PopupMenuItem(
                 value: _CalendarAction.selectDays,
                 child: ListTile(
@@ -3454,7 +3754,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               ),
               // U-60: the explicit way to ask — it lands on the day sheet's
               // own request, never around it.
-              if (!_iAmViewer && _assignableMembers.length > 1)
+              if (!_iAmViewer && !_preview && _assignableMembers.length > 1)
                 PopupMenuItem(
                   key: CalendarScreen.askSwapMenuKey,
                   value: _CalendarAction.askSwap,
@@ -3519,6 +3819,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               // F-67 Part B: an admin with the mode off sees it too, and is
               // asked to turn the mode on when picking it.
               if (_ownProfile?.isAdmin == true &&
+                  !_preview &&
                   monthClearRange(
                           visibleMonth: _visibleMonth, today: _today) !=
                       null) ...[
@@ -3663,6 +3964,7 @@ class _CalendarScreenState extends State<CalendarScreen>
             ),
           const Divider(height: 1),
           if (_perChild) _laneChips(l),
+          if (_preview) _previewBanner(l),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -3727,7 +4029,8 @@ class _CalendarScreenState extends State<CalendarScreen>
                           availableHeight: box.maxHeight,
                           // U-40: only the month whose rows are in hand can
                           // say it is empty — a neighbour page gets nothing.
-                          emptyPrompt: isVisible && !_iAmViewer
+                          preview: _preview,
+                          emptyPrompt: isVisible && !_iAmViewer && !_preview
                               ? _emptyPrompt
                               : EmptyMonthPrompt.none,
                           horizonNote: _horizonSentence(l),
@@ -4077,6 +4380,9 @@ class _MonthGrid extends StatelessWidget {
   final String horizonNote;
   final VoidCallback onPlanMonth;
 
+  /// F-115: the grid shows the plan with the open requests applied.
+  final bool preview;
+
   const _MonthGrid({
     required this.month,
     required this.daysByIso,
@@ -4098,6 +4404,7 @@ class _MonthGrid extends StatelessWidget {
     required this.emptyPrompt,
     required this.horizonNote,
     required this.onPlanMonth,
+    this.preview = false,
   });
 
   /// The F-12 cell badge — mirror of Home.razor's day-frozen markup: a bell
@@ -4326,6 +4633,7 @@ class _MonthGrid extends StatelessWidget {
                       todayIso,
                   isSelected: selectedIso.contains(CareSchedule.isoDate(
                       DateTime(month.year, month.month, day))),
+                  preview: preview,
                   type: type,
                   onTap: onDayTap,
                   // The screen reader's press has no finger to lift, so it
@@ -4457,6 +4765,9 @@ class _DayCell extends StatelessWidget {
   final bool isToday;
   final bool isSelected;
 
+  /// F-115: a day with a request says what it WOULD be.
+  final bool preview;
+
   /// U-39 — the typographic step [_MonthGrid] resolved for this month,
   /// text-scale cap included (see [DayCellType.resolve]).
   final DayCellType type;
@@ -4474,6 +4785,7 @@ class _DayCell extends StatelessWidget {
     this.agenda = const [],
     required this.isToday,
     required this.isSelected,
+    this.preview = false,
     required this.type,
     required this.onTap,
     required this.onLongPress,
@@ -4633,7 +4945,11 @@ class _DayCell extends StatelessWidget {
       else if (!assigned)
         l[K.calAriaNoResponsible],
       if (swapMark) l[K.calSwapped],
-      if (frozenMark != null)
+      if (frozenMark != null && preview)
+        responsibleName == null
+            ? l[KApp.previewCellRemovedAria]
+            : l.format(KApp.previewCellAria, [responsibleName])
+      else if (frozenMark != null)
         frozenMark!.label
       else if (day?.handoffTime != null)
         '${l[K.editorHandoffTime]} '

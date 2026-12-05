@@ -72,6 +72,11 @@ class NotificationsScreen extends StatefulWidget {
   /// action (tests, hosts without a calendar).
   final ValueChanged<DateTime>? onPlanFrom;
 
+  /// F-115: "Ver no calendário como fica" — the host opens the calendar in
+  /// the preview of every open request; the value is the door
+  /// (`PendingPreviewRules.fromIncoming` / `fromSent`). Null hides it.
+  final ValueChanged<String>? onOpenPreview;
+
   /// F-34: an expense or settle-up row's "Abrir Despesas". Null hides it.
   final VoidCallback? onOpenExpenses;
 
@@ -113,6 +118,9 @@ class NotificationsScreen extends StatefulWidget {
 
   static const Key chatPointerKey = Key('notif-chat-pointer');
 
+  /// F-115: the "Ver no calendário como fica" door of a tab.
+  static Key previewEntryKey(String from) => Key('notif-preview-$from');
+
   /// The notification types whose row opens Despesas.
   static const Set<String> expenseTypes = {
     'expense_changed',
@@ -142,6 +150,7 @@ class NotificationsScreen extends StatefulWidget {
       this.installFacts,
       this.analytics,
       this.onPlanFrom,
+      this.onOpenPreview,
       this.onOpenExpenses,
       this.onOpenPlan,
       this.onOpenFamily,
@@ -873,6 +882,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         // F-52 first, and not by accident: an aviso is about RIGHT NOW, and a
         // swap request has 48 h. Sorting by urgency here means sorting by
         // what the reader can still do something about.
+        if (_incoming.isNotEmpty)
+          ?_previewEntry(PendingPreviewRules.fromIncoming, l),
         for (final notice in _openNotices) _noticeRow(notice, l),
         for (final req in _incoming) _incomingRow(req, now, l),
         const SizedBox(height: 12),
@@ -1077,6 +1088,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
+        if (_sent.any((r) =>
+            r.status == 'pending' || r.status == 'revert_pending'))
+          ?_previewEntry(PendingPreviewRules.fromSent, l),
         for (final req in _sent) _sentRow(req, now, l),
         const SizedBox(height: 12),
         ..._pushFooter(l),
@@ -1379,6 +1393,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           _trackListOpen(notif.type);
           open(day);
         },
+      ),
+    );
+  }
+
+  /// F-115: the door to the calendar's "como fica se aprovar" preview, on
+  /// top of a list that holds open requests.
+  Widget? _previewEntry(String from, Localization l) {
+    final open = widget.onOpenPreview;
+    if (open == null || _ownProfile?.isViewer == true) return null;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+          start: Spacing.sm, end: Spacing.sm, top: Spacing.xs),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: NotificationsScreen.previewEntryKey(from),
+          icon: const Icon(Icons.preview_outlined),
+          label: Text(l[KApp.previewSeeInCalendar]),
+          onPressed: () => open(from),
+        ),
       ),
     );
   }
