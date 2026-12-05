@@ -18,8 +18,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:entrelares_db_contracts/models/care_schedule.dart';
 import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_app/screens/calendar_screen.dart';
+import 'package:entrelares_app/services/admin_mode.dart';
+import 'package:entrelares_app/theme/app_theme.dart';
 import 'package:entrelares_app/theme/slot_pattern.dart';
 import 'package:entrelares_app/theme/tokens.dart';
+import 'package:entrelares_app/widgets/app_l10n.dart';
 
 import 'calendar_lanes_f07_test.dart' show lia, theo;
 import 'calendar_slice_test.dart';
@@ -75,6 +78,16 @@ Iterable<Color?> _fills(WidgetTester tester) sync* {
   }
 }
 
+/// The disc behind the swap icon: [colors]' fill and a thin ring.
+void _expectDisc(WidgetTester tester, int day, SwapBadgeColors colors) {
+  final disc =
+      tester.widget<Container>(_badge(day)).decoration! as BoxDecoration;
+  expect(disc.color, colors.fill);
+  final ring = disc.border! as Border;
+  expect(ring.top.color, colors.ring);
+  expect(ring.top.width, AppTokens.swapBadgeRing);
+}
+
 void main() {
   setUpAll(_loadInter);
   final tokens = AppTokens.light;
@@ -100,12 +113,16 @@ void main() {
                 .first,
             matching: find.text('B')),
         findsOneWidget);
-    expect(
-        tester
-            .widget<Icon>(find.descendant(
-                of: _badge(day), matching: find.byType(Icon)))
-            .icon,
-        Icons.swap_horiz);
+    final icon = tester.widget<Icon>(
+        find.descendant(of: _badge(day), matching: find.byType(Icon)));
+    expect(icon.icon, Icons.swap_horiz);
+    // Light: a disc of the card surface, the icon in Bruno's strong shade,
+    // and a thin ring in the text colour (owner's preview, 05/12/2026).
+    final badge = tokens.swapBadge(brunoSlot.tone);
+    expect(badge.fill, tokens.surfaceAlt);
+    expect(badge.ink, AppTokens.swapInk(brunoSlot.tone));
+    expect(icon.color, badge.ink);
+    _expectDisc(tester, day, badge);
 
     // The dashed border: Bruno's strong shade, at the today ring's weight.
     final painter =
@@ -117,6 +134,42 @@ void main() {
     expect(_fills(tester), contains(brunoSlot.tone.container));
     expect(_fills(tester), isNot(contains(_oldAmberFill)));
     expect(_fills(tester), isNot(contains(_oldAmberSolid)));
+  });
+
+  testWidgets(
+      'DARK: the disc is in the carer\'s strong shade, the icon in the '
+      'cell\'s tint, and the ring is white', (tester) async {
+    final day = _otherDay;
+    final dark = AppTokens.dark;
+    final brunoDark = dark.slot(bruno.colorSlot).tone;
+    await tester.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(AppL10n(
+      l: Localization(AppLanguage.ptBr),
+      setLanguage: (_) async {},
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        home: CalendarScreen(
+          dataSource: FakeCustodyDataSource(
+              members: const [ana, bruno], days: [_swappedRow(1, day)]),
+          adminMode: AdminMode(),
+          onOpenMember: (_, _) {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final badge = dark.swapBadge(brunoDark);
+    expect(badge.fill, AppTokens.swapInk(brunoDark));
+    expect(badge.ink, brunoDark.container);
+    expect(badge.ring, dark.text);
+    _expectDisc(tester, day, badge);
+    expect(
+        tester
+            .widget<Icon>(find.descendant(
+                of: _badge(day), matching: find.byType(Icon)))
+            .color,
+        badge.ink);
   });
 
   testWidgets('a day that is not swapped carries no mark', (tester) async {

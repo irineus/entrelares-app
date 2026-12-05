@@ -416,8 +416,12 @@ List<(String, Color, Color)> _swapMarkPairs(AppTokens t) => [
         t.slots[i].tone.container),
     ('slot $i swap mark on surface', AppTokens.swapInk(t.slots[i].tone),
         t.surface),
-    ('slot $i swap icon on its disc', AppTokens.swapInk(t.slots[i].tone),
-        t.surfaceAlt),
+    ('slot $i swap icon on its disc', t.swapBadge(t.slots[i].tone).ink,
+        t.swapBadge(t.slots[i].tone).fill),
+    // The disc's ring is what lifts it off the cell (owner's preview,
+    // 05/12/2026: in light the white disc on a pale cell read as nothing).
+    ('slot $i swap disc ring on cell', t.swapBadge(t.slots[i].tone).ring,
+        t.slots[i].tone.container),
   ],
   ('split cell swap border on surface', t.text, t.surface),
   for (var i = 0; i < t.slots.length; i++)

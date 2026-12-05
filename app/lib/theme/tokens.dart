@@ -134,6 +134,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// stays here as the brand's, and nowhere in the calendar.
   final Color brandAmber;
 
+  /// U-72 (owner's preview, 05/12/2026) — how the swap icon's disc is
+  /// painted ([swapBadge]): false = a disc of the card surface with the icon
+  /// in the carer's strong shade (light); true = a disc IN that strong shade
+  /// with the icon in the cell's own tint (dark, where a dark disc on a dark
+  /// cell hid the icon).
+  final bool swapBadgeOnInk;
+
   final Color skeletonBase;
   final Color skeletonHighlight;
 
@@ -156,6 +163,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.dangerBarDeep,
     required this.slots,
     required this.brandAmber,
+    required this.swapBadgeOnInk,
     required this.skeletonBase,
     required this.skeletonHighlight,
     required this.scrim,
@@ -181,6 +189,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// and both themes (worst 5.09), where `border` failed everywhere (1.31) and
   /// `solid` failed the departed member's grey in dark (2.67).
   static Color swapInk(ToneColors tone) => tone.onContainer;
+
+  /// U-72 — the swap icon's disc on a cell painted in [tone] (owner's
+  /// preview, 05/12/2026, both themes compared side by side). The icon and
+  /// the disc swap roles between the themes ([swapBadgeOnInk]); the thin ring
+  /// is the text colour in both — black in light, white in dark — which is
+  /// what lifts the disc off the avatar and the cell.
+  SwapBadgeColors swapBadge(ToneColors tone) => swapBadgeOnInk
+      ? SwapBadgeColors(
+          fill: swapInk(tone), ink: tone.container, ring: text)
+      : SwapBadgeColors(fill: surfaceAlt, ink: swapInk(tone), ring: text);
+
+  /// The ring's width around the swap icon's disc.
+  static const double swapBadgeRing = 1;
 
   // ---------------------------------------------------------------- light ---
 
@@ -316,6 +337,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       ),
     ],
     brandAmber: Color(0xFFD97706),
+    swapBadgeOnInk: false,
     skeletonBase: Color(0xFFE5E7EB),
     skeletonHighlight: Color(0xFFF3F4F6),
     scrim: Color(0xB3000000),
@@ -434,6 +456,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       ),
     ],
     brandAmber: Color(0xFFF59E0B),
+    swapBadgeOnInk: true,
     skeletonBase: Color(0xFF374151),
     skeletonHighlight: Color(0xFF4B5563),
     scrim: Color(0xB3000000),
@@ -456,6 +479,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? dangerBarDeep,
     List<SlotColors>? slots,
     Color? brandAmber,
+    bool? swapBadgeOnInk,
     Color? skeletonBase,
     Color? skeletonHighlight,
     Color? scrim,
@@ -476,6 +500,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
         dangerBarDeep: dangerBarDeep ?? this.dangerBarDeep,
         slots: slots ?? this.slots,
         brandAmber: brandAmber ?? this.brandAmber,
+        swapBadgeOnInk: swapBadgeOnInk ?? this.swapBadgeOnInk,
         skeletonBase: skeletonBase ?? this.skeletonBase,
         skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
         scrim: scrim ?? this.scrim,
@@ -503,12 +528,23 @@ class AppTokens extends ThemeExtension<AppTokens> {
           slots[i].lerpTo(other.slots[i], t),
       ],
       brandAmber: Color.lerp(brandAmber, other.brandAmber, t)!,
+      swapBadgeOnInk: t < 0.5 ? swapBadgeOnInk : other.swapBadgeOnInk,
       skeletonBase: Color.lerp(skeletonBase, other.skeletonBase, t)!,
       skeletonHighlight:
           Color.lerp(skeletonHighlight, other.skeletonHighlight, t)!,
       scrim: Color.lerp(scrim, other.scrim, t)!,
     );
   }
+}
+
+/// U-72 — the three colours of the swap icon's disc ([AppTokens.swapBadge]).
+@immutable
+class SwapBadgeColors {
+  final Color fill;
+  final Color ink;
+  final Color ring;
+  const SwapBadgeColors(
+      {required this.fill, required this.ink, required this.ring});
 }
 
 /// `context.tokens` — the whole point of the extension is that reaching a

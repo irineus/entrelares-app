@@ -4737,8 +4737,7 @@ class _DayCell extends StatelessWidget {
                       _SwapBadged(
                         swapped: swapMark,
                         avatarRadius: type.avatarRadius,
-                        ink: swapInk,
-                        fill: tokens.surfaceAlt,
+                        colors: tokens.swapBadge(slot.tone),
                         badgeKey: ValueKey('cell-swap-${date.day}'),
                         child: DayCellAvatar(
                           radius: type.avatarRadius,
@@ -4860,21 +4859,19 @@ class _DayCell extends StatelessWidget {
 /// The avatar keeps its own size: the badge overflows the avatar's box
 /// sideways and, at most by [DayCellType.gap], upwards — no layout change,
 /// so the U-28/U-39 height budget is untouched and the day number above is
-/// never touched. Drawn on a disc of the card surface so the icon reads on
-/// any carer's fill.
+/// never touched. The disc's colours and its thin ring are the tokens'
+/// ([AppTokens.swapBadge]): they differ by theme, by the owner's preview.
 class _SwapBadged extends StatelessWidget {
   final bool swapped;
   final double avatarRadius;
-  final Color ink;
-  final Color fill;
+  final SwapBadgeColors colors;
   final Key badgeKey;
   final Widget child;
 
   const _SwapBadged({
     required this.swapped,
     required this.avatarRadius,
-    required this.ink,
-    required this.fill,
+    required this.colors,
     required this.badgeKey,
     required this.child,
   });
@@ -4909,9 +4906,14 @@ class _SwapBadged extends StatelessWidget {
               key: badgeKey,
               width: d,
               height: d,
-              decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: colors.fill,
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: colors.ring, width: AppTokens.swapBadgeRing),
+              ),
               alignment: Alignment.center,
-              child: Icon(Icons.swap_horiz, size: d * 0.9, color: ink),
+              child: Icon(Icons.swap_horiz, size: d * 0.9, color: colors.ink),
             ),
           ),
         ],
