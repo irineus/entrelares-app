@@ -16,6 +16,7 @@ import '../services/notification_badge.dart';
 import '../services/push_service.dart';
 import '../widgets/account_button.dart';
 import '../widgets/app_l10n.dart';
+import '../widgets/pending_summary_launcher.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/install_hint_sheet.dart';
 import 'notice_sheet.dart';
@@ -76,6 +77,14 @@ class NotificationsScreen extends StatefulWidget {
   /// the preview of every open request; the value is the door
   /// (`PendingPreviewRules.fromIncoming` / `fromSent`). Null hides it.
   final ValueChanged<String>? onOpenPreview;
+
+  /// F-117: "Enviar resumo para {nome}" in Enviadas, one per person my open
+  /// requests wait for. Null hides it.
+  final PendingSummaryActions? pendingSummary;
+
+  /// F-117: the "Enviar resumo" door of Enviadas, per person.
+  static Key summaryEntryKey(int targetId) =>
+      Key('notif-summary-$targetId');
 
   /// F-34: an expense or settle-up row's "Abrir Despesas". Null hides it.
   final VoidCallback? onOpenExpenses;
@@ -151,6 +160,7 @@ class NotificationsScreen extends StatefulWidget {
       this.analytics,
       this.onPlanFrom,
       this.onOpenPreview,
+      this.pendingSummary,
       this.onOpenExpenses,
       this.onOpenPlan,
       this.onOpenFamily,
@@ -1091,6 +1101,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         if (_sent.any((r) =>
             r.status == 'pending' || r.status == 'revert_pending'))
           ?_previewEntry(PendingPreviewRules.fromSent, l),
+        ..._summaryEntries(l),
         for (final req in _sent) _sentRow(req, now, l),
         const SizedBox(height: 12),
         ..._pushFooter(l),
@@ -1415,6 +1426,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
       ),
     );
+  }
+
+  /// F-117: "Enviar resumo para {nome}" — one per person my OPEN requests
+  /// wait for, next to the preview's door. A viewer sends nothing (F-50).
+  List<Widget> _summaryEntries(Localization l) {
+    final actions = widget.pendingSummary;
+    final me = _ownProfile;
+    if (actions == null || me == null || me.isViewer) return const [];
+    return [
+      for (final e in PendingSummaryLauncher.entries(_sent, me.id, _allProfiles))
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+              start: Spacing.sm, end: Spacing.sm),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: NotificationsScreen.summaryEntryKey(e.targetId),
+              icon: const Icon(Icons.forward_to_inbox_outlined),
+              label: Text(e.firstName.isEmpty
+                  ? l[KApp.pendingSummarySend]
+                  : l.format(KApp.pendingSummarySendTo, [e.firstName])),
+              onPressed: () => PendingSummaryLauncher.open(
+                context,
+                dataSource: widget.dataSource,
+                actions: actions,
+                analytics: widget.analytics,
+                from: PendingSummaryRules.fromSent,
+                targetId: e.targetId,
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 
   /// F-70: the one thing a plan-end row asks for, on the row itself. A row

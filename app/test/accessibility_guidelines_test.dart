@@ -97,6 +97,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:entrelares_db_contracts/models/care_schedule.dart';
 import 'package:entrelares_db_contracts/models/child.dart';
 import 'package:entrelares_app/widgets/invite_help_sheet.dart';
+import 'package:entrelares_app/widgets/pending_summary_launcher.dart';
+import 'package:entrelares_app/widgets/pending_summary_sheet.dart';
 import 'package:entrelares_app/widgets/person_chip.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1073,6 +1075,48 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _measure(tester, 'notifications');
+    });
+
+    // F-117: Enviadas with the "Enviar resumo para {nome}" door, then the
+    // summary's composer — the editable text, the link line, the picture of
+    // the weeks as they would be and the pinned Compartilhar / WhatsApp row.
+    _scene('notifications, pending summary composer', (tester, dark) async {
+      final day = cal.today;
+      final ds = cal.FakeCustodyDataSource(members: [
+        cal.ana,
+        cal.bruno
+      ], days: [
+        for (var d = 1; d <= DateTime(day.year, day.month + 1, 0).day; d++)
+          cal.row(d, cal.dayOfMonth(d), cal.bruno.id),
+      ])
+        ..sentRequests = [
+          frz.swapReq(20, cal.dayOfMonth(day.day),
+              requesting: cal.ana.id, target: cal.bruno.id),
+        ];
+      await tester.pumpWidget(
+        _host(
+          NotificationsScreen(
+            dataSource: ds,
+            badge: NotificationBadge(ds),
+            pendingSummary: const PendingSummaryActions(),
+          ),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(pt[K.notifTabSent]));
+      await tester.pumpAndSettle();
+      await _measure(tester, 'notifications, sent with the summary door');
+      await tester
+          .tap(find.byKey(NotificationsScreen.summaryEntryKey(cal.bruno.id)));
+      await tester.pumpAndSettle();
+      expect(find.byType(PendingSummarySheet), findsOne);
+      await _measure(tester, 'pending summary composer');
+      // The picture is drawn in the sheet (a 1,3× overflow in it fails the
+      // pump above); it holds no tap target, so the composer's measure is
+      // the one that matters. Scrolled to the end, the field stays half in
+      // view on this phone and would read as a clipped target.
+      expect(find.byKey(PendingSummarySheet.pictureKey), findsOne);
     });
 
     // U-43: the scene above has no push transport, so it measures the quiet

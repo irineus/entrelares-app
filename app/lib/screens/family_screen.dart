@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/ui/ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../deep_link_urls.dart';
 import 'package:entrelares_db_contracts/models/child.dart';
@@ -16,6 +15,7 @@ import 'package:entrelares_db_contracts/models/subscription.dart';
 import '../services/admin_mode.dart';
 import '../services/analytics_service.dart';
 import '../services/custody_data_source.dart';
+import '../services/message_share.dart';
 import '../services/sudo_service.dart';
 import '../theme/tokens.dart';
 import '../widgets/account_button.dart';
@@ -802,19 +802,12 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
         },
         onWhatsApp: (out) async {
           _trackHelpSend('whatsapp', out);
-          final uri = InviteHelpRules.whatsAppUri(out.text);
-          final open = widget.onOpenWhatsApp;
-          try {
-            if (open != null) {
-              await open(uri);
-            } else if (!await launchUrl(uri,
-                mode: LaunchMode.externalApplication)) {
-              throw StateError('no handler for wa.me');
-            }
-          } catch (_) {
-            // No WhatsApp and no browser to hand the link to: the message
-            // goes to the clipboard, which this reader can still paste.
-            if (!sheetContext.mounted) return;
+          final opened = await MessageShare.openWhatsApp(
+              InviteHelpRules.whatsAppUri(out.text),
+              via: widget.onOpenWhatsApp);
+          // No WhatsApp and no browser to hand the link to: the message goes
+          // to the clipboard, which this reader can still paste.
+          if (!opened && sheetContext.mounted) {
             await _copyHelpText(out.text, sheetContext, l);
           }
         },
@@ -883,35 +876,9 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
   /// the clipboard, which that reader can still paste (F-108).
   Future<void> _shareInviteMessage(InviteHelpOutgoing out,
       BuildContext sheetContext, Localization l) async {
-    final share = widget.onShareInvite;
-    Future<void> send(Uint8List? image) async {
-      if (share != null) {
-        await share(out.text, image: image);
-      } else {
-        await SharePlus.instance.share(ShareParams(
-          text: out.text,
-          files: image == null
-              ? null
-              : [
-                  XFile.fromData(image,
-                      mimeType: 'image/png', name: _pictureFileName),
-                ],
-          mailToFallbackEnabled: false,
-        ));
-      }
-    }
-
-    try {
-      await send(out.image);
-      return;
-    } catch (_) {}
-    if (out.image != null) {
-      try {
-        await send(null);
-        return;
-      } catch (_) {}
-    }
-    if (!sheetContext.mounted) return;
+    final shared = await MessageShare.share(out.text,
+        image: out.image, fileName: _pictureFileName, via: widget.onShareInvite);
+    if (shared || !sheetContext.mounted) return;
     await _copyHelpText(out.text, sheetContext, l);
   }
 
@@ -920,12 +887,7 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
   Future<void> _copyHelpText(
       String text, BuildContext sheetContext, Localization l) async {
     try {
-      final copy = widget.onCopyText;
-      if (copy != null) {
-        await copy(text);
-      } else {
-        await Clipboard.setData(ClipboardData(text: text));
-      }
+      await MessageShare.copy(text, via: widget.onCopyText);
       if (!sheetContext.mounted) return;
       showAppSnack(sheetContext, l[KApp.inviteHelpCopied]);
     } catch (_) {

@@ -90,6 +90,12 @@ abstract final class AnalyticsEvents {
   // after-login (the login carried the destination to the end). An EVENT
   // because the redirect skips the pageview of `/pendentes` itself.
   static const pendingLink = 'pending-link';
+  // F-117, 05/12/2026: the requester's summary of their open requests.
+  // open: `from` = sent / today / preview (which door). send: `via` =
+  // whatsapp / share / copy, `image` yes/no, `edited` yes/no — never the
+  // text, a name or the link.
+  static const pendingSummaryOpen = 'pending-summary-open';
+  static const pendingSummarySend = 'pending-summary-send';
   static const adminModeOffer = 'admin-mode-offer'; // F-67, 21/09/2026
   static const adminModeToggle = 'admin-mode-toggle'; // T-78
   static const pdfExport = 'pdf-export'; // T-78
@@ -198,6 +204,8 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.calendarExport: {'layers', 'period', 'scope', 'size'},
     AnalyticsEvents.calendarPreviewOpen: {'channel', 'from'},
     AnalyticsEvents.pendingLink: {'channel', 'step'},
+    AnalyticsEvents.pendingSummaryOpen: {'channel', 'from'},
+    AnalyticsEvents.pendingSummarySend: {'channel', 'via', 'image', 'edited'},
     AnalyticsEvents.premiumGateClick: {'gate'},
     // F-79 (02/10/2026): `admin` (may this reader pay at all) and `buyable`
     // (were a price card and "Assinar" built for them) — before that date

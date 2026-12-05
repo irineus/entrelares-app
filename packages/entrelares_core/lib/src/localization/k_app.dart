@@ -998,6 +998,43 @@ abstract final class KApp {
   static const String previewCellAria = 'app.preview.cellAria';
   static const String previewCellRemovedAria = 'app.preview.cellRemovedAria';
   static const String previewSeeInCalendar = 'app.preview.seeInCalendar';
+  // F-117: the requester's WhatsApp-ready summary of their open requests.
+  static const String pendingSummaryTitle = 'app.pendingSummary.title';
+  static const String pendingSummaryHelloOne = 'app.pendingSummary.helloOne';
+  static const String pendingSummaryHelloMany = 'app.pendingSummary.helloMany';
+  static const String pendingSummaryHelloOneAnon = 'app.pendingSummary.helloOneAnon';
+  static const String pendingSummaryHelloManyAnon = 'app.pendingSummary.helloManyAnon';
+  static const String pendingSummaryLineKeep = 'app.pendingSummary.lineKeep';
+  static const String pendingSummaryLineKeepChild = 'app.pendingSummary.lineKeepChild';
+  static const String pendingSummaryLineRevert = 'app.pendingSummary.lineRevert';
+  static const String pendingSummaryLineRevertChild = 'app.pendingSummary.lineRevertChild';
+  static const String pendingSummaryLineCleared = 'app.pendingSummary.lineCleared';
+  static const String pendingSummaryLineClearedChild = 'app.pendingSummary.lineClearedChild';
+  static const String pendingSummaryLineHandoff = 'app.pendingSummary.lineHandoff';
+  static const String pendingSummaryMoreOne = 'app.pendingSummary.moreOne';
+  static const String pendingSummaryMoreMany = 'app.pendingSummary.moreMany';
+  static const String pendingSummaryDeadlineOne = 'app.pendingSummary.deadlineOne';
+  static const String pendingSummaryDeadlineMany = 'app.pendingSummary.deadlineMany';
+  static const String pendingSummaryLinkLead = 'app.pendingSummary.linkLead';
+  static const String pendingSummarySend = 'app.pendingSummary.send';
+  static const String pendingSummarySendTo = 'app.pendingSummary.sendTo';
+  static const String pendingSummarySheetTitle = 'app.pendingSummary.sheetTitle';
+  static const String pendingSummarySheetIntro = 'app.pendingSummary.sheetIntro';
+  static const String pendingSummaryLinkNote = 'app.pendingSummary.linkNote';
+  static const String pendingSummaryImageToggle = 'app.pendingSummary.imageToggle';
+  static const String pendingSummaryImageTitle = 'app.pendingSummary.imageTitle';
+  static const String pendingSummaryImageTitleOne = 'app.pendingSummary.imageTitleOne';
+  static const String pendingSummaryImagePending = 'app.pendingSummary.imagePending';
+  static const String pendingSummaryImageMoreOne = 'app.pendingSummary.imageMoreOne';
+  static const String pendingSummaryImageMoreMany = 'app.pendingSummary.imageMoreMany';
+  static const String pendingSummaryImageAria = 'app.pendingSummary.imageAria';
+  static const String pendingSummaryPickTitle = 'app.pendingSummary.pickTitle';
+  static const String pendingSummaryPickOne = 'app.pendingSummary.pickOne';
+  static const String pendingSummaryPickMany = 'app.pendingSummary.pickMany';
+  static const String pendingSummaryTodayOne = 'app.pendingSummary.todayOne';
+  static const String pendingSummaryTodayMany = 'app.pendingSummary.todayMany';
+  static const String pendingSummaryTodayManyPeople = 'app.pendingSummary.todayManyPeople';
+  static const String pendingSummaryFailed = 'app.pendingSummary.failed';
   static const String cardPendingTodayLine = 'app.swap.pendingTodayLine';
   static const String cardPendingTodayBody = 'app.swap.pendingTodayBody';
   static const String cardPendingTodayYouStay = 'app.swap.pendingTodayYouStay';
@@ -1943,6 +1980,42 @@ abstract final class KApp {
     previewCellAria,
     previewCellRemovedAria,
     previewSeeInCalendar,
+    pendingSummaryTitle,
+    pendingSummaryHelloOne,
+    pendingSummaryHelloMany,
+    pendingSummaryHelloOneAnon,
+    pendingSummaryHelloManyAnon,
+    pendingSummaryLineKeep,
+    pendingSummaryLineKeepChild,
+    pendingSummaryLineRevert,
+    pendingSummaryLineRevertChild,
+    pendingSummaryLineCleared,
+    pendingSummaryLineClearedChild,
+    pendingSummaryLineHandoff,
+    pendingSummaryMoreOne,
+    pendingSummaryMoreMany,
+    pendingSummaryDeadlineOne,
+    pendingSummaryDeadlineMany,
+    pendingSummaryLinkLead,
+    pendingSummarySend,
+    pendingSummarySendTo,
+    pendingSummarySheetTitle,
+    pendingSummarySheetIntro,
+    pendingSummaryLinkNote,
+    pendingSummaryImageToggle,
+    pendingSummaryImageTitle,
+    pendingSummaryImageTitleOne,
+    pendingSummaryImagePending,
+    pendingSummaryImageMoreOne,
+    pendingSummaryImageMoreMany,
+    pendingSummaryImageAria,
+    pendingSummaryPickTitle,
+    pendingSummaryPickOne,
+    pendingSummaryPickMany,
+    pendingSummaryTodayOne,
+    pendingSummaryTodayMany,
+    pendingSummaryTodayManyPeople,
+    pendingSummaryFailed,
     cardPendingTodayLine,
     cardPendingTodayBody,
     cardPendingTodayYouStay,
@@ -3031,6 +3104,42 @@ abstract final class StringsAppPtBr {
     KApp.previewCellAria: 'Prévia: ficaria com {0}, pedido pendente',
     KApp.previewCellRemovedAria: 'Prévia: o dia ficaria sem planejamento, pedido pendente',
     KApp.previewSeeInCalendar: 'Ver no calendário como fica',
+    KApp.pendingSummaryTitle: 'Pedidos de troca aguardando sua resposta',
+    KApp.pendingSummaryHelloOne: 'Oi, {0}. Abri um pedido de troca no Entrelares:',
+    KApp.pendingSummaryHelloMany: 'Oi, {0}. Abri {1} pedidos de troca no Entrelares:',
+    KApp.pendingSummaryHelloOneAnon: 'Oi! Abri um pedido de troca no Entrelares:',
+    KApp.pendingSummaryHelloManyAnon: 'Oi! Abri {0} pedidos de troca no Entrelares:',
+    KApp.pendingSummaryLineKeep: '{0} — fica com {1}',
+    KApp.pendingSummaryLineKeepChild: '{0} — {1} fica com {2}',
+    KApp.pendingSummaryLineRevert: '{0} — volta para {1}, como planejado',
+    KApp.pendingSummaryLineRevertChild: '{0} — {1} volta para {2}, como planejado',
+    KApp.pendingSummaryLineCleared: '{0} — volta a ser como era antes da troca',
+    KApp.pendingSummaryLineClearedChild: '{0} — {1}: volta a ser como era antes da troca',
+    KApp.pendingSummaryLineHandoff: ', entrega às {0}',
+    KApp.pendingSummaryMoreOne: 'e mais um dia',
+    KApp.pendingSummaryMoreMany: 'e mais {0} dias',
+    KApp.pendingSummaryDeadlineOne: 'Sem resposta, o app aprova o pedido automaticamente em {0}.',
+    KApp.pendingSummaryDeadlineMany: 'Sem resposta, o app aprova cada um automaticamente; o primeiro em {0}.',
+    KApp.pendingSummaryLinkLead: 'Para ver e responder:',
+    KApp.pendingSummarySend: 'Enviar resumo',
+    KApp.pendingSummarySendTo: 'Enviar resumo para {0}',
+    KApp.pendingSummarySheetTitle: 'Resumo para {0}',
+    KApp.pendingSummarySheetIntro: 'Os pedidos que esperam a resposta de {0}, com o link para responder. Edite se quiser.',
+    KApp.pendingSummaryLinkNote: 'O link para responder vai sozinho na última linha: {0}',
+    KApp.pendingSummaryImageToggle: 'Enviar junto a imagem das semanas',
+    KApp.pendingSummaryImageTitle: 'Como fica se os pedidos forem aprovados',
+    KApp.pendingSummaryImageTitleOne: 'Como fica se o pedido for aprovado',
+    KApp.pendingSummaryImagePending: 'pendente de aprovação',
+    KApp.pendingSummaryImageMoreOne: 'E mais um dia pendente depois destas semanas.',
+    KApp.pendingSummaryImageMoreMany: 'E mais {0} dias pendentes depois destas semanas.',
+    KApp.pendingSummaryImageAria: 'Imagem das semanas como ficariam: {0}',
+    KApp.pendingSummaryPickTitle: 'Enviar resumo para quem?',
+    KApp.pendingSummaryPickOne: 'um pedido aguardando',
+    KApp.pendingSummaryPickMany: '{0} pedidos aguardando',
+    KApp.pendingSummaryTodayOne: 'Um pedido seu aguarda a resposta de {0}.',
+    KApp.pendingSummaryTodayMany: '{0} pedidos seus aguardam a resposta de {1}.',
+    KApp.pendingSummaryTodayManyPeople: '{0} pedidos seus aguardam resposta.',
+    KApp.pendingSummaryFailed: 'Não foi possível montar o resumo. Tente de novo.',
     KApp.cardPendingTodayLine: 'Pedido de hoje sem resposta: {0}',
     KApp.cardPendingTodayBody: '{0} segue responsável até {1} responder.',
     KApp.cardPendingTodayYouStay: 'Você segue responsável até {0} responder.',
@@ -4112,6 +4221,42 @@ abstract final class StringsAppEn {
     KApp.previewCellAria: 'Preview: would be with {0}, request pending',
     KApp.previewCellRemovedAria: 'Preview: the day would have no plan, request pending',
     KApp.previewSeeInCalendar: 'See it on the calendar',
+    KApp.pendingSummaryTitle: 'Swap requests waiting for your answer',
+    KApp.pendingSummaryHelloOne: 'Hi {0}. I opened a swap request on Entrelares:',
+    KApp.pendingSummaryHelloMany: 'Hi {0}. I opened {1} swap requests on Entrelares:',
+    KApp.pendingSummaryHelloOneAnon: 'Hi! I opened a swap request on Entrelares:',
+    KApp.pendingSummaryHelloManyAnon: 'Hi! I opened {0} swap requests on Entrelares:',
+    KApp.pendingSummaryLineKeep: '{0} — stays with {1}',
+    KApp.pendingSummaryLineKeepChild: '{0} — {1} stays with {2}',
+    KApp.pendingSummaryLineRevert: '{0} — goes back to {1}, as planned',
+    KApp.pendingSummaryLineRevertChild: '{0} — {1} goes back to {2}, as planned',
+    KApp.pendingSummaryLineCleared: '{0} — goes back to how it was before the swap',
+    KApp.pendingSummaryLineClearedChild: '{0} — {1}: goes back to how it was before the swap',
+    KApp.pendingSummaryLineHandoff: ', handoff at {0}',
+    KApp.pendingSummaryMoreOne: 'and one more day',
+    KApp.pendingSummaryMoreMany: 'and {0} more days',
+    KApp.pendingSummaryDeadlineOne: 'With no answer, the app approves it automatically on {0}.',
+    KApp.pendingSummaryDeadlineMany: 'With no answer, the app approves each one automatically; the first on {0}.',
+    KApp.pendingSummaryLinkLead: 'To see and answer:',
+    KApp.pendingSummarySend: 'Send summary',
+    KApp.pendingSummarySendTo: 'Send a summary to {0}',
+    KApp.pendingSummarySheetTitle: 'Summary for {0}',
+    KApp.pendingSummarySheetIntro: 'The requests waiting for {0}\'s answer, with the link to answer them. Edit it if you like.',
+    KApp.pendingSummaryLinkNote: 'The link to answer goes alone on the last line: {0}',
+    KApp.pendingSummaryImageToggle: 'Attach a picture of the weeks',
+    KApp.pendingSummaryImageTitle: 'How it looks if the requests are approved',
+    KApp.pendingSummaryImageTitleOne: 'How it looks if the request is approved',
+    KApp.pendingSummaryImagePending: 'awaiting approval',
+    KApp.pendingSummaryImageMoreOne: 'And one more pending day after these weeks.',
+    KApp.pendingSummaryImageMoreMany: 'And {0} more pending days after these weeks.',
+    KApp.pendingSummaryImageAria: 'Picture of the weeks as they would be: {0}',
+    KApp.pendingSummaryPickTitle: 'Send the summary to whom?',
+    KApp.pendingSummaryPickOne: 'one request waiting',
+    KApp.pendingSummaryPickMany: '{0} requests waiting',
+    KApp.pendingSummaryTodayOne: 'One of your requests is waiting for {0}\'s answer.',
+    KApp.pendingSummaryTodayMany: '{0} of your requests are waiting for {1}\'s answer.',
+    KApp.pendingSummaryTodayManyPeople: '{0} of your requests are waiting for an answer.',
+    KApp.pendingSummaryFailed: 'The summary could not be built. Try again.',
     KApp.cardPendingTodayLine: 'Today\'s request unanswered: {0}',
     KApp.cardPendingTodayBody: '{0} stays responsible until {1} answers.',
     KApp.cardPendingTodayYouStay: 'You stay responsible until {0} answers.',
