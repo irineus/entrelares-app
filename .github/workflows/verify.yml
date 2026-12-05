@@ -926,8 +926,14 @@ jobs:
       # Wrangler, as in the app repo. The Pages project name is IMMUTABLE once
       # created (a lesson the F-54 rebrand paid for), so it is pinned here and
       # created by the owner before the first run.
+      #
+      # PINNED (05/12/2026), like the Sentry CLI below it: an unpinned global
+      # install follows `latest` across majors, which is how @sentry/cli 4.0.0
+      # broke this job twice. 4.171.0 is what the green deploys installed;
+      # qa-preview and qa-web install the same version. Moving it is a
+      # decision, in all three places at once (gate_proof_test).
       - name: Install Wrangler
-        run: npm install -g wrangler
+        run: npm install -g wrangler@4.171.0
       # Gated on the token so that, when it is empty, the ONE step that runs is
       # the refusal at the end of this job — red, with the reason (S-23; until
       # then an empty token skipped the publish and left `main` green).
@@ -1239,7 +1245,7 @@ jobs:
         id: web
         run: |
           set -euo pipefail
-          npm install -g wrangler
+          npm install -g wrangler@4.171.0
           bash .github/qa_pages_project.sh
           (cd app && wrangler pages deploy build/web --project-name=entrelares-web-qa --branch="$QA_ALIAS" --commit-dirty=true)
           SMOKE_ATTEMPTS=12 bash .github/smoke_web.sh "https://$QA_ALIAS.entrelares-web-qa.pages.dev" "$GITHUB_SHA"
@@ -1302,7 +1308,7 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           set -euo pipefail
-          npm install -g wrangler
+          npm install -g wrangler@4.171.0
           bash .github/qa_pages_project.sh
           (cd app && wrangler pages deploy build/web --project-name=entrelares-web-qa --branch=main --commit-dirty=true)
           bash .github/smoke_web.sh "https://entrelares-web-qa.pages.dev" "$GITHUB_SHA"

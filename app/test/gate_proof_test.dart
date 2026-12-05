@@ -208,16 +208,48 @@ void main() {
 
   // 05/12/2026 — `npm install -g @sentry/cli` with no version took 4.0.0, a
   // different tool with no `sentry-cli` binary, and deploy-web failed on two
-  // merges in a row before publishing. The version is part of the step.
-  test('deploy-web installs a PINNED Sentry CLI', () {
-    final installs = RegExp(r'npm install -g (@sentry/cli\S*)')
-        .allMatches(_job('deploy-web'))
-        .map((m) => m.group(1)!)
-        .toList();
-    expect(installs, isNotEmpty, reason: 'deploy-web uploads source maps');
-    for (final pkg in installs) {
-      expect(pkg, matches(RegExp(r'^@sentry/cli@\d+\.\d+\.\d+$')),
-          reason: '$pkg: an unpinned CLI follows `latest` across majors');
+  // merges in a row before publishing. The version is part of the step — for
+  // every global install in every workflow (wrangler too, in three jobs).
+  test('every global npm install in the workflows names an exact version', () {
+    final installs = <String>[];
+    for (final f
+        in Directory('../.github/workflows').listSync().whereType<File>().where(
+          (f) => f.path.endsWith('.yml') || f.path.endsWith('.yaml'),
+        )) {
+      for (final line in f.readAsLinesSync()) {
+        if (line.trimLeft().startsWith('#')) continue;
+        for (final m in RegExp(
+          r'npm (?:install|i) -g ((?:\S+\s*)+)',
+        ).allMatches(line)) {
+          for (final pkg in m.group(1)!.trim().split(RegExp(r'\s+'))) {
+            if (pkg.startsWith('-')) continue;
+            installs.add('${f.uri.pathSegments.last}: $pkg');
+          }
+        }
+      }
     }
+    expect(installs, isNotEmpty);
+    expect(
+      installs.where((i) => i.contains('@sentry/cli')),
+      isNotEmpty,
+      reason: 'deploy-web uploads source maps',
+    );
+    final unpinned = installs
+        .where((i) => !RegExp(r'@\d+\.\d+\.\d+$').hasMatch(i))
+        .toList();
+    expect(
+      unpinned,
+      isEmpty,
+      reason: 'an unpinned global install follows `latest` across majors',
+    );
+  });
+
+  test('the three Wrangler installs agree on one version', () {
+    final versions = RegExp(r'npm install -g wrangler@(\S+)')
+        .allMatches(_code)
+        .map((m) => m.group(1))
+        .toList();
+    expect(versions, hasLength(3), reason: 'deploy-web, qa-preview, qa-web');
+    expect(versions.toSet(), hasLength(1));
   });
 }
