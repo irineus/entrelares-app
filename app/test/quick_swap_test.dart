@@ -119,7 +119,7 @@ void main() {
     expect(swapButton(2), findsOneWidget);
 
     await longPressDay(tester, days[1]);
-    expect(find.byIcon(Icons.swap_horiz), findsNothing);
+    expect(_swapButton, findsNothing);
     expect(find.text(pt.format(K.selectionEdit, [3])), findsOneWidget);
 
     await longPressDay(tester, days[3]);
@@ -140,7 +140,7 @@ void main() {
 
     await longPressDay(tester, days[0]);
     await longPressDay(tester, days[1]);
-    expect(find.byIcon(Icons.swap_horiz), findsNothing);
+    expect(_swapButton, findsNothing);
     expect(find.text(pt.format(K.selectionEdit, [2])), findsOneWidget);
   });
 
@@ -157,7 +157,13 @@ void main() {
 
     await longPressDay(tester, days[0]);
     await longPressDay(tester, days[1]);
-    expect(find.byIcon(Icons.swap_horiz), findsNothing);
+    expect(_swapButton, findsNothing);
     expect(find.text(pt.format(K.selectionResolve, [1])), findsOneWidget);
   });
 }
+
+/// The selection bar's Trocar button. Since U-72 the same ⇄ icon marks a
+/// swapped day in the grid and the legend, so the icon alone no longer
+/// names the button.
+Finder get _swapButton => find.ancestor(
+    of: find.byIcon(Icons.swap_horiz), matching: find.byType(OutlinedButton));

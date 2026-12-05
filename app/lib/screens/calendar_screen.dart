@@ -4583,7 +4583,7 @@ class _DayCell extends StatelessWidget {
     final initial = parentInitial(assignment, views);
     final assigned = paint is! DayUnassigned;
     // U-72: the swap is a MARK on the real carer's colour — a dashed border
-    // instead of the slot's solid one, and the swap icon beside the avatar.
+    // instead of the slot's solid one, and the swap icon on the avatar's corner.
     // A split day (F-07) is swapped when any of its lanes is.
     final swapMark = (paint is DaySlot && paint.swapped) ||
         (split &&
@@ -4818,7 +4818,7 @@ class _DayCell extends StatelessWidget {
             ),
           ),
           // Drawn over the fill. The selected/today ring outranks it (both
-          // sit on the cell's edge); U-72's swap icon beside the avatar is
+          // sit on the cell's edge); U-72's swap icon on the avatar's corner is
           // what keeps the swap readable on those two cells.
           if (swapMark && !isSelected && !isToday)
             CustomPaint(
@@ -4849,16 +4849,19 @@ class _DayCell extends StatelessWidget {
   static const double _swapBorderWidth = DayCellType.ring;
 }
 
-/// U-72 — the swap icon (⇄) on the END side of the day's avatar, half over
-/// its edge. The avatar row is the one line of the cell that holds nothing
-/// else: the corners belong to the selection check and the agenda mark, the
-/// bottom line to the handoff time or the frozen mark. So the icon collides
-/// with nothing at either cell step, and it survives the today and selected
-/// rings that cover the dashed border.
+/// U-72 — the swap icon (⇄) on the avatar's TOP-START corner, centred on the
+/// circle's 45° point so it reads as a badge of the avatar (owner's preview,
+/// 05/12/2026: moved there from the end side and made a little smaller).
+/// The corners of the CELL belong to the selection check and the agenda mark,
+/// the bottom line to the handoff time or the frozen mark; the avatar's own
+/// corner collides with none of them, and the icon survives the today and
+/// selected rings that cover the dashed border.
 ///
-/// The avatar keeps its own size: the badge overflows to the side (no layout
-/// change, so the U-28/U-39 height budget is untouched), drawn on a disc of
-/// the card surface so the icon reads on any carer's fill.
+/// The avatar keeps its own size: the badge overflows the avatar's box
+/// sideways and, at most by [DayCellType.gap], upwards — no layout change,
+/// so the U-28/U-39 height budget is untouched and the day number above is
+/// never touched. Drawn on a disc of the card surface so the icon reads on
+/// any carer's fill.
 class _SwapBadged extends StatelessWidget {
   final bool swapped;
   final double avatarRadius;
@@ -4876,10 +4879,13 @@ class _SwapBadged extends StatelessWidget {
     required this.child,
   });
 
-  /// The disc's diameter for an avatar of [radius]: 10 dp beside the compact
-  /// 18 dp avatar, 13 dp beside the comfortable 24 dp one. A mark, not text —
-  /// fixed dp, never scaled with the reader's font.
-  static double diameterFor(double radius) => radius * 1.1;
+  /// The disc's diameter for an avatar of [radius]: about 8.5 dp on the
+  /// compact 18 dp avatar, 11.4 dp on the comfortable 24 dp one. A mark, not
+  /// text — fixed dp, never scaled with the reader's font.
+  static double diameterFor(double radius) => radius * 0.95;
+
+  /// The circle's 45° point, measured from the avatar box's corner.
+  static double _cornerInset(double radius) => radius * (1 - math.sqrt1_2);
 
   @override
   Widget build(BuildContext context) {
@@ -4894,16 +4900,18 @@ class _SwapBadged extends StatelessWidget {
         children: [
           Positioned.fill(child: child),
           PositionedDirectional(
-            // Centred on the avatar's end edge, vertically in its middle.
-            start: side - d / 2,
-            top: avatarRadius - d / 2,
+            // Centred on the top-start 45° point of the circle; never higher
+            // than the gap under the day number.
+            start: _cornerInset(avatarRadius) - d / 2,
+            top: math.max(
+                _cornerInset(avatarRadius) - d / 2, -DayCellType.gap),
             child: Container(
               key: badgeKey,
               width: d,
               height: d,
               decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Icon(Icons.swap_horiz, size: d * 0.85, color: ink),
+              child: Icon(Icons.swap_horiz, size: d * 0.9, color: ink),
             ),
           ),
         ],

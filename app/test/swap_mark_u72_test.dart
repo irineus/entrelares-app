@@ -1,6 +1,6 @@
 // U-72 (owner, 05/12/2026) — a swapped day keeps the colour of whoever HAS
 // it, and the swap becomes a MARK: a strong dashed border in the carer's own
-// strong shade plus a swap icon (⇄) beside the avatar. The amber identity the
+// strong shade plus a swap icon (⇄) on the avatar's top-start corner. The amber identity the
 // swapped day had until then is gone from the calendar, the legend, the Hoje
 // card and the day sheet.
 //
@@ -268,6 +268,24 @@ void main() {
         expect(cell.contains(badge.topLeft) && cell.contains(badge.bottomRight),
             isTrue,
             reason: 'day $day: badge $badge outside the cell $cell');
+        // On the avatar's top-start corner (owner's preview, 05/12/2026),
+        // and clear of the day number above it.
+        final avatar = tester.getRect(find.descendant(
+            of: find.ancestor(of: _badge(day), matching: find.byType(Stack))
+                .first,
+            matching: find.byType(DayCellAvatar)));
+        expect(badge.center.dx, lessThan(avatar.center.dx),
+            reason: 'day $day: badge not on the start side');
+        expect(badge.center.dy, lessThan(avatar.center.dy),
+            reason: 'day $day: badge not on the top half');
+        final number = tester.getRect(find
+            .descendant(
+                of: find.ancestor(of: _badge(day), matching: find.byType(InkWell))
+                    .first,
+                matching: find.text('$day'))
+            .first);
+        expect(badge.top, greaterThanOrEqualTo(number.bottom - 0.01),
+            reason: 'day $day: badge $badge over the number $number');
       }
     });
   }

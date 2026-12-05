@@ -470,7 +470,7 @@ regras e ~0% do visual — por um sistema de tokens. O que ela estabelece:
   (paridade), e com a textura o grid é legível sem visão de cores nenhuma. O dia
   **trocado** fica na cor de quem TEM o dia (o responsável real) e diz a troca com uma
   MARCA — borda tracejada grossa no tom forte dessa cor (`AppTokens.swapInk`) e o ícone ⇄
-  ao lado do avatar; a chave *Trocado* da legenda, do card Hoje e da folha do dia é neutra
+  no canto superior esquerdo do avatar; a chave *Trocado* da legenda, do card Hoje e da folha do dia é neutra
   e tracejada (U-72, 05/12/2026). Até ali o dia trocado era âmbar inteiro e só a inicial
   dizia de quem era; o âmbar ficou só na marca (`AppTokens.brandAmber`, splash e ícone).
 - **Doze componentes compartilhados** em `lib/widgets/ui/` (barril `ui.dart`): cabeçalho de
