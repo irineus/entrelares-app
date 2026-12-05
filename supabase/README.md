@@ -2701,7 +2701,9 @@ take `latest`, and `@sentry/cli` **4.0.0** (04/12/2026) is a different tool. Its
 `sentry`, not `sentry-cli`, so `deploy-web` failed with *"sentry-cli: command not found"* on the
 merges of #442 and #444, before the publish. `web.entrelares.app` stayed on the previous build
 until the pin shipped. `gate_proof_test` refuses an unpinned install. Moving to 4.x means
-re-checking the three calls above against the new tool.
+re-checking the three calls above against the new tool. The same rule holds for `wrangler`, pinned at **4.171.0** in its three installs
+(`deploy-web`, `qa-preview`, `qa-web`) — the version the green deploys of 05/12/2026 used. The test
+now refuses ANY unpinned `npm install -g` in the workflows, and the three `wrangler` pins must agree.
 
 **No `sourcemaps inject`.** It stamps debug ids into the bundle and expects the events to carry
 them back, which a hand-written client does not send. Matching here is by release + URL, which is
