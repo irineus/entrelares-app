@@ -19,6 +19,7 @@ import '../services/admin_mode.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_status.dart';
 import '../services/custody_data_source.dart';
+import '../services/pending_preview_reader.dart';
 import '../services/offline_cache.dart';
 import '../theme/slot_pattern.dart';
 import '../theme/tokens.dart';
@@ -26,6 +27,7 @@ import '../widgets/account_button.dart';
 import '../widgets/admin_mode_offer.dart';
 import '../widgets/calendar_export_sheet.dart';
 import '../widgets/app_l10n.dart';
+import '../widgets/pending_summary_launcher.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/day_agenda.dart';
 import '../widgets/slot_pill.dart';
@@ -160,6 +162,11 @@ class CalendarScreen extends StatefulWidget {
   /// ([PendingPreviewRules.fromToken]). Consumed like [planRequest].
   final ValueNotifier<String?>? previewRequest;
 
+  /// F-117: "Enviar resumo" on the Hoje card (when nothing waits for MY
+  /// answer — the card's one line) and under the preview's banner. Null
+  /// hides both.
+  final PendingSummaryActions? pendingSummary;
+
   /// F-59: this device's push, read for the *Ativar notificações* strip under
   /// the Hoje card. Null (tests, a host without push) shows no strip.
   final PushService? push;
@@ -203,6 +210,10 @@ class CalendarScreen extends StatefulWidget {
   static const previewEntryKey = Key('calendar-preview-entry');
   static const previewBannerKey = Key('calendar-preview-banner');
 
+  /// F-117: the Hoje card's and the preview's "Enviar resumo".
+  static const summaryStripKey = Key('calendar-summary-strip');
+  static const previewSummaryKey = Key('calendar-preview-summary');
+
   const CalendarScreen(
       {super.key,
       required this.dataSource,
@@ -227,7 +238,8 @@ class CalendarScreen extends StatefulWidget {
       this.systemStripShowing,
       this.planRequest,
       this.dayRequest,
-      this.previewRequest});
+      this.previewRequest,
+      this.pendingSummary});
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -284,6 +296,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// U-60: every open request waiting for MY answer, any date — the Hoje
   /// card names them (it was only a badge on the Comunicação tab).
   List<SwapRequest> _pendingForMe = const [];
+
+  /// F-117: the requests I sent (any status; the entries keep the open
+  /// ones) — read only when the host offers the summary.
+  List<SwapRequest> _mySent = const [];
 
   /// F-52: yesterday's row, for the "who handed over today" end of the sender
   /// rule. Fetched on its own because `_upcoming` starts at today.
@@ -645,33 +661,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       _readPreviewInputs() async {
     final ds = widget.dataSource;
     final open = await ds.fetchOpenRequests();
-    final logIds = [
-      for (final r in open)
-        if (r.isRevertPending && r.preEditLogId != null) r.preEditLogId!,
-    ];
-    final snapshots = logIds.isEmpty
-        ? const <int, Object?>{}
-        : await ds.fetchPreEditSnapshots(logIds);
-    return (
-      open: open,
-      requests: [
-        for (final r in open)
-          PreviewRequest(
-            id: r.id,
-            date: r.scheduleDate,
-            scheduleId: r.scheduleId,
-            isRevert: r.isRevertPending,
-            proposedActualParentId: r.proposedActualParentId,
-            proposedHandoffTime: r.proposedHandoffTime,
-            revertPlan: r.isRevertPending
-                ? revertRestorePlan(
-                    hasPreEditLogId: r.preEditLogId != null,
-                    oldData: snapshots[r.preEditLogId],
-                    revertNotes: r.revertNotes)
-                : const RevertClearActualOnly(),
-          ),
-      ],
-    );
+    return (open: open, requests: await PendingPreviewReader.read(ds, open));
   }
 
   /// Reads [month]'s eve once. Best-effort: without it day 1 reads as a
@@ -847,6 +837,35 @@ class _CalendarScreenState extends State<CalendarScreen>
             : l.format(KApp.previewBannerMany, [total, inMonth]),
         actionLabel: l[KApp.previewExit],
         onAction: _exitPreview,
+      ),
+    );
+  }
+
+  /// F-117: under the preview's banner, while I have requests waiting for
+  /// someone — the picture just seen, sent to whoever must answer.
+  Widget? _previewSummary(Localization l) {
+    final me = _ownProfile;
+    if (widget.pendingSummary == null || me == null || me.isViewer) {
+      return null;
+    }
+    final entries =
+        PendingSummaryLauncher.entries(_openRequests, me.id, _members);
+    if (entries.isEmpty) return null;
+    final single = entries.length == 1 ? entries.single : null;
+    final name = single?.firstName ?? '';
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: Spacing.md),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: CalendarScreen.previewSummaryKey,
+          icon: const Icon(Icons.forward_to_inbox_outlined),
+          label: Text(name.isEmpty
+              ? l[KApp.pendingSummarySend]
+              : l.format(KApp.pendingSummarySendTo, [name])),
+          onPressed: () => _openSummary(PendingSummaryRules.fromPreview,
+              targetId: single?.targetId),
+        ),
       ),
     );
   }
@@ -1333,7 +1352,14 @@ class _CalendarScreenState extends State<CalendarScreen>
     final pendingForMeF = ownProfile != null && !ownProfile.isViewer
         ? _orKeep(() => ds.fetchPendingForMe(ownProfile.id), _pendingForMe)
         : Future.value(const <SwapRequest>[]);
-    await Future.wait([openInvitationF, pendingForMeF]);
+    // F-117: best-effort too — the line is an offer, never a reason for
+    // the calendar not to draw.
+    final mySentF = ownProfile != null &&
+            !ownProfile.isViewer &&
+            widget.pendingSummary != null
+        ? _orKeep(() => ds.fetchSentRequests(ownProfile.id), _mySent)
+        : Future.value(const <SwapRequest>[]);
+    await Future.wait([openInvitationF, pendingForMeF, mySentF]);
 
     return _ContextData(
       members: members,
@@ -1345,6 +1371,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       children: await childrenF,
       yesterdayRows: await yesterdayRowsF,
       pendingForMe: await pendingForMeF,
+      mySent: await mySentF,
       todayNotices: await todayNoticesF,
       yesterdayRow: await yesterdayRowF,
     );
@@ -1419,6 +1446,7 @@ class _CalendarScreenState extends State<CalendarScreen>
             for (final r in ctx.pendingForMe)
               if (!dateOnly(r.scheduleDate).isBefore(dateOnly(_today))) r
           ]..sort((a, b) => a.scheduleDate.compareTo(b.scheduleDate));
+          _mySent = ctx.mySent;
           _yesterdayRow = ctx.yesterdayRow;
           _lastPlannedDay = ctx.lastPlannedDay;
           _openInvitation = ctx.openInvitation;
@@ -3126,7 +3154,50 @@ class _CalendarScreenState extends State<CalendarScreen>
   Widget? _requestStrips(BuildContext context) {
     final waiting = _waitingForMe;
     return _pendingTodayStrip(context, others: waiting.length) ??
-        _requestStrip(context);
+        _requestStrip(context) ??
+        _summaryStrip(context);
+  }
+
+  /// F-117 (owner, 05/12/2026): when nothing waits for MY answer, the card's
+  /// one line offers the summary of what waits for someone else's — one
+  /// person named, several counted (the launcher then asks to whom).
+  Widget? _summaryStrip(BuildContext context) {
+    final actions = widget.pendingSummary;
+    final me = _ownProfile;
+    if (_loading || actions == null || me == null || me.isViewer) return null;
+    final entries = PendingSummaryLauncher.entries(_mySent, me.id, _members);
+    if (entries.isEmpty) return null;
+    final l = AppL10n.of(context).l;
+    final single = entries.length == 1 ? entries.single : null;
+    final total = entries.fold<int>(0, (n, e) => n + e.count);
+    final name = single?.firstName ?? '';
+    final message = single == null || name.isEmpty
+        ? l.format(KApp.pendingSummaryTodayManyPeople, [total])
+        : single.count == 1
+            ? l.format(KApp.pendingSummaryTodayOne, [name])
+            : l.format(KApp.pendingSummaryTodayMany, [single.count, name]);
+    return AppStripLine(
+      key: CalendarScreen.summaryStripKey,
+      tone: context.tokens.info,
+      icon: Icons.forward_to_inbox_outlined,
+      message: message,
+      actionLabel: l[KApp.pendingSummarySend],
+      onAction: () => _openSummary(PendingSummaryRules.fromToday,
+          targetId: single?.targetId),
+    );
+  }
+
+  void _openSummary(String from, {int? targetId}) {
+    final actions = widget.pendingSummary;
+    if (actions == null) return;
+    PendingSummaryLauncher.open(
+      context,
+      dataSource: widget.dataSource,
+      actions: actions,
+      analytics: widget.analytics,
+      from: from,
+      targetId: targetId,
+    );
   }
 
   /// The requests waiting for MY answer, today's own request left out (it has
@@ -3965,6 +4036,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           const Divider(height: 1),
           if (_perChild) _laneChips(l),
           if (_preview) _previewBanner(l),
+          if (_preview) ?_previewSummary(l),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -5381,6 +5453,7 @@ class _ContextData {
     required this.children,
     required this.yesterdayRows,
     required this.pendingForMe,
+    required this.mySent,
     required this.todayNotices,
     required this.yesterdayRow,
   });
@@ -5394,6 +5467,7 @@ class _ContextData {
   final List<Child> children;
   final List<CareSchedule> yesterdayRows;
   final List<SwapRequest> pendingForMe;
+  final List<SwapRequest> mySent;
   final List<DayNotice> todayNotices;
   final CareSchedule? yesterdayRow;
 }

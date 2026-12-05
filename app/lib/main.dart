@@ -79,6 +79,7 @@ import 'theme/app_theme.dart';
 import 'widgets/app_l10n.dart';
 import 'widgets/app_snack.dart';
 import 'widgets/chat_view.dart';
+import 'widgets/pending_summary_launcher.dart';
 import 'widgets/app_width_cap.dart';
 import 'widgets/app_splash.dart';
 import 'widgets/onboarding.dart';
@@ -554,6 +555,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                 }
                 return CalendarScreen(
                   dataSource: _dataSource,
+                  // F-117: the Hoje card's and the preview's "Enviar resumo".
+                  pendingSummary: const PendingSummaryActions(),
                   connectivity: appConnectivity,
                   offlineCache: _offlineCache,
                   adminMode: _adminMode,
@@ -761,6 +764,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                         onOpenDay: _openDay,
                         // F-115: "Ver no calendário como fica".
                         onOpenPreview: _openPreview,
+                        // F-117: "Enviar resumo para {nome}" in Enviadas.
+                        pendingSummary: const PendingSummaryActions(),
                         onOpenAuditTrail: (id) => _openAuditTrail('$id'),
                         // U-65: "Abrir a Conversa" — the Comunicação's own
                         // tab, re-applied by a fresh nonce.
