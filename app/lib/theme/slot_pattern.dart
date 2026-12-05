@@ -80,8 +80,9 @@ class SlotPatternPainter extends CustomPainter {
   bool? hitTest(Offset position) => false;
 }
 
-/// A dashed rounded border — what an approved swap wears instead of a colour
-/// of its own (web parity: `.swapped` is amber with `2px dashed`).
+/// A dashed rounded border — what an approved swap wears. Since U-72 the swap
+/// has no colour of its own: the cell keeps the real carer's slot, and this
+/// border (with the swap icon) is the whole signal.
 class DashedBorderPainter extends CustomPainter {
   final Color color;
   final double radius;
@@ -168,7 +169,7 @@ class SlotSwatch extends StatelessWidget {
           if (dashedBorder)
             CustomPaint(
               painter: DashedBorderPainter(
-                color: slot.tone.border,
+                color: AppTokens.swapInk(slot.tone),
                 radius: Radii.sm,
               ),
             ),

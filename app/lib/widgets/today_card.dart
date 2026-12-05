@@ -1,6 +1,7 @@
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/slot_pattern.dart';
 import '../theme/tokens.dart';
 import 'app_l10n.dart';
 import 'ui/ui.dart';
@@ -388,10 +389,14 @@ class TodayCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis),
                   if (responsibleRole != null)
                     _pill(context, responsibleRole!, responsible),
+                  // U-72: the swap is neutral and dashed, as in the legend
+                  // and the day sheet — no amber left in the app.
                   if (glance.isSwapped)
                     _pill(context, l[K.cardSwappedBadge],
-                        context.tokens.swapped,
-                        icon: Icons.swap_horiz),
+                        context.tokens.swapKey,
+                        icon: Icons.swap_horiz,
+                        dashed: true,
+                        key: const ValueKey('today-swapped')),
                   if (glance.handoffTime != null)
                     _pill(
                         context,
@@ -413,13 +418,14 @@ class TodayCard extends StatelessWidget {
   /// sits on. This one uses the solid at low opacity, so it reads as raised out
   /// of the band rather than as a hole in it.
   Widget _pill(BuildContext context, String text, SlotColors slot,
-          {IconData? icon}) =>
-      Container(
+          {IconData? icon, bool dashed = false, Key? key}) {
+    final pill = Container(
+        key: dashed ? null : key,
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.sm, vertical: Spacing.xs / 2),
         decoration: BoxDecoration(
           color: slot.tone.solid.withValues(alpha: 0.14),
-          border: Border.all(color: slot.tone.border),
+          border: dashed ? null : Border.all(color: slot.tone.border),
           borderRadius: BorderRadius.circular(Radii.lg),
         ),
         child: Row(
@@ -444,6 +450,14 @@ class TodayCard extends StatelessWidget {
           ],
         ),
       );
+    if (!dashed) return pill;
+    return CustomPaint(
+      key: key,
+      foregroundPainter: DashedBorderPainter(
+          color: AppTokens.swapInk(slot.tone), radius: Radii.lg),
+      child: pill,
+    );
+  }
 
   Widget _noResponsibleRow(BuildContext context, Localization l) => Row(
         children: [

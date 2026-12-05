@@ -80,12 +80,11 @@ const double _daySpacing = 3;
 /// text beside a compact text button, plus its top gap.
 const double _emptyStripHeight = 48;
 
-/// U-27 — the F-27 slot palette now lives in [AppTokens.slots], with a
-/// [SlotPattern] alongside each hue and a dark set that did not exist before.
-/// "Trocado" is the web's amber with a DASHED border, which is also what frees
-/// the rose for a role again.
+/// U-27 — the F-27 slot palette lives in [AppTokens.slots], with a
+/// [SlotPattern] alongside each hue and a dark set. U-72: a swapped day is the
+/// REAL carer's slot ([DaySlot.swapped] marks it) — the amber identity it had
+/// until then is gone from the calendar.
 SlotColors _slotOf(BuildContext context, DayPaint paint) => switch (paint) {
-      DaySwapped() => context.tokens.swapped,
       DaySlot(slot: final s) => context.tokens.slot(s),
       DayUnassigned() => context.tokens.slot(0),
     };
@@ -3988,24 +3987,32 @@ class _Legend extends StatelessWidget {
                 );
               }),
             if (showSwapKey)
+              // U-72: a NEUTRAL key — the swap has no colour of its own; the
+              // cell keeps the carer's and wears the dashed border and ⇄.
               _key(context,
-                  slot: context.tokens.swapped, label: swapLabel, dashed: true),
+                  key: const ValueKey('legend-swap-key'),
+                  slot: context.tokens.swapKey,
+                  label: swapLabel,
+                  dashed: true,
+                  icon: Icons.swap_horiz),
           ],
         );
       }),
     );
   }
 
-  /// The swap key's width — the [SlotPill] with [Spacing.sm] each side.
+  /// The swap key's width — the [SlotPill] with [Spacing.sm] each side, and
+  /// (U-72) its swap icon plus the gap after it.
   static double _swapKeyWidth(BuildContext context, String label) {
+    final style = Theme.of(context).textTheme.labelSmall;
     final painter = TextPainter(
-      text: TextSpan(
-          text: label, style: Theme.of(context).textTheme.labelSmall),
+      text: TextSpan(text: label, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = painter.width + 2 * Spacing.sm + 2;
+    final icon = (style?.fontSize ?? 12) + 2 + Spacing.xs;
+    final width = painter.width + icon + 2 * Spacing.sm + 2;
     painter.dispose();
     return width.ceilToDouble();
   }
@@ -4015,14 +4022,22 @@ class _Legend extends StatelessWidget {
   ///
   /// U-28 QA replaced a swatch-plus-label pair with this. The pill IS the
   /// colour, so carrying a separate swatch beside it said the same thing twice
-  /// and spent width the legend cannot spare. The swapped key keeps its dashed
-  /// outline — that border is the signal, not the fill. U-25 moved the pill to
+  /// and spent width the legend cannot spare. The swapped key (neutral since
+  /// U-72) keeps its dashed outline — that border is the signal, not the fill. U-25 moved the pill to
   /// [SlotPill], so the day sheet's chips are the same shape.
   Widget _key(BuildContext context,
-          {required SlotColors slot,
+          {Key? key,
+          required SlotColors slot,
           required String label,
-          bool dashed = false}) =>
-      SlotPill(slot: slot, label: label, height: 22, dashed: dashed);
+          bool dashed = false,
+          IconData? icon}) =>
+      SlotPill(
+          key: key,
+          slot: slot,
+          label: label,
+          height: 22,
+          dashed: dashed,
+          icon: icon);
 }
 
 class _MonthGrid extends StatelessWidget {
@@ -4567,12 +4582,21 @@ class _DayCell extends StatelessWidget {
     }
     final initial = parentInitial(assignment, views);
     final assigned = paint is! DayUnassigned;
-    // The swap wears a dashed border instead of the slot's solid one — the
-    // border IS the signal, so it cannot be drawn twice.
-    final isSwapped = paint is DaySwapped;
+    // U-72: the swap is a MARK on the real carer's colour — a dashed border
+    // instead of the slot's solid one, and the swap icon on the avatar's corner.
+    // A split day (F-07) is swapped when any of its lanes is.
+    final swapMark = (paint is DaySlot && paint.swapped) ||
+        (split &&
+            lanes.any((r) => isSwapped(DayAssignment(
+                scheduledParentId: r.scheduledParentId,
+                actualParentId: r.actualParentId))));
 
     final primary = Theme.of(context).colorScheme.primary;
     final tokens = context.tokens;
+    // The marks' ink: the carer's strong shade on a one-carer cell; a split
+    // cell stands on several tones, so its border is the text ink (textMuted
+    // measured 2.87:1 on the orange band — under 1.4.11's 3:1).
+    final swapInk = split ? tokens.text : AppTokens.swapInk(slot.tone);
     final l = AppL10n.of(context).l;
 
     // U-29 — the cell says to a screen reader what it paints for everyone
@@ -4608,7 +4632,7 @@ class _DayCell extends StatelessWidget {
         responsibleName
       else if (!assigned)
         l[K.calAriaNoResponsible],
-      if (isSwapped) l[K.calSwapped],
+      if (swapMark) l[K.calSwapped],
       if (frozenMark != null)
         frozenMark!.label
       else if (day?.handoffTime != null)
@@ -4661,7 +4685,7 @@ class _DayCell extends StatelessWidget {
                   : isToday
                       ? Border.all(color: tokens.text, width: 2.5)
                       : Border.all(
-                          color: assigned && !isSwapped && !split
+                          color: assigned && !swapMark && !split
                               ? slot.tone.border
                               : tokens.outline),
             ),
@@ -4710,16 +4734,23 @@ class _DayCell extends StatelessWidget {
                         avatarDiameter: type.avatarRadius * 2,
                       )
                     else
-                      DayCellAvatar(
-                        radius: type.avatarRadius,
-                        color: assigned ? slot.tone.solid : Colors.transparent,
-                        child: Text(initial,
-                            style: TextStyle(
-                                fontSize: type.initial,
-                                height: 1,
-                                color: assigned
-                                    ? slot.tone.onSolid
-                                    : Theme.of(context).hintColor)),
+                      _SwapBadged(
+                        swapped: swapMark,
+                        avatarRadius: type.avatarRadius,
+                        colors: tokens.swapBadge(slot.tone),
+                        badgeKey: ValueKey('cell-swap-${date.day}'),
+                        child: DayCellAvatar(
+                          radius: type.avatarRadius,
+                          color:
+                              assigned ? slot.tone.solid : Colors.transparent,
+                          child: Text(initial,
+                              style: TextStyle(
+                                  fontSize: type.initial,
+                                  height: 1,
+                                  color: assigned
+                                      ? slot.tone.onSolid
+                                      : Theme.of(context).hintColor)),
+                        ),
                       ),
                     // U-29 round 4 (owner): the same breath the date already
                     // gets above the avatar — without it the time sat glued to
@@ -4785,12 +4816,16 @@ class _DayCell extends StatelessWidget {
               ),
             ),
           ),
-          // Drawn over the fill so it survives the selected/today border,
-          // which is the one thing allowed to outrank it.
-          if (isSwapped && !isSelected && !isToday)
+          // Drawn over the fill. The selected/today ring outranks it (both
+          // sit on the cell's edge); U-72's swap icon on the avatar's corner is
+          // what keeps the swap readable on those two cells.
+          if (swapMark && !isSelected && !isToday)
             CustomPaint(
+              key: ValueKey('cell-swap-border-${date.day}'),
               painter: DashedBorderPainter(
-                  color: slot.tone.border, radius: Radii.md),
+                  color: swapInk,
+                  radius: Radii.md,
+                  strokeWidth: _swapBorderWidth),
             ),
           // The web's corner mark on selected cells.
           if (isSelected)
@@ -4806,6 +4841,85 @@ class _DayCell extends StatelessWidget {
 
   /// Material 3's hover state layer: 8 % of the content colour.
   static const double _hoverAlpha = 0.08;
+
+  /// U-72: the swap's dashed border — the "today" ring's weight, so the mark
+  /// reads at a glance on a tinted cell (it was 2 dp in the slot's pale
+  /// border tone, under 3:1 everywhere).
+  static const double _swapBorderWidth = DayCellType.ring;
+}
+
+/// U-72 — the swap icon (⇄) on the avatar's TOP-START corner, centred on the
+/// circle's 45° point so it reads as a badge of the avatar (owner's preview,
+/// 05/12/2026: moved there from the end side and made a little smaller).
+/// The corners of the CELL belong to the selection check and the agenda mark,
+/// the bottom line to the handoff time or the frozen mark; the avatar's own
+/// corner collides with none of them, and the icon survives the today and
+/// selected rings that cover the dashed border.
+///
+/// The avatar keeps its own size: the badge overflows the avatar's box
+/// sideways and, at most by [DayCellType.gap], upwards — no layout change,
+/// so the U-28/U-39 height budget is untouched and the day number above is
+/// never touched. The disc's colours and its thin ring are the tokens'
+/// ([AppTokens.swapBadge]): they differ by theme, by the owner's preview.
+class _SwapBadged extends StatelessWidget {
+  final bool swapped;
+  final double avatarRadius;
+  final SwapBadgeColors colors;
+  final Key badgeKey;
+  final Widget child;
+
+  const _SwapBadged({
+    required this.swapped,
+    required this.avatarRadius,
+    required this.colors,
+    required this.badgeKey,
+    required this.child,
+  });
+
+  /// The disc's diameter for an avatar of [radius]: about 8.5 dp on the
+  /// compact 18 dp avatar, 11.4 dp on the comfortable 24 dp one. A mark, not
+  /// text — fixed dp, never scaled with the reader's font.
+  static double diameterFor(double radius) => radius * 0.95;
+
+  /// The circle's 45° point, measured from the avatar box's corner.
+  static double _cornerInset(double radius) => radius * (1 - math.sqrt1_2);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!swapped) return child;
+    final d = diameterFor(avatarRadius);
+    final side = avatarRadius * 2;
+    return SizedBox(
+      width: side,
+      height: side,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: child),
+          PositionedDirectional(
+            // Centred on the top-start 45° point of the circle; never higher
+            // than the gap under the day number.
+            start: _cornerInset(avatarRadius) - d / 2,
+            top: math.max(
+                _cornerInset(avatarRadius) - d / 2, -DayCellType.gap),
+            child: Container(
+              key: badgeKey,
+              width: d,
+              height: d,
+              decoration: BoxDecoration(
+                color: colors.fill,
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: colors.ring, width: AppTokens.swapBadgeRing),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.swap_horiz, size: d * 0.9, color: colors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// F-07 (owner's QA, 29/09/2026) — the split day's columns: one per carer,

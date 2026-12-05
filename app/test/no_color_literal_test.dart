@@ -128,7 +128,7 @@ void main() {
             reason: 'an ACTIVE carer wears colour and an initial, never a '
                 'hatch (slot $i)');
       }
-      expect(AppTokens.light.swapped.pattern, SlotPattern.none,
+      expect(AppTokens.light.swapKey.pattern, SlotPattern.none,
           reason: 'the swapped day is a dashed BORDER, so a fill texture '
               'would be a second signal saying the same thing');
       expect(AppTokens.dark.slots.map((s) => s.pattern).toList(),
@@ -137,11 +137,17 @@ void main() {
               'the theme.');
     });
 
-    test('the swap does not reuse a role colour', () {
-      // The rose #E11D48 was the swap colour before U-27 and is a ROLE now.
-      final roleSolids =
-          AppTokens.light.slots.map((s) => s.tone.solid).toSet();
-      expect(roleSolids.contains(AppTokens.light.swapped.tone.solid), isFalse);
+    test('U-72: the swap has no colour of its own — its key is neutral', () {
+      // Until U-72 the swapped day was an amber identity (and, before U-27,
+      // the rose that is a ROLE now). The cell keeps the real carer's colour
+      // and the key outside the grid is the neutral tone, so no carer's hue
+      // and no amber can be read as "swapped".
+      for (final t in [AppTokens.light, AppTokens.dark]) {
+        expect(t.swapKey.tone, same(t.neutral));
+        final hues = t.slots.map((s) => s.tone.solid).toSet();
+        expect(hues.contains(t.brandAmber), isFalse,
+            reason: 'the brand amber is not a carer colour either');
+      }
     });
 
     test('amber carries dark text in both themes', () {

@@ -4,7 +4,8 @@
 THE MARK (owner's concept, 26/08/2026): a calendar card whose DAY CELLS draw
 the product's founding image — two interlocked houses. The blue house and the
 amber house wear the calendar's own day colours (slot 1 and the swapped
-amber), the cells where they interlace are rose `#E11D48` (slot 2), each house
+amber — since U-72, 05/12/2026, the calendar no longer paints amber and the
+token is `brandAmber`, the mark's alone; the art did not change), the cells where they interlace are rose `#E11D48` (slot 2), each house
 keeps a card-coloured "door" (an empty day), and the today ring sits on one of
 the SHARED days. Launcher background: brand indigo `#4F46E5` (option A, then
 concept V1 of the U-29 icon review).
@@ -60,7 +61,7 @@ BRAND = APP / "assets" / "brand"
 
 INDIGO = (0x4F, 0x46, 0xE5)   # tokens: accent.solid (light) — the background
 BLUE = (0x1D, 0x4E, 0xD8)     # tokens: slot 1 solid — the first house
-AMBER = (0xD9, 0x77, 0x06)    # tokens: swapped solid — the second house
+AMBER = (0xD9, 0x77, 0x06)    # tokens: brandAmber (the swapped solid until U-72) — the second house
 ROSE = (0xE1, 0x1D, 0x48)     # tokens: slot 2 solid — the interlace
 OUTLINE = (0xE5, 0xE7, 0xEB)  # tokens: outline — the card header chrome
 EMPTY = (0xEE, 0xF1, 0xF5)    # a step under outline — the vacant days

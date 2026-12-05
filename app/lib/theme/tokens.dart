@@ -33,8 +33,9 @@ import 'package:material_ui/material_ui.dart';
 /// Texture now says ONE thing — this member is not here any more (slot 0). The
 /// non-chromatic vector the U-27 decision was protecting is still there and was
 /// always there: **every cell prints the carer's initial**, which distinguishes
-/// members with no colour vision at all. Swapped days keep their dashed amber
-/// border, which is a border and not a fill, so the two signals never collide.
+/// members with no colour vision at all. Swapped days wear a dashed border and
+/// a swap icon (U-72), which are marks and not a fill, so the two signals never
+/// collide.
 ///
 /// The unused values stay in the enum: [SlotPatternPainter] draws them all and
 /// is tested for them all, and this decision is exactly the kind that gets
@@ -69,8 +70,9 @@ class ToneColors {
       );
 }
 
-/// One calendar identity — a `color_slot` or the swapped day. The tone carries
-/// the colour; [pattern] carries the same information without it.
+/// One calendar identity — a `color_slot`. The tone carries the colour;
+/// [pattern] carries the same information without it. (Until U-72 the swapped
+/// day was an identity of its own, in amber.)
 @immutable
 class SlotColors {
   final ToneColors tone;
@@ -122,9 +124,22 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// — and, since U-28, the ONLY slot that carries a texture at all.
   final List<SlotColors> slots;
 
-  /// An approved swap. Amber with a DASHED border, the web's "Trocado"
-  /// convention — and the reason the rose `#E11D48` is free to be a role again.
-  final SlotColors swapped;
+  /// The brand mark's second house (`store/brand-icons.py`, `AMBER`) — the
+  /// splash draws the mark, so it reads this.
+  ///
+  /// U-72 (owner, 05/12/2026): until then this amber was ALSO the calendar's
+  /// swapped day (`swapped`), and the brand mark had taken it from there. The
+  /// calendar no longer paints amber — a swapped day keeps the real carer's
+  /// slot and says the swap with a dashed border and an icon — so the colour
+  /// stays here as the brand's, and nowhere in the calendar.
+  final Color brandAmber;
+
+  /// U-72 (owner's preview, 05/12/2026) — how the swap icon's disc is
+  /// painted ([swapBadge]): false = a disc of the card surface with the icon
+  /// in the carer's strong shade (light); true = a disc IN that strong shade
+  /// with the icon in the cell's own tint (dark, where a dark disc on a dark
+  /// cell hid the icon).
+  final bool swapBadgeOnInk;
 
   final Color skeletonBase;
   final Color skeletonHighlight;
@@ -147,7 +162,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.dangerBar,
     required this.dangerBarDeep,
     required this.slots,
-    required this.swapped,
+    required this.brandAmber,
+    required this.swapBadgeOnInk,
     required this.skeletonBase,
     required this.skeletonHighlight,
     required this.scrim,
@@ -159,6 +175,33 @@ class AppTokens extends ThemeExtension<AppTokens> {
       (index != null && index >= 0 && index < slots.length)
           ? slots[index]
           : slots[0];
+
+  /// U-72 — the "Trocado" key outside the grid (the legend, the Hoje card,
+  /// the day sheet): a NEUTRAL pill with a dashed outline and the swap icon.
+  /// The swap has no colour of its own any more; the colour is the carer's.
+  SlotColors get swapKey =>
+      SlotColors(tone: neutral, pattern: SlotPattern.none);
+
+  /// U-72 — the ink of a swapped day's marks (the dashed border and the swap
+  /// icon) on a cell painted in [tone]: the tone's `onContainer`, the strong
+  /// shade of the carer's own colour. Measured from the tokens (owner,
+  /// 05/12/2026): it clears 3:1 against the cell and the page in every slot
+  /// and both themes (worst 5.09), where `border` failed everywhere (1.31) and
+  /// `solid` failed the departed member's grey in dark (2.67).
+  static Color swapInk(ToneColors tone) => tone.onContainer;
+
+  /// U-72 — the swap icon's disc on a cell painted in [tone] (owner's
+  /// preview, 05/12/2026, both themes compared side by side). The icon and
+  /// the disc swap roles between the themes ([swapBadgeOnInk]); the thin ring
+  /// is the text colour in both — black in light, white in dark — which is
+  /// what lifts the disc off the avatar and the cell.
+  SwapBadgeColors swapBadge(ToneColors tone) => swapBadgeOnInk
+      ? SwapBadgeColors(
+          fill: swapInk(tone), ink: tone.container, ring: text)
+      : SwapBadgeColors(fill: surfaceAlt, ink: swapInk(tone), ring: text);
+
+  /// The ring's width around the swap icon's disc.
+  static const double swapBadgeRing = 1;
 
   // ---------------------------------------------------------------- light ---
 
@@ -293,16 +336,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
         pattern: SlotPattern.none,
       ),
     ],
-    swapped: SlotColors(
-      tone: ToneColors(
-        solid: Color(0xFFD97706),
-        onSolid: Color(0xFF111827),
-        container: Color(0xFFFEF3C7),
-        onContainer: Color(0xFF92400E),
-        border: Color(0xFFF59E0B),
-      ),
-      pattern: SlotPattern.none,
-    ),
+    brandAmber: Color(0xFFD97706),
+    swapBadgeOnInk: false,
     skeletonBase: Color(0xFFE5E7EB),
     skeletonHighlight: Color(0xFFF3F4F6),
     scrim: Color(0xB3000000),
@@ -420,16 +455,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
         pattern: SlotPattern.none,
       ),
     ],
-    swapped: SlotColors(
-      tone: ToneColors(
-        solid: Color(0xFFF59E0B),
-        onSolid: Color(0xFF111827),
-        container: Color(0xFF452F0C),
-        onContainer: Color(0xFFFDE68A),
-        border: Color(0xFFD97706),
-      ),
-      pattern: SlotPattern.none,
-    ),
+    brandAmber: Color(0xFFF59E0B),
+    swapBadgeOnInk: true,
     skeletonBase: Color(0xFF374151),
     skeletonHighlight: Color(0xFF4B5563),
     scrim: Color(0xB3000000),
@@ -451,7 +478,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? dangerBar,
     Color? dangerBarDeep,
     List<SlotColors>? slots,
-    SlotColors? swapped,
+    Color? brandAmber,
+    bool? swapBadgeOnInk,
     Color? skeletonBase,
     Color? skeletonHighlight,
     Color? scrim,
@@ -471,7 +499,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
         dangerBar: dangerBar ?? this.dangerBar,
         dangerBarDeep: dangerBarDeep ?? this.dangerBarDeep,
         slots: slots ?? this.slots,
-        swapped: swapped ?? this.swapped,
+        brandAmber: brandAmber ?? this.brandAmber,
+        swapBadgeOnInk: swapBadgeOnInk ?? this.swapBadgeOnInk,
         skeletonBase: skeletonBase ?? this.skeletonBase,
         skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
         scrim: scrim ?? this.scrim,
@@ -498,13 +527,24 @@ class AppTokens extends ThemeExtension<AppTokens> {
         for (var i = 0; i < slots.length; i++)
           slots[i].lerpTo(other.slots[i], t),
       ],
-      swapped: swapped.lerpTo(other.swapped, t),
+      brandAmber: Color.lerp(brandAmber, other.brandAmber, t)!,
+      swapBadgeOnInk: t < 0.5 ? swapBadgeOnInk : other.swapBadgeOnInk,
       skeletonBase: Color.lerp(skeletonBase, other.skeletonBase, t)!,
       skeletonHighlight:
           Color.lerp(skeletonHighlight, other.skeletonHighlight, t)!,
       scrim: Color.lerp(scrim, other.scrim, t)!,
     );
   }
+}
+
+/// U-72 — the three colours of the swap icon's disc ([AppTokens.swapBadge]).
+@immutable
+class SwapBadgeColors {
+  final Color fill;
+  final Color ink;
+  final Color ring;
+  const SwapBadgeColors(
+      {required this.fill, required this.ink, required this.ring});
 }
 
 /// `context.tokens` — the whole point of the extension is that reaching a

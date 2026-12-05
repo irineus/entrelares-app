@@ -14,8 +14,10 @@ import 'app_l10n.dart';
 /// The web draws a small 3D calendar whose weeks alternate between two carers
 /// and where two cells flip and trade colour on a loop — a day changing hands,
 /// which is the whole product in one gesture. This is that, in Flutter, with
-/// every colour from the tokens: the two carers are the calendar's own slot 1
-/// and the swapped amber, so the splash and the calendar agree.
+/// every colour from the tokens: the two houses are the calendar's own slot 1
+/// and the brand mark's amber ([AppTokens.brandAmber] — the swapped day's
+/// colour until U-72, which kept it for the brand alone), so the splash and
+/// the launcher icon agree.
 ///
 /// It respects [MediaQueryData.disableAnimations]: with animations off the card
 /// sits still and the two cells simply show their end state, because a looping
@@ -229,7 +231,7 @@ class AppBrandMark extends StatelessWidget {
     }
 
     final blue = tokens.slot(1).tone.solid;
-    final amber = tokens.swapped.tone.solid;
+    final amber = tokens.brandAmber;
     final rose = tokens.slot(2).tone.solid;
 
     final isSwapA = p == _swapA;

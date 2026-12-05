@@ -1958,12 +1958,15 @@ class _DaySheetState extends State<_DaySheet> {
               maxWidth: 220,
             ),
             if (swapped)
+              // U-72: neutral, dashed, with the swap icon — the colour is
+              // the carer's, on the pill before this one.
               SlotPill(
                 key: const ValueKey('day-summary-swapped'),
-                slot: tokens.swapped,
+                slot: tokens.swapKey,
                 label: l[K.calSwapped],
                 height: pillHeight,
                 dashed: true,
+                icon: Icons.swap_horiz,
               ),
             // T-27/T-45: the database keeps a time only on a transition day,
             // so a stored time IS the transition — no previous day to fetch.
