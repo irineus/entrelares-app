@@ -262,6 +262,10 @@ abstract final class KApp {
   static const String inviteHelpMsgSteps = 'app.inviteHelp.msg.steps';
   static const String inviteHelpMsgStepsNoChild = 'app.inviteHelp.msg.stepsNoChild';
   static const String inviteHelpImageToggle = 'app.inviteHelp.imageToggle';
+  // U-73: both composers' buttons follow the picture toggle.
+  static const String shareWithImage = 'app.share.withImage';
+  static const String shareTextOnlyWhatsApp = 'app.share.textOnlyWhatsApp';
+  static const String shareImageDropped = 'app.share.imageDropped';
   static const String inviteHelpImageNote = 'app.inviteHelp.imageNote';
   static const String inviteHelpImageTitle = 'app.inviteHelp.imageTitle';
   static const String inviteHelpImageTitleNoChild = 'app.inviteHelp.imageTitleNoChild';
@@ -991,8 +995,13 @@ abstract final class KApp {
   // applied, as a preview.
   static const String previewEnter = 'app.preview.enter';
   static const String previewExit = 'app.preview.exit';
-  static const String previewBannerOne = 'app.preview.bannerOne';
-  static const String previewBannerMany = 'app.preview.bannerMany';
+  // U-73: the preview announces itself without a banner — the month title's
+  // prefix and one snack on entering.
+  static const String previewTitle = 'app.preview.title';
+  static const String previewAppliedOne = 'app.preview.appliedOne';
+  static const String previewAppliedMany = 'app.preview.appliedMany';
+  static const String previewAppliedManyMonth = 'app.preview.appliedManyMonth';
+  static const String previewExitShort = 'app.preview.exitShort';
   static const String previewTapHint = 'app.preview.tapHint';
   static const String previewFailed = 'app.preview.failed';
   static const String previewCellAria = 'app.preview.cellAria';
@@ -1384,6 +1393,9 @@ abstract final class KApp {
     inviteHelpMsgSteps,
     inviteHelpMsgStepsNoChild,
     inviteHelpImageToggle,
+    shareWithImage,
+    shareTextOnlyWhatsApp,
+    shareImageDropped,
     inviteHelpImageNote,
     inviteHelpImageTitle,
     inviteHelpImageTitleNoChild,
@@ -1973,8 +1985,11 @@ abstract final class KApp {
     calAskSwapPick,
     previewEnter,
     previewExit,
-    previewBannerOne,
-    previewBannerMany,
+    previewTitle,
+    previewAppliedOne,
+    previewAppliedMany,
+    previewAppliedManyMonth,
+    previewExitShort,
     previewTapHint,
     previewFailed,
     previewCellAria,
@@ -2409,7 +2424,10 @@ abstract final class StringsAppPtBr {
     KApp.inviteHelpMsgSteps: 'Para entrar no calendário de {0} é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) pronto, os dias já aparecem para você. Se travar em algum passo, me avise que eu ajudo.',
     KApp.inviteHelpMsgStepsNoChild: 'Para entrar no calendário da criança é rápido: 1) abra o link abaixo; 2) crie sua conta — entrar não tem custo para você; 3) pronto, os dias já aparecem para você. Se travar em algum passo, me avise que eu ajudo.',
     KApp.inviteHelpImageToggle: 'Enviar junto a imagem dos próximos dias',
-    KApp.inviteHelpImageNote: 'A imagem vai pelo Compartilhar. Pelo botão do WhatsApp segue só o texto.',
+    KApp.shareWithImage: 'Enviar com a imagem',
+    KApp.shareTextOnlyWhatsApp: 'Só o texto no WhatsApp',
+    KApp.shareImageDropped: 'A imagem não pôde ir junto: o compartilhar levou só o texto.',
+    KApp.inviteHelpImageNote: 'Escolha o WhatsApp no menu de compartilhar: a imagem vai com o texto de legenda.',
     KApp.inviteHelpImageTitle: 'Os próximos dias de {0}',
     KApp.inviteHelpImageTitleNoChild: 'Os próximos dias',
     KApp.inviteHelpImageRange: 'De {0} a {1}',
@@ -3097,8 +3115,11 @@ abstract final class StringsAppPtBr {
     KApp.calAskSwapPick: 'Qual dia?',
     KApp.previewEnter: 'Ver como fica se aprovar',
     KApp.previewExit: 'Sair da prévia',
-    KApp.previewBannerOne: 'Prévia: o calendário se o pedido aberto for aprovado.',
-    KApp.previewBannerMany: 'Prévia: o calendário se os {0} pedidos abertos forem aprovados. Neste mês: {1}.',
+    KApp.previewTitle: 'Prévia · {0}',
+    KApp.previewAppliedOne: 'Prévia: 1 pedido aplicado.',
+    KApp.previewAppliedMany: 'Prévia: {0} pedidos aplicados.',
+    KApp.previewAppliedManyMonth: 'Prévia: {0} pedidos aplicados, {1} neste mês.',
+    KApp.previewExitShort: 'Sair',
     KApp.previewTapHint: 'Na prévia, só os dias com pedido abrem.',
     KApp.previewFailed: 'Não foi possível montar a prévia. Tente de novo.',
     KApp.previewCellAria: 'Prévia: ficaria com {0}, pedido pendente',
@@ -3528,7 +3549,10 @@ abstract final class StringsAppEn {
     KApp.inviteHelpMsgSteps: "Joining {0}'s calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) that's it, the days show up for you. If you get stuck on any step, tell me and I'll help.",
     KApp.inviteHelpMsgStepsNoChild: "Joining the child's calendar is quick: 1) open the link below; 2) create your account — joining costs you nothing; 3) that's it, the days show up for you. If you get stuck on any step, tell me and I'll help.",
     KApp.inviteHelpImageToggle: 'Attach a picture of the next days',
-    KApp.inviteHelpImageNote: 'The picture goes through Share. The WhatsApp button sends the text only.',
+    KApp.shareWithImage: 'Send with the picture',
+    KApp.shareTextOnlyWhatsApp: 'Text only on WhatsApp',
+    KApp.shareImageDropped: 'The picture could not be attached: only the text was shared.',
+    KApp.inviteHelpImageNote: 'Pick WhatsApp in the share menu: the picture goes with the text as its caption.',
     KApp.inviteHelpImageTitle: "{0}'s next days",
     KApp.inviteHelpImageTitleNoChild: 'The next days',
     KApp.inviteHelpImageRange: '{0} to {1}',
@@ -4214,8 +4238,11 @@ abstract final class StringsAppEn {
     KApp.calAskSwapPick: 'Which day?',
     KApp.previewEnter: 'See how it looks if approved',
     KApp.previewExit: 'Exit preview',
-    KApp.previewBannerOne: 'Preview: the calendar if the open request is approved.',
-    KApp.previewBannerMany: 'Preview: the calendar if the {0} open requests are approved. This month: {1}.',
+    KApp.previewTitle: 'Preview · {0}',
+    KApp.previewAppliedOne: 'Preview: 1 request applied.',
+    KApp.previewAppliedMany: 'Preview: {0} requests applied.',
+    KApp.previewAppliedManyMonth: 'Preview: {0} requests applied, {1} this month.',
+    KApp.previewExitShort: 'Exit',
     KApp.previewTapHint: 'In the preview, only days with a request open.',
     KApp.previewFailed: 'The preview could not be built. Try again.',
     KApp.previewCellAria: 'Preview: would be with {0}, request pending',

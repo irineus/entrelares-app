@@ -13,7 +13,7 @@ import 'ui/ui.dart';
 
 /// What one of the sheet's actions hands the launcher: the full text (the
 /// requester's draft, then the link alone on the last line), whether they
-/// changed it, and — for "Compartilhar" only — the picture as PNG.
+/// changed it, and — for the system share only — the picture as PNG.
 class PendingSummaryOutgoing {
   final String text;
   final bool edited;
@@ -42,8 +42,10 @@ class PendingSummaryPicture {
 /// opens with [PendingSummaryRules.draft] and is freely editable; F-116's
 /// link is never in it — shown under it and appended on its own last line
 /// when the message leaves, so no edit can break it. Below, the picture of
-/// the weeks as they would be (on by default, sent only through
-/// "Compartilhar" — WhatsApp's link carries text alone).
+/// the weeks as they would be (on by default, sent only through the system
+/// share — WhatsApp's link carries text alone). U-73: with the picture on,
+/// the pinned row reads "Enviar com a imagem" / "Só o texto no WhatsApp";
+/// off, "Compartilhar" / "Enviar pelo WhatsApp".
 ///
 /// It only presents: the text is the core rule's, the actions are callbacks.
 /// Nothing typed here reaches our server.
@@ -141,6 +143,8 @@ class _PendingSummarySheetState extends State<PendingSummarySheet> {
     final name = widget.targetFirstName.trim();
     final picture = widget.picture;
 
+    final withImage = picture != null && _withImage;
+
     return AppSheetFrame(
       key: PendingSummarySheet.sheetKey,
       title: name.isEmpty
@@ -151,9 +155,13 @@ class _PendingSummarySheetState extends State<PendingSummarySheet> {
           : l.format(KApp.pendingSummarySheetIntro, [name]),
       onClose: () => Navigator.of(context).pop(),
       closeLabel: l[K.commonClose],
-      primaryLabel: l[KApp.commonShare],
+      // U-73: with the picture on, the primary says the picture goes — the
+      // system share is the only channel that carries a file; wa.me is the
+      // secondary, and it says it takes the text alone.
+      primaryLabel: l[withImage ? KApp.shareWithImage : KApp.commonShare],
       onPrimary: _busy ? null : _share,
-      secondaryLabel: l[KApp.inviteHelpWhatsApp],
+      secondaryLabel:
+          l[withImage ? KApp.shareTextOnlyWhatsApp : KApp.inviteHelpWhatsApp],
       onSecondary:
           _busy ? null : () => _run(() => widget.onWhatsApp(_outgoing())),
       busy: _busy,

@@ -870,16 +870,25 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
             ),
       ];
 
-  /// "Compartilhar": the system share sheet with the text and, when on, the
-  /// picture. A browser without Web Share for files (desktop) refuses the
-  /// file — the text goes alone; without Web Share at all the text goes to
-  /// the clipboard, which that reader can still paste (F-108).
+  /// "Compartilhar" / "Enviar com a imagem": the system share sheet with the
+  /// text and, when on, the picture. A browser without Web Share for files
+  /// (desktop) refuses the file — the text goes alone and a snack says so
+  /// (U-73: the button promised the picture); without Web Share at all the
+  /// text goes to the clipboard, which that reader can still paste (F-108).
   Future<void> _shareInviteMessage(InviteHelpOutgoing out,
       BuildContext sheetContext, Localization l) async {
-    final shared = await MessageShare.share(out.text,
+    final outcome = await MessageShare.share(out.text,
         image: out.image, fileName: _pictureFileName, via: widget.onShareInvite);
-    if (shared || !sheetContext.mounted) return;
-    await _copyHelpText(out.text, sheetContext, l);
+    if (!sheetContext.mounted) return;
+    switch (outcome) {
+      case ShareOutcome.shared:
+        return;
+      case ShareOutcome.imageDropped:
+        showAppSnack(sheetContext, l[KApp.shareImageDropped],
+            type: AppSnackType.info);
+      case ShareOutcome.failed:
+        await _copyHelpText(out.text, sheetContext, l);
+    }
   }
 
   static const _pictureFileName = 'entrelares-proximos-dias.png';

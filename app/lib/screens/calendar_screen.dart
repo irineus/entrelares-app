@@ -206,13 +206,15 @@ class CalendarScreen extends StatefulWidget {
   /// F-98: the Hoje card's own "Avisar" for whoever may send one today.
   static const noticeQuickActionKey = Key('notice-quick-action');
 
-  /// F-115: the app bar's "Ver como fica se aprovar" and the preview's strip.
+  /// F-115: the app bar's "Ver como fica se aprovar" — since U-73 also the
+  /// preview's only control (the banner is gone; tapping it leaves).
   static const previewEntryKey = Key('calendar-preview-entry');
-  static const previewBannerKey = Key('calendar-preview-banner');
 
-  /// F-117: the Hoje card's and the preview's "Enviar resumo".
+  /// U-73: the month title, which says "Prévia · …" while the preview is on.
+  static const monthTitleKey = Key('calendar-month-title');
+
+  /// F-117: the Hoje card's "Enviar resumo" (U-73: no longer in the preview).
   static const summaryStripKey = Key('calendar-summary-strip');
-  static const previewSummaryKey = Key('calendar-preview-summary');
 
   const CalendarScreen(
       {super.key,
@@ -623,10 +625,9 @@ class _CalendarScreenState extends State<CalendarScreen>
   bool _preview = false;
 
   /// The family's open requests (any month), read as the preview opens and
-  /// after every reload while it is on — the strip counts them.
-  List<SwapRequest> _openRequests = const [];
-
-  /// [_openRequests] as the simulation reads them, reverts with their plan.
+  /// after every reload while it is on, as the simulation reads them —
+  /// reverts with their plan. (U-73: the strip that counted them is gone;
+  /// the entry's snack counts what it read.)
   List<PreviewRequest> _previewRequests = const [];
 
   /// Each month's eve (its previous month's last day, every lane), by
@@ -701,7 +702,6 @@ class _CalendarScreenState extends State<CalendarScreen>
       await _readPreviewEdge(target);
       if (!mounted) return;
       setState(() {
-        _openRequests = read.open;
         _previewRequests = read.requests;
         _preview = true;
         _previewStamp++;
@@ -721,6 +721,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         // The page change reads the month and its eve.
         _pageController.jumpToPage(_pageForMonth(target));
       }
+      if (mounted) _announcePreview(read.open, target);
     } catch (_) {
       if (mounted) {
         showAppSnack(context, AppL10n.of(context).l[KApp.previewFailed],
@@ -736,7 +737,6 @@ class _CalendarScreenState extends State<CalendarScreen>
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     setState(() {
       _preview = false;
-      _openRequests = const [];
       _previewRequests = const [];
       _previewEdges.clear();
       _previewStamp++;
@@ -760,7 +760,6 @@ class _CalendarScreenState extends State<CalendarScreen>
       await _readPreviewEdge(_visibleMonth);
       if (!mounted || !_preview) return;
       setState(() {
-        _openRequests = read.open;
         _previewRequests = read.requests;
         _previewStamp++;
         _applyLaneView();
@@ -818,56 +817,29 @@ class _CalendarScreenState extends State<CalendarScreen>
         onAction: _exitPreview);
   }
 
-  Widget _previewBanner(Localization l) {
-    final total = _openRequests.length;
-    final inMonth = _openRequests
+  /// U-73 (owner, 05/12/2026): the preview announces itself with ONE snack
+  /// as it opens — what it applied, and the way out. No banner: F-115's strip
+  /// and F-117's door under it left a week and a half of the month on a
+  /// phone. The icon's filled shape and the month title's prefix say the
+  /// preview is on for as long as it is.
+  void _announcePreview(List<SwapRequest> open, DateTime month) {
+    final l = AppL10n.of(context).l;
+    final total = open.length;
+    final inMonth = open
         .where((r) =>
-            r.scheduleDate.year == _visibleMonth.year &&
-            r.scheduleDate.month == _visibleMonth.month)
+            r.scheduleDate.year == month.year &&
+            r.scheduleDate.month == month.month)
         .length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          Spacing.md, Spacing.xs, Spacing.md, Spacing.xs),
-      child: AppBanner(
-        key: CalendarScreen.previewBannerKey,
-        tone: context.tokens.info,
-        icon: Icons.preview_outlined,
-        message: total == 1
-            ? l[KApp.previewBannerOne]
-            : l.format(KApp.previewBannerMany, [total, inMonth]),
-        actionLabel: l[KApp.previewExit],
-        onAction: _exitPreview,
-      ),
-    );
-  }
-
-  /// F-117: under the preview's banner, while I have requests waiting for
-  /// someone — the picture just seen, sent to whoever must answer.
-  Widget? _previewSummary(Localization l) {
-    final me = _ownProfile;
-    if (widget.pendingSummary == null || me == null || me.isViewer) {
-      return null;
-    }
-    final entries =
-        PendingSummaryLauncher.entries(_openRequests, me.id, _members);
-    if (entries.isEmpty) return null;
-    final single = entries.length == 1 ? entries.single : null;
-    final name = single?.firstName ?? '';
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: Spacing.md),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          key: CalendarScreen.previewSummaryKey,
-          icon: const Icon(Icons.forward_to_inbox_outlined),
-          label: Text(name.isEmpty
-              ? l[KApp.pendingSummarySend]
-              : l.format(KApp.pendingSummarySendTo, [name])),
-          onPressed: () => _openSummary(PendingSummaryRules.fromPreview,
-              targetId: single?.targetId),
-        ),
-      ),
-    );
+    showAppSnack(
+        context,
+        total == 1
+            ? l[KApp.previewAppliedOne]
+            : inMonth == total
+                ? l.format(KApp.previewAppliedMany, [total])
+                : l.format(KApp.previewAppliedManyMonth, [total, inMonth]),
+        type: AppSnackType.info,
+        actionLabel: l[KApp.previewExitShort],
+        onAction: _exitPreview);
   }
 
   void _openPendingPlan() {
@@ -3613,18 +3585,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               // stands to the left of the month and its arrow points back.
               _todayChip(context, l,
                   visible: visible > current, forward: false),
-              Flexible(
-                child: Text(
-                  // U-28 QA: "Agosto de 2026". The formatter lowercases because
-                  // a month reads that way INSIDE a sentence; this is a heading.
-                  _capitalize(l.formatMonthYear(
-                      _visibleMonth.year, _visibleMonth.month)),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
+              Flexible(child: _monthTitle(context, l)),
               // Viewing the PAST: today is ahead, so the chip stands to the
               // right and its arrow points forward.
               _todayChip(context, l,
@@ -3641,6 +3602,30 @@ class _CalendarScreenState extends State<CalendarScreen>
       ],
       ),
     );
+  }
+
+  Widget _monthTitle(BuildContext context, Localization l) {
+    // U-28 QA: "Agosto de 2026". The formatter lowercases because a month
+    // reads that way INSIDE a sentence; this is a heading.
+    final month =
+        _capitalize(l.formatMonthYear(_visibleMonth.year, _visibleMonth.month));
+    final style = Theme.of(context).textTheme.titleMedium;
+    final title = Text(
+      // U-73: "Prévia · Dezembro de 2026" in the info tone while the preview
+      // is on — zero extra height, never colour alone (the TEXT changes), and
+      // a screenshot of the month still says it is not the real plan.
+      _preview ? l.format(KApp.previewTitle, [month]) : month,
+      key: CalendarScreen.monthTitleKey,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _preview ? style?.copyWith(color: context.tokens.info.solid) : style,
+    );
+    // The prefix is longer than any month: at 1.3× beside the today chip it
+    // shrinks to the U-48 floor before it ellipsizes.
+    return _preview
+        ? AppShrinkToFit(alignment: Alignment.center, child: title)
+        : title;
   }
 
   /// F-52 — whether "Enviar um aviso" belongs in the ⋮ menu right now.
@@ -3774,8 +3759,8 @@ class _CalendarScreenState extends State<CalendarScreen>
             key: CalendarScreen.previewEntryKey,
             tooltip: l[_preview ? KApp.previewExit : KApp.previewEnter],
             isSelected: _preview,
-            icon: const Icon(Icons.preview_outlined),
-            selectedIcon: const Icon(Icons.preview),
+            // U-73: outlined → filled, animated both ways.
+            icon: _PreviewToggleIcon(on: _preview),
             onPressed: _preview
                 ? _exitPreview
                 : () => _enterPreview(PendingPreviewRules.fromCalendar),
@@ -4035,8 +4020,6 @@ class _CalendarScreenState extends State<CalendarScreen>
             ),
           const Divider(height: 1),
           if (_perChild) _laneChips(l),
-          if (_preview) _previewBanner(l),
-          if (_preview) ?_previewSummary(l),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -5470,4 +5453,47 @@ class _ContextData {
   final List<SwapRequest> mySent;
   final List<DayNotice> todayNotices;
   final CareSchedule? yesterdayRow;
+}
+
+/// U-73 (owner, 05/12/2026): the preview's icon in the app bar — outlined
+/// while off, FILLED while on (the shape says the state, never colour alone,
+/// U-32). The switch animates both ways: the filled glyph enters with a small
+/// pop (0.6 → 1.15 → 1) and a fade; leaving, the outlined one comes back with
+/// the plain scale, no pop. Under "reduce motion" the swap is instant and the
+/// end state identical.
+class _PreviewToggleIcon extends StatelessWidget {
+  final bool on;
+  const _PreviewToggleIcon({required this.on});
+
+  static const _duration = Duration(milliseconds: 250);
+
+  static final _pop = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.6, end: 1.15), weight: 60),
+    TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 40),
+  ]);
+  static final _plain = Tween<double>(begin: 0.6, end: 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedSwitcher(
+      duration: still ? Duration.zero : _duration,
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) {
+        // Only the filled glyph ENTERING pops; the one leaving (either way)
+        // and the outlined one returning scale plainly.
+        final popping = on && child.key == const ValueKey(true);
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: (popping ? _pop : _plain).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: Icon(on ? Icons.preview : Icons.preview_outlined,
+          key: ValueKey(on)),
+    );
+  }
 }
