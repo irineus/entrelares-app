@@ -14,8 +14,13 @@ enum AppSnackType { success, error, info }
 /// [message] must come from the catalog (`l[K.x]`), never a literal — the
 /// `no_literal_snack_test` gate scans call sites, as the web's
 /// `NoToast_CarriesALiteralString` does.
+///
+/// F-115: an optional [actionLabel] (catalog text too) with [onAction] — the
+/// preview's "Sair da prévia" from the hint a tap on a plain day gets.
 void showAppSnack(BuildContext context, String message,
-    {AppSnackType type = AppSnackType.success}) {
+    {AppSnackType type = AppSnackType.success,
+    String? actionLabel,
+    VoidCallback? onAction}) {
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
 
@@ -36,6 +41,13 @@ void showAppSnack(BuildContext context, String message,
       borderRadius: BorderRadius.circular(Radii.md),
       side: BorderSide(color: tone.border),
     ),
+    action: actionLabel == null || onAction == null
+        ? null
+        : SnackBarAction(
+            label: actionLabel,
+            textColor: tone.onContainer,
+            onPressed: onAction,
+          ),
     content: GestureDetector(
       onTap: messenger.hideCurrentSnackBar,
       // QA (July 2026, inherited): the message never truncates — it wraps,

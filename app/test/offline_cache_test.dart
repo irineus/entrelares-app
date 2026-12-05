@@ -62,6 +62,8 @@ final dayRow = <String, dynamic>{
   'revision_token': 'tok-11',
   // F-07: the lane survives the offline copy too.
   'child_id': 5,
+  // F-115: and so does T-27's parked time, which the preview reads.
+  'handoff_time_backup': '17:00:00',
 };
 
 final requestRow = <String, dynamic>{

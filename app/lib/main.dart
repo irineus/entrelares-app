@@ -528,6 +528,14 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                 }
                 // F-81: the same for an admin's change of ONE day —
                 // `/?day=YYYY-MM-DD` opens that day's sheet, once.
+                // F-115: `/?preview=pending&from=…` opens the calendar in the
+                // "como fica se aprovar" preview — consumed once, the address
+                // cleaned, like the two above.
+                if (PendingPreviewRules.asksPreview(state.uri.queryParameters)) {
+                  final from = state.uri.queryParameters['from'];
+                  WidgetsBinding.instance
+                      .addPostFrameCallback((_) => _openPreview(from));
+                }
                 final askedDay = AdminChangeRules.parseIsoDay(
                     state.uri.queryParameters['day']);
                 if (askedDay != null) {
@@ -568,7 +576,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                   pushTodayPrefs: _pushTodayPrefs,
                   systemStripShowing: _calendarStripShowing,
                   planRequest: _planRequest,
-                  dayRequest: _dayRequest);
+                  dayRequest: _dayRequest,
+                  previewRequest: _previewRequest);
               },
             ),
           ]),
@@ -740,6 +749,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                         // F-81: an admin's direct change — the day, or the
                         // Histórico when it was several.
                         onOpenDay: _openDay,
+                        // F-115: "Ver no calendário como fica".
+                        onOpenPreview: _openPreview,
                         onOpenAuditTrail: (id) => _openAuditTrail('$id'),
                         // U-65: "Abrir a Conversa" — the Comunicação's own
                         // tab, re-applied by a fresh nonce.
@@ -911,6 +922,16 @@ class _EntrelaresAppState extends State<EntrelaresApp>
   /// F-70: Notificações → calendar, carrying the day the wizard opens on.
   /// The calendar consumes it (sets it back to null) once it opens.
   final _planRequest = ValueNotifier<DateTime?>(null);
+
+  /// F-115: the calendar opens in the "como fica se aprovar" preview; the
+  /// value is the door it came from (`PendingPreviewRules.fromToken`), which
+  /// the calendar consumes (sets back to null).
+  final _previewRequest = ValueNotifier<String?>(null);
+
+  void _openPreview(String? from) {
+    _previewRequest.value = PendingPreviewRules.fromToken(from);
+    _router.go('/');
+  }
 
   /// F-81 — the calendar with [day]'s sheet open (the Conversa's door).
   void _openDay(DateTime day) {
