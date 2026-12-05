@@ -9,7 +9,6 @@
 // that coexist with a swap — today's ring, a frozen day, a split day (F-07) —
 // and that the badge costs the cell no height at 1.3× on a small phone.
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:flutter/services.dart';
