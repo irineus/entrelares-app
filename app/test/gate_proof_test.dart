@@ -205,4 +205,19 @@ void main() {
               'that skips the publish chain');
     });
   });
+
+  // 05/12/2026 — `npm install -g @sentry/cli` with no version took 4.0.0, a
+  // different tool with no `sentry-cli` binary, and deploy-web failed on two
+  // merges in a row before publishing. The version is part of the step.
+  test('deploy-web installs a PINNED Sentry CLI', () {
+    final installs = RegExp(r'npm install -g (@sentry/cli\S*)')
+        .allMatches(_job('deploy-web'))
+        .map((m) => m.group(1)!)
+        .toList();
+    expect(installs, isNotEmpty, reason: 'deploy-web uploads source maps');
+    for (final pkg in installs) {
+      expect(pkg, matches(RegExp(r'^@sentry/cli@\d+\.\d+\.\d+$')),
+          reason: '$pkg: an unpinned CLI follows `latest` across majors');
+    }
+  });
 }

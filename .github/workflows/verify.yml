@@ -875,11 +875,18 @@ jobs:
       # the events to carry them back, which a hand-written client does not
       # send. Matching here is by RELEASE + url, which is why the two strings
       # above have to agree.
+      #
+      # The CLI is PINNED (05/12/2026): @sentry/cli 4.0.0 (04/12/2026) is a
+      # different tool — its only binary is `sentry`, not `sentry-cli` — and
+      # an unpinned install made every deploy-web fail here with
+      # "sentry-cli: command not found" (#442's and #444's merges). 3.8.2 is
+      # the version the last good deploy installed. Moving it is a decision,
+      # with the three commands below re-checked against the new release.
       - name: Upload source maps to Sentry
         if: env.SENTRY_AUTH_TOKEN != ''
         working-directory: app
         run: |
-          npm install -g @sentry/cli
+          npm install -g @sentry/cli@3.8.2
           sentry-cli releases new "${{ steps.release.outputs.name }}"
           sentry-cli sourcemaps upload build/web --release "${{ steps.release.outputs.name }}" --url-prefix '~/' --validate
           sentry-cli releases finalize "${{ steps.release.outputs.name }}"
