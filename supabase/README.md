@@ -1632,6 +1632,17 @@ screen lands on the claim variant. On the dev project, confirm the profile
 row carries `consent_policy_version` = current and `joined_via_invite`
 matching the path taken.
 
+> **Google sign-in does not work on a PR's QA web (measured 05/12/2026, F-116 / PR #449).**
+> Since F-71 the web signs in through Google's own button (GIS), and GIS answers only on the
+> *Authorized JavaScript origins* registered on the dev Web client (`entrelares-dev`). Google
+> accepts no wildcard there, and every PR gets a new host (`pr-<N>.entrelares-web-qa.pages.dev`,
+> T-79), so the button ends on **`Error 400: origin_mismatch`** ("Access blocked: Authorization
+> Error") before the app sees anything — not a defect of the PR under test. On the PR's web,
+> **sign in with e-mail and password**: it walks the same redirect as Google. Check the Google
+> door on `qa.entrelares.app` after the merge — a fixed host, which is the one that can be
+> registered (if it too answers `origin_mismatch`, add it to that client's origins). Registering each PR's origin by hand or from CI was
+> declined by the owner (05/12/2026); reopening it is a card of its own.
+
 **9-ter.3 Prod.** Repeat 9-ter.1 on the prod project. The button reaches real
 users on the WEB immediately; on Android it waits for the next Play promotion
 (the manifest's scheme filter ships with `2.1.0+55`+).
