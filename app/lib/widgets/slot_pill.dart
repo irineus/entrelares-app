@@ -12,7 +12,8 @@ import '../theme/tokens.dart';
 /// the sheet uses the same one.
 ///
 /// Colour is never the only vector (U-27): [dashed] draws the swapped day's
-/// outline instead of the solid border — that border IS the signal — and
+/// outline instead of the solid border — that border IS the signal, in the
+/// tone's strong ink since U-72 ([AppTokens.swapInk]) — and
 /// [patterned] lays the slot's texture under the label, as the grid cell does.
 class SlotPill extends StatelessWidget {
   final SlotColors slot;
@@ -88,7 +89,8 @@ class SlotPill extends StatelessWidget {
     if (!dashed) return pill;
     return CustomPaint(
       foregroundPainter:
-          DashedBorderPainter(color: slot.tone.border, radius: Radii.lg),
+          DashedBorderPainter(
+              color: AppTokens.swapInk(slot.tone), radius: Radii.lg),
       child: pill,
     );
   }

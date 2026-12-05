@@ -168,6 +168,10 @@ means a new run, a new look, and a new approval.
 — its Hoje card said *"Próxima troca"*, a word the app gave back to the swap on 07/10/2026
 (*"Próxima entrega"* since). Same scenes, same captions, today's UI and a November month.
 
+**Regenerated 05/12/2026 (U-72).** The calendar scene showed the swapped day in amber; since
+U-72 a swapped day keeps the real carer's colour with a dashed border and a swap icon, and the
+Hoje card's *Trocado* is a neutral dashed pill. Same scenes, same captions, a December month.
+
 **Store-listing experiments** keep their variants in [`experiments/`](experiments/README.md),
 outside what `play-listing` reads; the harness renders them in the SAME run as the listing
 (`experimentVariants`), because a variant from another day differs in more than its one variable.
@@ -178,8 +182,10 @@ planning the next one (experiments/README.md).
 ## 2 · Brand assets
 
 **Since U-29 (26/08/2026) the app's mark is drawn, not generated.** The owner's concept: a
-calendar card whose **day cells draw the two interlocked houses** — the blue house and the amber
-house wear the calendar's own day colours, the cells where they interlace are the rose
+calendar card whose **day cells draw the two interlocked houses** — the blue house wears the
+calendar's slot 1 and the amber house the brand's amber (`AppTokens.brandAmber` — the swapped
+day's colour until U-72, 05/12/2026, which took amber out of the calendar and left it to the
+mark alone), the cells where they interlace are the rose
 `#E11D48`, each house keeps a card-coloured "door" (an empty day), and the today ring sits on a
 shared day. Launcher background: the brand indigo `#4F46E5`. Every colour is a token from
 `app/lib/theme/tokens.dart` — the icon is the calendar screen, abstracted.

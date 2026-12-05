@@ -653,8 +653,8 @@ class AppFieldLabel extends StatelessWidget {
   /// Renders the "opcional" marker. The catalog owns the word.
   final String? optionalLabel;
 
-  /// A badge that belongs to the label rather than to the control under it —
-  /// the day sheet marks a swapped day here.
+  /// A badge that belongs to the label rather than to the control under it
+  /// (U-28 marked a swapped day here; U-56 moved that to the sheet's pills).
   final Widget? trailing;
 
   const AppFieldLabel(this.text,

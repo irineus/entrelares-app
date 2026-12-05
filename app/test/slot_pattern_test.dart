@@ -68,7 +68,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Center(
-          child: SlotSwatch(slot: AppTokens.light.swapped, dashedBorder: true),
+          child: SlotSwatch(slot: AppTokens.light.swapKey, dashedBorder: true),
         ),
       ),
     ));

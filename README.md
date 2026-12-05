@@ -468,8 +468,11 @@ regras e ~0% do visual — por um sistema de tokens. O que ela estabelece:
 - **Cor nunca é o único vetor.** Cada slot do calendário carrega uma textura
   (`SlotPattern`) além da matiz — os quatro slots ativos do web continuam coloridos
   (paridade), e com a textura o grid é legível sem visão de cores nenhuma. O dia
-  **trocado** voltou à convenção do web (âmbar + borda tracejada), o que libera o rosa
-  `#E11D48` para voltar a ser um papel.
+  **trocado** fica na cor de quem TEM o dia (o responsável real) e diz a troca com uma
+  MARCA — borda tracejada grossa no tom forte dessa cor (`AppTokens.swapInk`) e o ícone ⇄
+  ao lado do avatar; a chave *Trocado* da legenda, do card Hoje e da folha do dia é neutra
+  e tracejada (U-72, 05/12/2026). Até ali o dia trocado era âmbar inteiro e só a inicial
+  dizia de quem era; o âmbar ficou só na marca (`AppTokens.brandAmber`, splash e ícone).
 - **Doze componentes compartilhados** em `lib/widgets/ui/` (barril `ui.dart`): cabeçalho de
   seção, cartão, badge, estado vazio, linha rótulo/valor, cabeçalho de folha, par de ações,
   banner, campo de texto, campo de horário (U-37: um campo que abre o seletor nativo, no

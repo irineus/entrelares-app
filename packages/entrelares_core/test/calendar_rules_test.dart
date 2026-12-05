@@ -96,19 +96,37 @@ void main() {
     test('null schedule is unassigned', () {
       expect(dayPaint(null, family), isA<DayUnassigned>());
     });
-    test('actual differs from scheduled → swapped', () {
+    // U-72: the swapped day paints the REAL carer's slot and carries the
+    // swap as a flag — before, it was an amber identity of its own and only
+    // the initial said whose day it was.
+    test('actual differs from scheduled → the REAL carer\'s slot, swapped',
+        () {
       const day = DayAssignment(scheduledParentId: 1, actualParentId: 2);
-      expect(dayPaint(day, family), isA<DaySwapped>());
+      final paint = dayPaint(day, family);
+      expect(paint, isA<DaySlot>());
+      expect((paint as DaySlot).slot, 2, reason: 'Bruno has the day');
+      expect(paint.swapped, isTrue);
+    });
+    test('swapped to a departed member → slot 0, still swapped', () {
+      const gone = MemberView(
+          id: 3, fullName: 'Caio', colorSlot: 3, isActiveMember: false);
+      const day = DayAssignment(scheduledParentId: 1, actualParentId: 3);
+      final paint = dayPaint(day, [ana, bruno, gone]) as DaySlot;
+      expect(paint.slot, 0);
+      expect(paint.swapped, isTrue);
     });
     test('actual equals scheduled → not swapped, scheduled slot', () {
       const day = DayAssignment(scheduledParentId: 1, actualParentId: 1);
       final paint = dayPaint(day, family);
       expect(paint, isA<DaySlot>());
       expect((paint as DaySlot).slot, 1);
+      expect(paint.swapped, isFalse);
     });
     test('scheduled only → member slot (F-27: slot, not role)', () {
       const day = DayAssignment(scheduledParentId: 2);
-      expect((dayPaint(day, family) as DaySlot).slot, 2);
+      final paint = dayPaint(day, family) as DaySlot;
+      expect(paint.slot, 2);
+      expect(paint.swapped, isFalse);
     });
     test('inactive member → slot 0 (gray)', () {
       const gone = MemberView(
@@ -135,7 +153,7 @@ void main() {
     });
     test('matches dayPaint swapped verdict', () {
       const day = DayAssignment(scheduledParentId: 1, actualParentId: 2);
-      expect(isSwapped(day), dayPaint(day, family) is DaySwapped);
+      expect(isSwapped(day), (dayPaint(day, family) as DaySlot).swapped);
     });
   });
 

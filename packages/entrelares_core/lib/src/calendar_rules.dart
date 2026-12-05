@@ -58,8 +58,14 @@ class MemberView {
   bool get isAssignable => (isActiveMember || isPendingMember) && !isViewer;
 }
 
-/// How a calendar day cell paints. Mirrors GetDayCssClass: the color follows
-/// the family-member slot (F-27), never the role; `swapped` wins over slot.
+/// How a calendar day cell paints. The color follows the family-member slot
+/// (F-27), never the role.
+///
+/// U-72 (owner, 05/12/2026): a swapped day is no longer an identity of its
+/// own. It paints the slot of whoever HAS the day — the real carer — and says
+/// the swap with a mark ([DaySlot.swapped]: a dashed border and a swap icon in
+/// the cell). Before, the whole cell went amber and only the initial told
+/// whose day it was.
 sealed class DayPaint {
   const DayPaint();
 }
@@ -68,14 +74,15 @@ class DayUnassigned extends DayPaint {
   const DayUnassigned();
 }
 
-class DaySwapped extends DayPaint {
-  const DaySwapped();
-}
-
 class DaySlot extends DayPaint {
   /// 1-4 for active members; 0 = inactive/unknown (gray theme).
   final int slot;
-  const DaySlot(this.slot);
+
+  /// U-72: the day's real carer differs from the planned one ([isSwapped]).
+  /// The slot above is then the REAL carer's.
+  final bool swapped;
+
+  const DaySlot(this.slot, {this.swapped = false});
 }
 
 /// F-27/S-11: persistent color slot of a member still IN the family; 0 for
@@ -95,17 +102,20 @@ int profileSlotIndex(int profileId, List<MemberView> members) {
 }
 
 /// A day is "swapped" (trocado) when a real responsible was set and differs
-/// from the planned one — single source of truth for the day-cell color and
-/// the legend's Trocado badge.
+/// from the planned one — single source of truth for the day cell's swap mark
+/// and the legend's Trocado key.
 bool isSwapped(DayAssignment? day) =>
     day != null && day.actualParentId != null &&
     day.actualParentId != day.scheduledParentId;
 
-/// Mirror of GetDayCssClass.
+/// The cell's paint. The slot is read from the EFFECTIVE carer
+/// ([DayAssignment.effectiveParentId]): on a day that is not swapped that is
+/// the planned one, and on a swapped day the real one (U-72) — so one glance
+/// answers "whose day" by colour and "was it swapped" by the mark.
 DayPaint dayPaint(DayAssignment? day, List<MemberView> members) {
   if (day == null) return const DayUnassigned();
-  if (isSwapped(day)) return const DaySwapped();
-  return DaySlot(profileSlotIndex(day.scheduledParentId, members));
+  return DaySlot(profileSlotIndex(day.effectiveParentId, members),
+      swapped: isSwapped(day));
 }
 
 /// T-27: a day is a TRANSITION when its effective responsible differs from the

@@ -384,7 +384,6 @@ List<(String, Color, Color)> _textPairs(AppTokens t) => [
     ('danger', t.danger),
     ('info', t.info),
     for (var i = 0; i < t.slots.length; i++) ('slot $i', t.slots[i].tone),
-    ('swapped', t.swapped.tone),
   ]) ...[
     ('$name onSolid on solid', tone.onSolid, tone.solid),
     ('$name onContainer on container', tone.onContainer, tone.container),
@@ -404,6 +403,28 @@ List<(String, Color, Color)> _iconPairs(AppTokens t) => [
     ('$name solid on surface', tone.solid, t.surface),
     ('$name solid on surfaceAlt', tone.solid, t.surfaceAlt),
   ],
+];
+
+/// U-72: a swapped day's marks — the dashed border and the ⇄ icon — are
+/// non-text UI marks (WCAG 1.4.11, 3:1) in [AppTokens.swapInk] of the carer's
+/// tone: against the cell's fill AND the page behind the cell's edge, for
+/// every slot; the icon also on its own disc (the card surface). The neutral
+/// key's dashed outline is held against its own fill.
+List<(String, Color, Color)> _swapMarkPairs(AppTokens t) => [
+  for (var i = 0; i < t.slots.length; i++) ...[
+    ('slot $i swap mark on cell', AppTokens.swapInk(t.slots[i].tone),
+        t.slots[i].tone.container),
+    ('slot $i swap mark on surface', AppTokens.swapInk(t.slots[i].tone),
+        t.surface),
+    ('slot $i swap icon on its disc', AppTokens.swapInk(t.slots[i].tone),
+        t.surfaceAlt),
+  ],
+  ('split cell swap border on surface', t.text, t.surface),
+  for (var i = 0; i < t.slots.length; i++)
+    ('split cell swap border on slot $i', t.text,
+        t.slots[i].tone.container),
+  ('swap key outline on its fill', AppTokens.swapInk(t.swapKey.tone),
+      t.swapKey.tone.container),
 ];
 
 List<String> _under(List<(String, Color, Color)> pairs, double floor) => [
@@ -462,6 +483,14 @@ void main() {
               'a pair a screen writes text with is under WCAG AA — '
               'move the token, never the screen (U-27: colour lives in '
               'tokens.dart alone)',
+        );
+      });
+      test('$name: U-72 swap marks clear 1.4.11 (3:1)', () {
+        expect(
+          _under(_swapMarkPairs(t), 3.0),
+          isEmpty,
+          reason: 'a swapped day is told by its dashed border and ⇄ icon '
+              'alone now that the cell keeps the carer\'s colour',
         );
       });
       test('$name: every tone icon clears 1.4.11 (3:1) on both surfaces', () {
