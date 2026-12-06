@@ -23,6 +23,9 @@ todo o resto do produto (só UI, notificações e e-mails são PT-BR).
 - **Decisões vigentes** (página): `3d42f3f4-b9b2-819d-b0d8-c845b7aa1ae5` — ler as **seções 1 a 6**
 - **📜 Decision history** (subpágina da anterior, onde entra a linha nova de cada item):
   `3d42f3f4-b9b2-817d-9681-d2e3a47f277d`
+- **Roadmap por ondas** (página sob *Entrelares — Backlog & Roadmap*, T-118, 06/12/2026):
+  `42e2f3f4-b9b2-8177-bb76-e26a689e1dc0` — o que cada onda é, por que os itens dela andam juntos,
+  o critério de saída e de onde veio cada card realocado
 - Repositórios: `github.com/irineus/entrelares-app` (branch **`main`** = PRODUÇÃO) e
   `github.com/irineus/entrelares-site` (branch **`preview`**)
 - **O prefixo do ID escolhe o repositório:** `L-*` → `entrelares-site`; todo o resto →
@@ -37,7 +40,7 @@ todo o resto do produto (só UI, notificações e e-mails são PT-BR).
 |---|---|---|
 | `Item` | título | **não existe coluna `Nome`nem `Tarefa`** |
 | `ID` | texto | na query é **`"userDefined:ID"`**, nunca `ID`. Chave estável (`F-`/`U-`/`T-`/`S-`/`L-` + número), **nunca reusada** — é a junção com todo o histórico dos repos |
-| `Fase` | select | os 8 grupos do roadmap (`1 · …` a `8 · …`). **Eixo vivo**, e ele SOBREVIVE ao encerramento |
+| `Fase` | select | a **onda** do item: `10 · Onda 0 — …` a `15 · Onda 5 — …` (T-118, 06/12/2026; ver *Ondas*, abaixo). Os grupos `1 · …` a `8 · …` são **história** dos concluídos e não recebem item novo. **Eixo vivo**, e ele SOBREVIVE ao encerramento — diz em que onda (num card antigo, em que grupo) o item foi entregue |
 | `Ordem` | número | aceita decimal — inserção no meio da fila não renumera os demais |
 | `Status` | select | `pending` · `in-progress` · `awaiting-release` · `completed` · `skipped`. **`in-progress` é só o que está em DESENVOLVIMENTO** — alguém mexe nele agora ou na próxima sessão. **`awaiting-release`** (23/09/2026) = trabalho FEITO, esperando a LOJA: o card cujo merge bumpou o `versionCode` e espera a promoção, e o card cuja única pendência é um clique na Play Console (ficha, Data safety, aprovação do Google). Quem está nele é a lista das notas da próxima release (*Encerrar o item*, passo 1). Pendência de owner que NÃO é da loja e ainda pede código (um secret que o próximo PR precisa) mantém o card em `in-progress`: o trabalho não acabou |
 | `Prioridade` | select | `critical` · `high` · `medium` · `low` |
@@ -101,9 +104,14 @@ Os `awaiting-release` vêm na MESMA chamada porque uma segunda query custa o mes
 o item* e *Encerrar o item*, passo 1).
 
 Armadilhas que já custaram tempo: a coluna é **`"userDefined:ID"`**, nunca `ID`; **um alias não
-serve no `WHERE`**; e `substr("Fase", 1, 2)` funciona porque os grupos são `1 ·` a `8 ·` — se um dia
-passarem de nove, o nome ganha zero à esquerda e essa expressão continua certa. Conferir o
-resultado: se `CAST(...)` der 0 em toda linha, os nomes dos grupos mudaram.
+serve no `WHERE`**; e `substr("Fase", 1, 2)` funciona porque toda onda começa com **dois
+dígitos** (`10 ·` a `15 ·`) — uma onda nova é `16 · …`, nunca `9 · …` nem um nome sem número.
+
+**Conferir o resultado antes de escolher:** todo card aberto tem de sair com `CAST(...)` entre 10
+e 15. Dois erros de cadastro passam À FRENTE da Onda 0 sem aviso nenhum: um card **sem `Fase`**
+(o `CAST` dá NULL, e o SQLite põe NULL no topo de um `ORDER BY` crescente) e um card que ficou num
+**grupo antigo** (`1 ·` a `8 ·`). Nenhum dos dois é "o próximo item": dizer ao usuário qual card
+está fora das ondas e propor a onda certa (*Criar cards novos*) antes de seguir.
 
 ## Escolher o item
 
@@ -119,16 +127,63 @@ resultado: se `CAST(...)` der 0 em toda linha, os nomes dos grupos mudaram.
 2. Perguntar com **AskUserQuestion** em qual seguir — uma opção por item em andamento, mais a opção
    de ir para o próximo `pending`. **Não escolher sozinho:** item em andamento costuma estar parado
    por dependência de terceiro (owner, Play Console, jurídico), e só o usuário sabe se destravou.
-3. Sem nenhum `in-progress`, o próximo é o primeiro não concluído na ordenação, respeitando as
-   dependências anotadas nas Notas. **`awaiting-release` não entra nessa conta** — o trabalho dele
-   acabou; o que falta é a loja.
+3. Sem nenhum `in-progress`, o próximo é o primeiro não concluído na ordenação (onda, depois
+   `Ordem`), respeitando o que as Notas dizem. **`awaiting-release` não entra nessa conta** — o
+   trabalho dele acabou; o que falta é a loja. As marcas que as Notas usam, e o que cada uma faz:
+   - **`NÃO ANTES DE <data>`** ainda no futuro → **pula** para o seguinte (é leitura com janela, como
+     o F-111 e o L-53: começar antes mede o período errado);
+   - **`DEPENDE do X`** / **`Vem DEPOIS do X`** com X não concluído → **pula**;
+   - **`PAR CROSS-REPO DO X`** → as duas metades andam juntas, e a ordem de publicação está escrita
+     no card (no F-120/L-55, o app antes da landing);
+   - **`DECISÃO DO OWNER PENDENTE`** → **pode** ser o próximo, mas a sessão começa pela pergunta da
+     decisão (AskUserQuestion, com a recomendação e o argumento do card), nunca por código. Decidido,
+     a resposta vai para as Notas na mesma escrita que marca o `in-progress`;
+   - **Onda 5** (condicionados) → só entra quando o gate escrito no card abriu (receita, CNPJ,
+     ticket de terceiro, aparelho emprestado, requisito validado). Esgotadas as ondas 0 a 4, dizer
+     que o restante espera um gate e listar quais — não propor um card da Onda 5 por ordem.
+
+   Todo card pulado aparece numa linha só, com o motivo ("L-53 — não antes de 27/12"), para o
+   usuário poder dizer que a condição já caiu.
 
 Quando houver card em `awaiting-release`, dizer numa linha só, antes de propor o item: quantos são e
 desde qual `versionCode` acumulam. É a deixa para o owner pedir a promoção se quiser, sem virar
 pergunta.
 
 Apresentar o item escolhido **com o corpo do card e as Notas completas** antes de começar — é ali
-que está o registro inteiro e a decisão bloqueante.
+que está o registro inteiro e a decisão bloqueante —, dizendo **de que onda ele é** e o que a onda
+quer entregar (a seção dela na página *Roadmap por ondas*): os itens de uma onda foram agrupados por
+tocarem a mesma máquina, e a análise do item deve aproveitar isso (ex.: na Onda 1, os espelhos de
+push são pagos uma vez para F-122 e F-134).
+
+## Ondas
+
+Desde o **T-118 (06/12/2026)** todo item aberto vive numa onda — a opção de `Fase` com prefixo de
+dois dígitos. A página **Roadmap por ondas** é a referência de cada uma; este resumo é só para
+classificar:
+
+| `Fase` | Onda | Entra aqui |
+|---|---|---|
+| `10 · Onda 0 — Prazos e defeitos (dez/2026)` | 0 | prazo duro, defeito que afeta família agora, medição que destrava as decisões seguintes |
+| `11 · Onda 1 — Ninguém pego de surpresa (trocas e entregas)` | 1 | como o laço pedido → resposta e a entrega alcançam as pessoas: push, notificações, Hoje |
+| `12 · Onda 2 — Ativação e conversão` | 2 | do primeiro acesso ao primeiro pagamento: cadastro, 1º plano, 2º responsável, teste, cobrança, distribuição |
+| `13 · Onda 3 — O plano da vida real (feriados e plano contínuo)` | 3 | o modelo do plano: geração, feriados e férias, extensão, proposta, compartilhamento |
+| `14 · Onda 4 — Hub da criança` | 4 | a informação da criança além do calendário: agenda, documentos, ficha, despesas |
+| `15 · Onda 5 — Condicionados (receita · CNPJ · terceiros)` | 5 | o que espera um gate de fora do time — herda a regra do antigo grupo 8: gasto de plataforma espera receita |
+
+- **Mover um card de onda** = uma `update_properties` com `Fase` e `Ordem`, mais a linha
+  `MOVIDO <data> (owner): <onda antiga> → <onda nova>, Ordem x → y` no topo das `Notas`. Ler as
+  Notas antes em **modo `rows`** do `query_data_sources` (filtro em `userDefined:ID`, `propertyType`
+  `text`): ele devolve as menções como `<mention url="…">…</mention>` e as quebras como `<br />`.
+  Reenviar com as `<mention>` **intactas** e cada `<br />` trocado por quebra de linha real (`\n`) —
+  assim a menção volta como menção (medido em 06/12/2026 no F-36). O SQL entrega texto sem as
+  menções, e reenviar esse texto apaga os links do card. Mover não muda o corpo do card nem o
+  `Status`.
+- **Onda nova** (quando as seis não bastarem): opção nova do select com o próximo número de dois
+  dígitos (`16 · Onda 6 — …`), criada com `ALTER COLUMN "Fase" SET SELECT(...)` listando **TODAS** as
+  opções existentes, grupos antigos inclusive — uma opção omitida é APAGADA e esvazia a `Fase` dos
+  cards concluídos que a usavam. Ganha uma seção na página *Roadmap por ondas* na mesma entrega.
+- **Os grupos 1 a 8 não se renomeiam nem se apagam**: o nome de uma opção é o que os cards
+  concluídos mostram.
 
 ## Renomear a sessão
 
@@ -280,7 +335,7 @@ chamadas.
      não bumpou. **`Conclusão` = a data de hoje nos dois casos** — a data é a da ENTREGA, não a da
      promoção; um item que espera três dias na fila não mente sobre quando ficou pronto;
    - **`Tamanho`** e **`Tipo`**, se o card ainda não tiver;
-   - **`Fase` NÃO se limpa** — ela diz em que grupo o item foi entregue.
+   - **`Fase` NÃO se limpa** — ela diz em que onda o item foi entregue.
 
    Partir isso em duas chamadas é uma aprovação a mais por item e nenhum benefício.
 5. **Decisões vigentes**, se o item gerou decisão (arquitetura, regra, schema, parâmetro, risco). A
@@ -418,7 +473,17 @@ limpeza como feita**.
 
 - O **ID** é o próximo número livre da categoria (`F-`/`U-`/`T-`/`S-` no app, `L-` na landing) —
   IDs são estáveis e **nunca reusados**.
-- Já nascer com `Fase`, `Ordem`, `Tipo` e `Tamanho` — card sem tamanho some da conta de prazo.
+- Já nascer com `Fase`, `Ordem`, `Tipo` e `Tamanho` — card sem tamanho some da conta de prazo, e
+  card sem `Fase` vai para o TOPO da fila (*Consultar o board*).
+- **`Fase` é sempre uma onda (`10 ·` a `15 ·`), nunca um grupo antigo.** Escolher pela tabela de
+  *Ondas* e pela seção da onda na página *Roadmap por ondas*; na dúvida entre duas, perguntar ao
+  usuário. `Ordem` decimal coloca o card no ponto certo da onda sem renumerar os outros (ex.: `2.1`
+  logo depois do `2`), e um card que depende de outro vai **depois** dele, na mesma onda ou na
+  seguinte.
+- Card criado depois do T-118 entra também na lista da sua onda na página *Roadmap por ondas*
+  (`update_content`, uma linha), para a página continuar sendo o mapa inteiro.
+- Card que nasce de uma análise maior (auditoria, revisão) ganha **`Item pai`** = o card da
+  análise, como os filhos do T-103 e do T-118.
 - Nas **Notas** de todo card novo, registrar a **origem** (`Origem: <item ou decisão que gerou
   este>`) e o que ele destrava. Um card sem contexto de origem é inútil três semanas depois.
 - O **corpo** do card é o registro: o que o item É, por que existe, escopo, aceitação.
