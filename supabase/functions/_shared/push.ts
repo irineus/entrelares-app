@@ -250,6 +250,10 @@ const K = {
 	premiumGateExpenses: "notifRender.premiumGate.expenses",
 	premiumGatePdf: "notifRender.premiumGate.pdf",
 	premiumGateCalendarExport: "notifRender.premiumGate.calendarExport",
+	// F-119: the three F-114 conveniences.
+	premiumGateSwapPreview: "notifRender.premiumGate.swapPreview",
+	premiumGateSwapSummary: "notifRender.premiumGate.swapSummary",
+	premiumGateSwapApproveAll: "notifRender.premiumGate.swapApproveAll",
 	premiumGateFamily: "notifRender.premiumGate.family",
 	titleDayAdminChangeSingle: "notifRender.title.dayAdminChange.single",
 	titleDayAdminChangeBatch: "notifRender.title.dayAdminChange.batch",
@@ -365,6 +369,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.premiumGate.expenses": "as despesas",
 		"notifRender.premiumGate.pdf": "o relatório em PDF",
 		"notifRender.premiumGate.calendarExport": "exportar para outro calendário",
+		"notifRender.premiumGate.swapPreview": "ver a prévia dos pedidos de troca",
+		"notifRender.premiumGate.swapSummary": "enviar o resumo dos pedidos de troca",
+		"notifRender.premiumGate.swapApproveAll": "aprovar vários pedidos de uma vez",
 		"notifRender.premiumGate.family": "a família",
 		"notifRender.title.dayAdminChange.single": "Dia alterado no calendário",
 		"notifRender.title.dayAdminChange.batch": "Dias alterados no calendário",
@@ -508,6 +515,9 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.premiumGate.expenses": "the expenses",
 		"notifRender.premiumGate.pdf": "the PDF report",
 		"notifRender.premiumGate.calendarExport": "exporting to another calendar",
+		"notifRender.premiumGate.swapPreview": "previewing the swap requests",
+		"notifRender.premiumGate.swapSummary": "sending the swap request summary",
+		"notifRender.premiumGate.swapApproveAll": "approving several requests at once",
 		"notifRender.premiumGate.family": "the family",
 		"notifRender.title.dayAdminChange.single": "Day changed on the calendar",
 		"notifRender.title.dayAdminChange.batch": "Days changed on the calendar",
@@ -791,6 +801,9 @@ export function renderPush(
 			: gate === "expenses" ? K.premiumGateExpenses
 			: gate === "pdf" ? K.premiumGatePdf
 			: gate === "calendar-export" ? K.premiumGateCalendarExport
+			: gate === "swap-preview" ? K.premiumGateSwapPreview
+			: gate === "swap-summary" ? K.premiumGateSwapSummary
+			: gate === "swap-approve-all" ? K.premiumGateSwapApproveAll
 			: K.premiumGateFamily;
 		return {
 			title: fmt(lang, K.titlePremiumRequest),

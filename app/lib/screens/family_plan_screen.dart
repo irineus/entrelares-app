@@ -742,6 +742,10 @@ class _FamilyPlanScreenState extends State<FamilyPlanScreen> {
             text: l[KApp.calExportPremiumBenefit],
             icon: Icons.event_available_outlined
           ),
+        // F-119: the F-114 conveniences — the preview, the summary and
+        // approving several at once — while the operator keeps them Premium.
+        if (_settings.swapToolsPremiumOnly)
+          (text: l[KApp.swapToolsPremiumBenefit], icon: Icons.swap_horiz),
         if (_settings.viewersEnabled &&
             _settings.maxViewers > _settings.freeViewers)
           (

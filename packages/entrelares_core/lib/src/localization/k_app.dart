@@ -1259,6 +1259,10 @@ abstract final class KApp {
   static const String calExportWith = 'app.calExport.with';
   static const String calExportCalendarName = 'app.calExport.calendarName';
   static const String calExportPremiumBenefit = 'app.calExport.premiumBenefit';
+  // F-119: the F-114 conveniences are Premium.
+  static const String swapToolsPremiumMark = 'app.swapTools.premiumMark';
+  static const String swapToolsLockedTooltip = 'app.swapTools.lockedTooltip';
+  static const String swapToolsPremiumBenefit = 'app.swapTools.premiumBenefit';
 
   static const List<String> allKeys = [
     sessionRestoredExpired,
@@ -2236,6 +2240,9 @@ abstract final class KApp {
     calExportWith,
     calExportCalendarName,
     calExportPremiumBenefit,
+    swapToolsPremiumMark,
+    swapToolsLockedTooltip,
+    swapToolsPremiumBenefit,
   ];
 }
 
@@ -3375,6 +3382,9 @@ abstract final class StringsAppPtBr {
     KApp.calExportWith: 'Com {0}',
     KApp.calExportCalendarName: 'Entrelares — {0}',
     KApp.calExportPremiumBenefit: 'Entregas e eventos das crianças exportados para o Google Agenda, o Outlook ou o iPhone',
+    KApp.swapToolsPremiumMark: 'Recurso Premium',
+    KApp.swapToolsLockedTooltip: '{0} (recurso Premium)',
+    KApp.swapToolsPremiumBenefit: 'Pedidos de troca respondidos mais rápido: a prévia de como fica o calendário, o resumo para enviar e aprovar vários de uma vez',
   };
 }
 
@@ -4507,5 +4517,8 @@ abstract final class StringsAppEn {
     KApp.calExportWith: 'With {0}',
     KApp.calExportCalendarName: 'Entrelares — {0}',
     KApp.calExportPremiumBenefit: "Handoffs and the children's events exported to Google Calendar, Outlook or the iPhone",
+    KApp.swapToolsPremiumMark: 'Premium feature',
+    KApp.swapToolsLockedTooltip: '{0} (Premium feature)',
+    KApp.swapToolsPremiumBenefit: 'Swap requests answered faster: a preview of how the calendar would look, a summary to send and approving several at once',
   };
 }

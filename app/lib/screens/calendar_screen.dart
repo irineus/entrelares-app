@@ -46,6 +46,7 @@ import '../services/push_today_prefs.dart';
 import '../widgets/invitee_welcome_sheet.dart';
 import '../widgets/onboarding.dart';
 import '../widgets/person_chip.dart';
+import '../widgets/premium_mark.dart';
 import 'wizard_sheet.dart';
 
 /// U-28 — what one day of the grid is tall enough to hold: the day number, the
@@ -131,6 +132,11 @@ class CalendarScreen extends StatefulWidget {
 
   /// F-08: the export's Premium gate (`/family/plan?gate=calendar-export`).
   final VoidCallback? onOpenPlanForExport;
+
+  /// F-119: a Premium gate of the F-114 conveniences — the plan page with
+  /// the door's own token (`SwapToolsRules.planLocation`). Null: a locked
+  /// door has nowhere to go, so it is not shown.
+  final void Function(String gate)? onOpenPlanFor;
 
   /// F-95: Relatórios → Histórico, from a swapped day's story line.
   final VoidCallback? onOpenHistory;
@@ -230,6 +236,7 @@ class CalendarScreen extends StatefulWidget {
       this.onOpenPlan,
       this.onOpenChildren,
       this.onOpenPlanForExport,
+      this.onOpenPlanFor,
       this.onOpenHistory,
       this.onOpenChat,
       this.onOpenMember,
@@ -481,6 +488,46 @@ class _CalendarScreenState extends State<CalendarScreen>
       ? null
       : Family.isPremiumFamily(_family, DateTime.now().toUtc());
 
+  /// F-119: the F-114 conveniences' entitlement — null while the family read
+  /// has not landed or failed, which keeps the doors OPEN (no wrongful block;
+  /// the batch approval is the server's to refuse).
+  bool? get _swapToolsPremium => _entitlementFailed || _family == null
+      ? null
+      : Family.isPremiumFamily(_family, DateTime.now().toUtc());
+
+  /// F-119: whether the preview and the summary doors lead to the plan page.
+  bool get _swapToolsLocked => SwapToolsRules.locked(
+      premiumOnly: _settings.swapToolsPremiumOnly,
+      isPremium: _swapToolsPremium);
+
+  /// F-119: a locked door was tapped — the funnel's click (F-79), then the
+  /// plan page with the door's token (U-35).
+  void _openPlanFor(String gate) {
+    widget.analytics?.trackEvent(AnalyticsEvents.premiumGateClick,
+        props: {'gate': gate});
+    widget.onOpenPlanFor?.call(gate);
+  }
+
+  /// F-119: `/?preview=pending` lands here from outside, possibly before the
+  /// family read: a free family is answered from a read of its own, so the
+  /// address never opens what the icon would have locked.
+  Future<bool> _previewLockedNow() async {
+    if (!_settings.swapToolsPremiumOnly) return false;
+    var premium = _swapToolsPremium;
+    if (premium == null && !_entitlementFailed) {
+      try {
+        final family = await widget.dataSource.fetchOwnFamily();
+        // No family read back is unknown, not free: the door stays open.
+        if (family != null) {
+          premium = Family.isPremiumFamily(family, DateTime.now().toUtc());
+        }
+      } catch (_) {
+        // Unknown stays open, like the icon.
+      }
+    }
+    return SwapToolsRules.locked(premiumOnly: true, isPremium: premium);
+  }
+
   // ── Bulk selection (U-11): long-press arms it; the ☑️ button is the
   //    accessible entry point. Mirror of Home.razor's selection state.
   final Set<DateTime> _selectedDays = {};
@@ -694,6 +741,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     if (_previewBusy || _iAmViewer) return;
     _previewBusy = true;
     try {
+      // F-119: the address opens only what the icon would.
+      if (await _previewLockedNow() || !mounted) return;
       final read = await _readPreviewInputs();
       if (!mounted) return;
       // Answered in the meantime: nothing to show, the calendar is the plan.
@@ -3133,6 +3182,20 @@ class _CalendarScreenState extends State<CalendarScreen>
         : single.count == 1
             ? l.format(KApp.pendingSummaryTodayOne, [name])
             : l.format(KApp.pendingSummaryTodayMany, [single.count, name]);
+    // F-119: a free family sees the door with the Premium mark IN PLACE of
+    // the count (owner, 06/12/2026); the tooltip keeps the sentence.
+    if (_swapToolsLocked) {
+      if (widget.onOpenPlanFor == null) return null;
+      return IconButton(
+        key: CalendarScreen.summaryEntryKey,
+        tooltip: l.format(KApp.swapToolsLockedTooltip,
+            [l.format(KApp.pendingSummaryBarTooltip, [sentence])]),
+        icon: const ExcludeSemantics(
+          child: PremiumBadge(child: Icon(Icons.forward_to_inbox_outlined)),
+        ),
+        onPressed: () => _openPlanFor(SwapToolsRules.summaryGate),
+      );
+    }
     return IconButton(
       key: CalendarScreen.summaryEntryKey,
       // The tooltip is the button's label: what it does, then the sentence
@@ -3150,6 +3213,19 @@ class _CalendarScreenState extends State<CalendarScreen>
           targetId: single?.targetId),
     );
   }
+
+  /// F-119: the preview's icon for a free family — the Premium mark on it,
+  /// the plan page behind it. Null when no host can open the plan.
+  Widget? _lockedPreviewEntry(Localization l) => widget.onOpenPlanFor == null
+      ? null
+      : IconButton(
+          key: CalendarScreen.previewEntryKey,
+          tooltip:
+              l.format(KApp.swapToolsLockedTooltip, [l[KApp.previewEnter]]),
+          icon: const ExcludeSemantics(
+              child: PremiumBadge(child: _PreviewToggleIcon(on: false))),
+          onPressed: () => _openPlanFor(SwapToolsRules.previewGate),
+        );
 
   void _openSummary(String from, {int? targetId}) {
     final actions = widget.pendingSummary;
@@ -3747,7 +3823,11 @@ class _CalendarScreenState extends State<CalendarScreen>
         // F-115 (owner, 05/12/2026): "Ver como fica se aprovar" — only while
         // the month on screen has an open request, and the same button
         // leaves the preview.
-        if (!_isSelectionMode && _previewOffered)
+        // F-119: a free family sees the icon with the Premium mark; the tap
+        // opens the plan page. Never while the preview is on (it cannot be).
+        if (!_isSelectionMode && _previewOffered && !_preview && _swapToolsLocked)
+          ?_lockedPreviewEntry(l)
+        else if (!_isSelectionMode && _previewOffered)
           IconButton(
             key: CalendarScreen.previewEntryKey,
             // U-73, second round (owner, 06/12/2026): no snack — it sat over

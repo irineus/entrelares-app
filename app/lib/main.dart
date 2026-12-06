@@ -569,6 +569,9 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                   onOpenChildren: () => _router.go('/family/children'),
                   onOpenPlanForExport: () =>
                       _router.go('/family/plan?gate=calendar-export'),
+                  // F-119: the preview's and the summary's Premium gate.
+                  onOpenPlanFor: (gate) =>
+                      _router.go(SwapToolsRules.planLocation(gate)),
                   onOpenHistory: () => _openAuditTrail(
                       '${DateTime.now().millisecondsSinceEpoch}'),
                   onOpenChat: () => _router.go(Uri(
@@ -766,6 +769,9 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                         onOpenPreview: _openPreview,
                         // F-117: "Enviar resumo para {nome}" in Enviadas.
                         pendingSummary: const PendingSummaryActions(),
+                        // F-119: the three doors' Premium gate.
+                        onOpenPlanFor: (gate) =>
+                            _router.go(SwapToolsRules.planLocation(gate)),
                         onOpenAuditTrail: (id) => _openAuditTrail('$id'),
                         // U-65: "Abrir a Conversa" — the Comunicação's own
                         // tab, re-applied by a fresh nonce.

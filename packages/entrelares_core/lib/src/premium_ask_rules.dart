@@ -13,6 +13,7 @@ library;
 
 import 'localization/k.dart';
 import 'localization/k_app.dart';
+import 'swap_tools_rules.dart';
 
 /// What a plan-page visitor is, for the sentence and the button.
 typedef PremiumAskMember = ({String fullName, bool isAdmin, bool isActive});
@@ -29,6 +30,10 @@ abstract final class PremiumAskRules {
     'pdf',
     // F-08: the export to another calendar (.ics).
     'calendar-export',
+    // F-119: the three F-114 conveniences, one token each (owner).
+    SwapToolsRules.previewGate,
+    SwapToolsRules.summaryGate,
+    SwapToolsRules.approveAllGate,
   };
 
   /// The ask with no gate behind it — the plan page opened from the Família
@@ -49,6 +54,9 @@ abstract final class PremiumAskRules {
         'expenses' => K.notifRenderPremiumGateExpenses,
         'pdf' => K.notifRenderPremiumGatePdf,
         'calendar-export' => K.notifRenderPremiumGateCalendarExport,
+        SwapToolsRules.previewGate => K.notifRenderPremiumGateSwapPreview,
+        SwapToolsRules.summaryGate => K.notifRenderPremiumGateSwapSummary,
+        SwapToolsRules.approveAllGate => K.notifRenderPremiumGateSwapApproveAll,
         _ => K.notifRenderPremiumGateFamily,
       };
 

@@ -6,6 +6,7 @@ import '../widgets/ui/ui.dart';
 import '../theme/tokens.dart';
 
 import 'package:entrelares_db_contracts/models/app_notification.dart';
+import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_db_contracts/models/day_notice.dart';
 import 'package:entrelares_db_contracts/models/member.dart';
 import 'package:entrelares_db_contracts/models/swap_request.dart';
@@ -17,6 +18,7 @@ import '../services/push_service.dart';
 import '../widgets/account_button.dart';
 import '../widgets/app_l10n.dart';
 import '../widgets/pending_summary_launcher.dart';
+import '../widgets/premium_mark.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/approve_all_sheet.dart';
 import '../widgets/install_hint_sheet.dart';
@@ -94,6 +96,11 @@ class NotificationsScreen extends StatefulWidget {
   /// `/family/plan`. Null hides it.
   final VoidCallback? onOpenPlan;
 
+  /// F-119: a locked door of the F-114 conveniences (the preview, the
+  /// summary, "Aprovar os N pedidos") — the host opens the plan page with
+  /// the door's token. Null: a locked door is not shown.
+  final void Function(String gate)? onOpenPlanFor;
+
   static Key trialActionKey(int id) => Key('notif-trial-$id');
 
   /// F-101: an expired invitation's "Compartilhar de novo" — the host opens
@@ -167,6 +174,7 @@ class NotificationsScreen extends StatefulWidget {
       this.pendingSummary,
       this.onOpenExpenses,
       this.onOpenPlan,
+      this.onOpenPlanFor,
       this.onOpenFamily,
       this.onOpenInviteHelp,
       this.onOpenDay,
@@ -239,6 +247,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// defect that rule exists to prevent.
   List<DayNotice> _openNotices = const [];
   List<SwapRequest> _sent = const [];
+
+  /// F-119: the family's entitlement for the F-114 conveniences — null while
+  /// unknown (not read, failed, no row), which keeps the doors OPEN: the
+  /// batch approval is the server's to refuse.
+  bool? _swapToolsPremium;
+
+  /// F-119: `swap_tools.premium_only`, the seeded default until read.
+  bool _swapToolsPremiumOnly = true;
+
+  bool get _swapToolsLocked => SwapToolsRules.locked(
+      premiumOnly: _swapToolsPremiumOnly, isPremium: _swapToolsPremium);
+
+  /// F-119: a locked door was tapped — the funnel's click (F-79), then the
+  /// plan page with the door's token (U-35).
+  void _openPlanFor(String gate) {
+    widget.analytics?.trackEvent(AnalyticsEvents.premiumGateClick,
+        props: {'gate': gate});
+    widget.onOpenPlanFor?.call(gate);
+  }
   List<AppNotification> _history = const [];
 
   @override
@@ -365,6 +392,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       // best-effort, any other read takes the page to its error state.
       final profilesF = widget.dataSource.fetchMembers();
       final meF = widget.dataSource.fetchOwnProfile();
+      // F-119: best-effort, like the avisos — a failed read leaves the
+      // Premium doors open, never the page shut.
+      final familyF = widget.dataSource
+          .fetchOwnFamily()
+          .then<Family?>((f) => f, onError: (Object _) => null);
+      final settingsF = widget.dataSource.fetchPublicSettings().then(
+          (v) => v,
+          onError: (Object _) => const <String, String>{});
       await Future.wait<Object?>([profilesF, meF]);
       final profiles = await profilesF;
       final me = await meF;
@@ -397,8 +432,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         notices = await noticesF;
         history = await historyF;
       }
+      final family = await familyF;
+      final settings = await settingsF;
       if (!mounted) return;
       setState(() {
+        _swapToolsPremium = family == null
+            ? null
+            : Family.isPremiumFamily(family, DateTime.now().toUtc());
+        // An empty answer is a failed read (RLS without a session): the
+        // last good value, or the seed, stays.
+        if (settings.isNotEmpty) {
+          _swapToolsPremiumOnly = PublicSettings(settings).swapToolsPremiumOnly;
+        }
         _allProfiles = profiles;
         _ownProfile = me;
         _incoming = incoming;
@@ -1044,6 +1089,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     final requests = ApproveAllLauncher.requests(_incoming, me.id);
     if (requests == null) return null;
+    final label = Text(l.format(KApp.approveAllAction, [requests.length]));
+    // F-119: a free family sees the door, tonal, with the Premium mark; the
+    // tap opens the plan page (the server refuses the batch all the same).
+    final locked = _swapToolsLocked;
+    if (locked && widget.onOpenPlanFor == null) return null;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
           start: Spacing.sm + Spacing.xs,
@@ -1051,14 +1101,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           top: Spacing.xs),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: FilledButton.icon(
-          key: NotificationsScreen.approveAllKey,
-          icon: const Icon(Icons.done_all),
-          label: Text(l.format(KApp.approveAllAction, [requests.length])),
-          onPressed: _approvingAll || _answering != null
-              ? null
-              : () => _approveAll(requests, me),
-        ),
+        child: locked
+            ? FilledButton.tonalIcon(
+                key: NotificationsScreen.approveAllKey,
+                icon: const PremiumLeadingIcon(),
+                label: label,
+                onPressed: () =>
+                    _openPlanFor(SwapToolsRules.approveAllGate),
+              )
+            : FilledButton.icon(
+                key: NotificationsScreen.approveAllKey,
+                icon: const Icon(Icons.done_all),
+                label: label,
+                onPressed: _approvingAll || _answering != null
+                    ? null
+                    : () => _approveAll(requests, me),
+              ),
       ),
     );
   }
@@ -1473,6 +1531,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget? _previewEntry(String from, Localization l) {
     final open = widget.onOpenPreview;
     if (open == null || _ownProfile?.isViewer == true) return null;
+    // F-119: a free family sees the door with the Premium mark; the tap
+    // opens the plan page.
+    final locked = _swapToolsLocked;
+    if (locked && widget.onOpenPlanFor == null) return null;
     return Padding(
       padding: const EdgeInsetsDirectional.only(
           start: Spacing.sm, end: Spacing.sm, top: Spacing.xs),
@@ -1480,9 +1542,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           key: NotificationsScreen.previewEntryKey(from),
-          icon: const Icon(Icons.preview_outlined),
+          icon: locked
+              ? const PremiumLeadingIcon()
+              : const Icon(Icons.preview_outlined),
           label: Text(l[KApp.previewSeeInCalendar]),
-          onPressed: () => open(from),
+          onPressed: locked
+              ? () => _openPlanFor(SwapToolsRules.previewGate)
+              : () => open(from),
         ),
       ),
     );
@@ -1494,6 +1560,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final actions = widget.pendingSummary;
     final me = _ownProfile;
     if (actions == null || me == null || me.isViewer) return const [];
+    // F-119: a free family sees each door with the Premium mark.
+    final locked = _swapToolsLocked;
+    if (locked && widget.onOpenPlanFor == null) return const [];
     return [
       for (final e in PendingSummaryLauncher.entries(_sent, me.id, _allProfiles))
         Padding(
@@ -1503,11 +1572,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               key: NotificationsScreen.summaryEntryKey(e.targetId),
-              icon: const Icon(Icons.forward_to_inbox_outlined),
+              icon: locked
+                  ? const PremiumLeadingIcon()
+                  : const Icon(Icons.forward_to_inbox_outlined),
               label: Text(e.firstName.isEmpty
                   ? l[KApp.pendingSummarySend]
                   : l.format(KApp.pendingSummarySendTo, [e.firstName])),
-              onPressed: () => PendingSummaryLauncher.open(
+              onPressed: locked
+                  ? () => _openPlanFor(SwapToolsRules.summaryGate)
+                  : () => PendingSummaryLauncher.open(
                 context,
                 dataSource: widget.dataSource,
                 actions: actions,

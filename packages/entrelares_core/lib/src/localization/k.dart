@@ -953,6 +953,9 @@ abstract final class K {
   static const String notifRenderPremiumGateChat = 'notifRender.premiumGate.chat';
   static const String notifRenderPremiumGateChatExport = 'notifRender.premiumGate.chatExport';
   static const String notifRenderPremiumGateCalendarExport = 'notifRender.premiumGate.calendarExport';
+  static const String notifRenderPremiumGateSwapPreview = 'notifRender.premiumGate.swapPreview';
+  static const String notifRenderPremiumGateSwapSummary = 'notifRender.premiumGate.swapSummary';
+  static const String notifRenderPremiumGateSwapApproveAll = 'notifRender.premiumGate.swapApproveAll';
   static const String notifRenderPremiumGateAgenda = 'notifRender.premiumGate.agenda';
   static const String notifRenderPremiumGateExpenses = 'notifRender.premiumGate.expenses';
   static const String notifRenderPremiumGatePdf = 'notifRender.premiumGate.pdf';
@@ -2151,6 +2154,9 @@ abstract final class K {
     notifRenderPremiumGateChat,
     notifRenderPremiumGateChatExport,
     notifRenderPremiumGateCalendarExport,
+    notifRenderPremiumGateSwapPreview,
+    notifRenderPremiumGateSwapSummary,
+    notifRenderPremiumGateSwapApproveAll,
     notifRenderPremiumGateAgenda,
     notifRenderPremiumGateExpenses,
     notifRenderPremiumGatePdf,
