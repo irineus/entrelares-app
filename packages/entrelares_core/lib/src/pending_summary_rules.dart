@@ -440,9 +440,14 @@ abstract final class PendingSummaryRules {
 
   /// The doors — a CLOSED set, an analytics prop.
   static const fromSent = 'sent';
+  /// The Hoje card's line (F-117) — gone since U-73's third round; kept so
+  /// an old token never breaks the event.
   static const fromToday = 'today';
+  /// The preview's banner door (F-117) — gone since U-73; kept likewise.
   static const fromPreview = 'preview';
-  static const _froms = {fromSent, fromToday, fromPreview};
+  /// The app-bar icon (U-73, third round).
+  static const fromBar = 'bar';
+  static const _froms = {fromSent, fromToday, fromPreview, fromBar};
   static String fromToken(String? raw) =>
       _froms.contains(raw) ? raw! : fromSent;
 

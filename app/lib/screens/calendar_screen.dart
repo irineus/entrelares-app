@@ -214,7 +214,7 @@ class CalendarScreen extends StatefulWidget {
   static const monthTitleKey = Key('calendar-month-title');
 
   /// F-117: the Hoje card's "Enviar resumo" (U-73: no longer in the preview).
-  static const summaryStripKey = Key('calendar-summary-strip');
+  static const summaryEntryKey = Key('calendar-summary-entry');
 
   const CalendarScreen(
       {super.key,
@@ -3103,39 +3103,50 @@ class _CalendarScreenState extends State<CalendarScreen>
 
   /// The Hoje card's request strip — ONE line (owner's QA of 3.1.10): today's
   /// open request when there is one (F-94), with the others waiting for my
-  /// answer as a "+N" under it; otherwise the waiting ones (U-60).
+  /// answer as a "+N" under it; otherwise the waiting ones (U-60). F-117's
+  /// summary offer left the card for the app bar (U-73, third round).
   Widget? _requestStrips(BuildContext context) {
     final waiting = _waitingForMe;
     return _pendingTodayStrip(context, others: waiting.length) ??
-        _requestStrip(context) ??
-        _summaryStrip(context);
+        _requestStrip(context);
   }
 
-  /// F-117 (owner, 05/12/2026): when nothing waits for MY answer, the card's
-  /// one line offers the summary of what waits for someone else's — one
-  /// person named, several counted (the launcher then asks to whom).
-  Widget? _summaryStrip(BuildContext context) {
+  /// F-117 + U-73, third round (owner, 06/12/2026): the summary of what
+  /// waits for someone else's answer is an app-bar icon with a count — the
+  /// card's line held three lines above the month for as long as anything
+  /// waited. Shown whenever my open requests wait for someone, the preview
+  /// included (it covers nothing there); one person opens their sheet, two
+  /// or more are asked to whom (the launcher's picker). Never for a viewer.
+  Widget? _summaryEntry(BuildContext context) {
     final actions = widget.pendingSummary;
     final me = _ownProfile;
     if (_loading || actions == null || me == null || me.isViewer) return null;
     final entries = PendingSummaryLauncher.entries(_mySent, me.id, _members);
     if (entries.isEmpty) return null;
     final l = AppL10n.of(context).l;
+    final t = context.tokens;
     final single = entries.length == 1 ? entries.single : null;
     final total = entries.fold<int>(0, (n, e) => n + e.count);
     final name = single?.firstName ?? '';
-    final message = single == null || name.isEmpty
+    final sentence = single == null || name.isEmpty
         ? l.format(KApp.pendingSummaryTodayManyPeople, [total])
         : single.count == 1
             ? l.format(KApp.pendingSummaryTodayOne, [name])
             : l.format(KApp.pendingSummaryTodayMany, [single.count, name]);
-    return AppStripLine(
-      key: CalendarScreen.summaryStripKey,
-      tone: context.tokens.info,
-      icon: Icons.forward_to_inbox_outlined,
-      message: message,
-      actionLabel: l[KApp.pendingSummarySend],
-      onAction: () => _openSummary(PendingSummaryRules.fromToday,
+    return IconButton(
+      key: CalendarScreen.summaryEntryKey,
+      // The tooltip is the button's label: what it does, then the sentence
+      // the card used to say — the count on the badge is never alone.
+      tooltip: l.format(KApp.pendingSummaryBarTooltip, [sentence]),
+      icon: ExcludeSemantics(
+        child: Badge.count(
+          count: total,
+          backgroundColor: t.info.solid,
+          textColor: t.info.onSolid,
+          child: const Icon(Icons.forward_to_inbox_outlined),
+        ),
+      ),
+      onPressed: () => _openSummary(PendingSummaryRules.fromBar,
           targetId: single?.targetId),
     );
   }
@@ -3732,6 +3743,7 @@ class _CalendarScreenState extends State<CalendarScreen>
             ),
             onPressed: widget.adminMode.toggle,
           ),
+        if (!_isSelectionMode) ?_summaryEntry(context),
         // F-115 (owner, 05/12/2026): "Ver como fica se aprovar" — only while
         // the month on screen has an open request, and the same button
         // leaves the preview.
