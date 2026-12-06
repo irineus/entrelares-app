@@ -134,7 +134,8 @@ void main() {
       expect(draft, isNot(contains('Souza')), reason: 'first names only');
       expect(draft, endsWith(l[KApp.pendingSummaryLinkLead]));
 
-      await tester.tap(_inSheet(l[KApp.inviteHelpWhatsApp]));
+      // U-73: with the picture on, the secondary says it takes the text only.
+      await tester.tap(_inSheet(l[KApp.shareTextOnlyWhatsApp]));
       await tester.pumpAndSettle();
       expect(sent.whatsApp, hasLength(1));
       expect(sent.whatsApp.single.host, 'wa.me');
@@ -149,8 +150,9 @@ void main() {
       expect(send['edited'], 'no');
     });
 
-    testWidgets('Compartilhar sends the PNG of the picture; off, the text '
-        'alone; Copiar copies the text', (tester) async {
+    testWidgets('"Enviar com a imagem" sends the PNG of the picture; off, '
+        'the buttons go back to Compartilhar / Enviar pelo WhatsApp and the '
+        'text leaves alone; Copiar copies the text', (tester) async {
       final day = futureDay;
       if (day == null) return;
       final sent = _Sent();
@@ -180,8 +182,11 @@ void main() {
               matching: find.text(l[KApp.pendingSummaryImageTitleOne])),
           findsOneWidget);
 
+      // U-73: picture on — the primary says the picture goes.
+      expect(_inSheet(l[KApp.commonShare]), findsNothing);
+      expect(_inSheet(l[KApp.inviteHelpWhatsApp]), findsNothing);
       await tester.runAsync(() async {
-        await tester.tap(_inSheet(l[KApp.commonShare]));
+        await tester.tap(_inSheet(l[KApp.shareWithImage]));
         for (var i = 0; i < 50 && sent.shared.isEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
@@ -196,6 +201,9 @@ void main() {
       await tester.ensureVisible(find.byKey(PendingSummarySheet.imageToggleKey));
       await tester.tap(find.byKey(PendingSummarySheet.imageToggleKey));
       await tester.pumpAndSettle();
+      expect(_inSheet(l[KApp.shareWithImage]), findsNothing);
+      expect(_inSheet(l[KApp.shareTextOnlyWhatsApp]), findsNothing);
+      expect(_inSheet(l[KApp.inviteHelpWhatsApp]), findsOneWidget);
       await tester.tap(_inSheet(l[KApp.commonShare]));
       await tester.pumpAndSettle();
       expect(sent.shared, hasLength(2));
@@ -362,8 +370,8 @@ void main() {
     });
   });
 
-  testWidgets('the preview offers the summary under its banner',
-      (tester) async {
+  testWidgets('U-73: the preview carries no summary door — the Hoje card '
+      'keeps it', (tester) async {
     final day = futureDay;
     if (day == null) return;
     final ds = FakeCustodyDataSource(
@@ -374,16 +382,48 @@ void main() {
     await tester.pumpWidget(
         calendar(ds, actions: _Sent().actions, previewRequest: request));
     await tester.pumpAndSettle();
-    expect(find.byKey(CalendarScreen.previewBannerKey), findsOneWidget);
-    final door = find.byKey(CalendarScreen.previewSummaryKey);
-    expect(door, findsOneWidget);
-    expect(find.descendant(
-            of: door,
-            matching:
-                find.text(l.format(KApp.pendingSummarySendTo, ['Bruno']))),
-        findsOneWidget);
-    await tester.tap(door);
+    final title = tester
+        .widget<Text>(find.byKey(CalendarScreen.monthTitleKey))
+        .data!;
+    expect(title, startsWith(l.format(KApp.previewTitle, [''])),
+        reason: 'the preview is on');
+    expect(find.text(l.format(KApp.pendingSummarySendTo, ['Bruno'])),
+        findsNothing);
+    expect(find.byKey(CalendarScreen.summaryStripKey), findsOneWidget);
+  });
+
+  testWidgets('U-73: a browser that refuses the file shares the text alone '
+      'and says so', (tester) async {
+    final day = futureDay;
+    if (day == null) return;
+    final shared = <(String, Uint8List?)>[];
+    final actions = PendingSummaryActions(
+      share: (text, {image}) async {
+        if (image != null) throw UnsupportedError('no file sharing');
+        shared.add((text, image));
+      },
+      whatsApp: (uri) async {},
+      copy: (text) async {},
+    );
+    final ds = FakeCustodyDataSource(
+        members: [ana, bruno], days: monthForBruno())
+      ..sentRequests = [...mineTo(bruno.id, day)];
+    await tester.pumpWidget(notif(ds, actions: actions));
     await tester.pumpAndSettle();
-    expect(find.byType(PendingSummarySheet), findsOneWidget);
+    await openSent(tester);
+    await tester.tap(find.byKey(NotificationsScreen.summaryEntryKey(bruno.id)));
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await tester.tap(_inSheet(l[KApp.shareWithImage]));
+      for (var i = 0; i < 50 && shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+    await tester.pump();
+    expect(shared, hasLength(1));
+    expect(shared.single.$2, isNull);
+    expect(find.text(l[KApp.shareImageDropped]), findsOneWidget);
   });
 }

@@ -378,6 +378,8 @@ List<(String, Color, Color)> _textPairs(AppTokens t) => [
   ('textMuted on surfaceAlt', t.textMuted, t.surfaceAlt),
   ('white on dangerBar', Colors.white, t.dangerBar),
   ('white on dangerBarDeep', Colors.white, t.dangerBarDeep),
+  // U-73: the month title says "Prévia · …" in the info tone.
+  ('info solid on surface (preview title)', t.info.solid, t.surface),
   for (final (name, tone) in [
     ('accent', t.accent),
     ('neutral', t.neutral),
@@ -805,6 +807,18 @@ void main() {
       await _measure(tester, 'frozen day sheet');
     });
 
+    // F-115 + U-73: the preview — no banner; the filled icon, the month title
+    // "Prévia · …" (the longest title the bar carries, beside the today chip
+    // at 1.3×) and the entry's snack with its Sair action.
+    _scene('calendar preview', (tester, dark) async {
+      await tester.pumpWidget(_calendar(_calendarSource(), dark: dark));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CalendarScreen.previewEntryKey));
+      await tester.pumpAndSettle();
+      expect(find.text(pt[KApp.previewAppliedOne]), findsOne);
+      await _measure(tester, 'calendar preview');
+    });
+
     _scene('calendar actions menu and wizard', (tester, dark) async {
       await tester.pumpWidget(_calendar(_calendarSource(), dark: dark));
       await tester.pumpAndSettle();
@@ -1117,6 +1131,14 @@ void main() {
       // the one that matters. Scrolled to the end, the field stays half in
       // view on this phone and would read as a clipped target.
       expect(find.byKey(PendingSummarySheet.pictureKey), findsOne);
+      // U-73: the pinned row's two labels change with the picture — the
+      // longer pair ("Enviar com a imagem" / "Só o texto no WhatsApp") is
+      // the one measured above; the other pair with the picture off.
+      expect(find.text(pt[KApp.shareWithImage]), findsOne);
+      await tester.ensureVisible(find.byKey(PendingSummarySheet.imageToggleKey));
+      await tester.tap(find.byKey(PendingSummarySheet.imageToggleKey));
+      await tester.pumpAndSettle();
+      expect(find.text(pt[KApp.inviteHelpWhatsApp]), findsOne);
     });
 
     // U-43: the scene above has no push transport, so it measures the quiet

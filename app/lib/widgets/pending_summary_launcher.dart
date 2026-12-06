@@ -136,12 +136,21 @@ abstract final class PendingSummaryLauncher {
         picture: composed.picture,
         onShare: (out) async {
           _trackSend(analytics, PendingSummaryRules.viaShare, out);
-          final shared = await MessageShare.share(out.text,
+          final outcome = await MessageShare.share(out.text,
               image: out.image,
               fileName: pictureFileName,
               via: actions.share);
-          if (shared || !sheetContext.mounted) return;
-          await _copy(out.text, sheetContext, actions, l);
+          if (!sheetContext.mounted) return;
+          switch (outcome) {
+            case ShareOutcome.shared:
+              return;
+            // U-73: "Enviar com a imagem" promised the picture.
+            case ShareOutcome.imageDropped:
+              showAppSnack(sheetContext, l[KApp.shareImageDropped],
+                  type: AppSnackType.info);
+            case ShareOutcome.failed:
+              await _copy(out.text, sheetContext, actions, l);
+          }
         },
         onWhatsApp: (out) async {
           _trackSend(analytics, PendingSummaryRules.viaWhatsApp, out);

@@ -21,6 +21,7 @@ import 'package:entrelares_app/services/admin_mode.dart';
 import 'package:entrelares_app/services/analytics_service.dart';
 import 'package:entrelares_app/services/notification_badge.dart';
 import 'package:entrelares_app/widgets/app_l10n.dart';
+import 'package:entrelares_app/widgets/ui/ui.dart';
 
 import 'calendar_slice_test.dart';
 
@@ -55,7 +56,11 @@ List<CareSchedule> monthForAna() => [
     ];
 
 Finder get entry => find.byKey(CalendarScreen.previewEntryKey);
-Finder get banner => find.byKey(CalendarScreen.previewBannerKey);
+/// U-73: the preview has no banner — the month title says it is on.
+bool inPreview(WidgetTester tester) => tester
+    .widget<Text>(find.byKey(CalendarScreen.monthTitleKey))
+    .data!
+    .startsWith(l.format(KApp.previewTitle, ['']));
 
 Widget calendar(FakeCustodyDataSource ds,
         {ValueNotifier<String?>? previewRequest,
@@ -107,13 +112,18 @@ void main() {
 
     expect(entry, findsOneWidget);
     expect(inGrid('B'), findsNothing, reason: 'the real plan is all Ana');
-    expect(banner, findsNothing);
+    expect(inPreview(tester), isFalse);
+    expect(find.byIcon(Icons.preview_outlined), findsOneWidget);
 
     await tester.tap(entry);
     await tester.pumpAndSettle();
 
-    expect(banner, findsOneWidget);
-    expect(find.text(l[KApp.previewBannerOne]), findsOneWidget);
+    // U-73: no banner; the title, the filled icon and ONE snack say it.
+    expect(inPreview(tester), isTrue);
+    expect(find.descendant(of: entry, matching: find.byIcon(Icons.preview)),
+        findsOneWidget);
+    expect(find.text(l[KApp.previewAppliedOne]), findsOneWidget);
+    expect(find.byType(AppBanner), findsNothing);
     expect(inGrid('B'), findsOneWidget,
         reason: 'the requested day shows the proposed carer');
     // The request is still a request: the bell stays on the cell.
@@ -125,14 +135,67 @@ void main() {
     // Nothing was written.
     expect(ds.openRequestReads, 1);
 
-    // The strip's own way out.
-    await tester.tap(find.text(l[KApp.previewExit]));
+    // The icon is the way out (U-73); its tooltip says so.
+    expect(tester.widget<IconButton>(entry).tooltip, l[KApp.previewExit]);
+    await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(banner, findsNothing);
+    expect(inPreview(tester), isFalse);
     expect(inGrid('B'), findsNothing);
+    expect(find.text(l[KApp.previewAppliedOne]), findsNothing,
+        reason: 'leaving takes the snack with it');
   });
 
-  testWidgets('the strip counts the family and the month', (tester) async {
+  testWidgets('U-73: the snack says what was applied — once per entry — '
+      'and its action leaves', (tester) async {
+    final day = futureDay;
+    if (day == null) return;
+    final ds = FakeCustodyDataSource(members: [ana, bruno], days: monthForAna())
+      ..frozenRequests = [openRequest(10, dayOfMonth(day), scheduleId: day)];
+    await tester.pumpWidget(calendar(ds));
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text(l[KApp.previewAppliedOne]), findsOneWidget);
+    // A reload while on does not announce it again.
+    ScaffoldMessenger.of(tester.element(entry)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(inPreview(tester), isTrue);
+    expect(find.text(l[KApp.previewAppliedOne]), findsNothing);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SnackBarAction, l[KApp.previewExitShort]));
+    await tester.pumpAndSettle();
+    expect(inPreview(tester), isFalse);
+  });
+
+  testWidgets('U-73: under "reduce motion" the icon swaps at once',
+      (tester) async {
+    final day = futureDay;
+    if (day == null) return;
+    final ds = FakeCustodyDataSource(members: [ana, bruno], days: monthForAna())
+      ..frozenRequests = [openRequest(10, dayOfMonth(day), scheduleId: day)];
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(calendar(ds));
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pump();
+    expect(find.descendant(of: entry, matching: find.byIcon(Icons.preview)),
+        findsNothing,
+        reason: 'no frame shows the filled glyph leaving');
+    expect(
+        find.descendant(of: entry, matching: find.byIcon(Icons.preview_outlined)),
+        findsOneWidget);
+  });
+
+  testWidgets('the snack counts the family and the month', (tester) async {
     final day = futureDay;
     if (day == null) return;
     final nextMonth = DateTime(today.year, today.month + 1, 5);
@@ -145,7 +208,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(find.text(l.format(KApp.previewBannerMany, [2, 1])), findsOneWidget);
+    expect(find.text(l.format(KApp.previewAppliedManyMonth, [2, 1])),
+        findsOneWidget);
   });
 
   testWidgets('in the preview a plain day explains itself; the request day '
@@ -168,7 +232,7 @@ void main() {
     // The snack's action leaves the preview.
     await tester.tap(find.widgetWithText(SnackBarAction, l[KApp.previewExit]));
     await tester.pumpAndSettle();
-    expect(banner, findsNothing);
+    expect(inPreview(tester), isFalse);
 
     await tester.tap(entry);
     await tester.pumpAndSettle();
@@ -259,7 +323,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(request.value, isNull, reason: 'consumed once');
-    expect(banner, findsOneWidget);
+    expect(inPreview(tester), isTrue);
     final event = payloads.firstWhere(
         (p) => p['name'] == AnalyticsEvents.calendarPreviewOpen);
     expect((event['data'] as Map)['from'], PendingPreviewRules.fromIncoming);

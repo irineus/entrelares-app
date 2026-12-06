@@ -178,8 +178,9 @@ void main() {
     expect(_field(tester), contains('quem fica com Lia em cada dia'));
   });
 
-  testWidgets('with days planned, "Compartilhar" sends the picture; turned '
-      'off, the text alone', (tester) async {
+  testWidgets('with days planned, "Enviar com a imagem" sends the picture; '
+      'turned off, the buttons go back to Compartilhar / Enviar pelo WhatsApp '
+      'and the text leaves alone (U-73)', (tester) async {
     final funnel = FakeFunnel();
     final sent =
         await _pump(tester, _family(days: _twoWeeks()), funnel: funnel);
@@ -209,8 +210,11 @@ void main() {
     // Planned: the "plan first" tip has nothing to say.
     expect(find.text(_pt[KApp.inviteTipPlanFirst]), findsNothing);
 
+    // U-73: the picture on — the pinned row says what each button carries.
+    expect(_sheetButton(_pt[KApp.commonShare]), findsNothing);
+    expect(_sheetButton(_pt[KApp.shareTextOnlyWhatsApp]), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(_sheetButton(_pt[KApp.commonShare]));
+      await tester.tap(_sheetButton(_pt[KApp.shareWithImage]));
       for (var i = 0; i < 50 && sent.shared.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
         await tester.pump();
@@ -228,6 +232,8 @@ void main() {
     await tester.ensureVisible(find.byKey(InviteHelpSheet.imageToggleKey));
     await tester.tap(find.byKey(InviteHelpSheet.imageToggleKey));
     await tester.pumpAndSettle();
+    expect(_sheetButton(_pt[KApp.shareWithImage]), findsNothing);
+    expect(_sheetButton(_pt[KApp.inviteHelpWhatsApp]), findsOneWidget);
     await tester.tap(_sheetButton(_pt[KApp.commonShare]));
     await tester.pumpAndSettle();
     expect(sent.shared, hasLength(2));

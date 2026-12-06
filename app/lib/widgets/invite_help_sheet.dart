@@ -14,7 +14,7 @@ import 'ui/ui.dart';
 /// What one of the sheet's actions hands the page: the template the founder
 /// started from (its analytics token), the full text (the founder's message,
 /// then the link alone on the last line), whether they changed the draft, and
-/// — for "Compartilhar" only — the picture of the next days as PNG.
+/// — for the system share only — the picture of the next days as PNG.
 class InviteHelpOutgoing {
   final InviteHelpMessage template;
   final String text;
@@ -33,7 +33,9 @@ class InviteHelpOutgoing {
 /// edits it freely; the invitation link is never in the field, it is shown
 /// under it and appended on its own last line when the message leaves, so no
 /// edit can break it. Below: the picture of the next days (on by default,
-/// sent only through "Compartilhar" — WhatsApp's link carries text alone) and
+/// sent only through the system share — WhatsApp's link carries text alone;
+/// U-73: with it on the row reads "Enviar com a imagem" / "Só o texto no
+/// WhatsApp", off "Compartilhar" / "Enviar pelo WhatsApp") and
 /// U-71's calm tips, folded: the founder opens them only if they want.
 ///
 /// It only presents: the order, the texts and the tips are [InviteHelpRules]
@@ -56,10 +58,12 @@ class InviteHelpSheet extends StatefulWidget {
   final List<PreviewStrip> strips;
   final List<MemberView> views;
 
-  /// "Compartilhar": the system share sheet, with the picture when on.
+  /// "Compartilhar" / "Enviar com a imagem" (U-73): the system share sheet,
+  /// with the picture when on.
   final Future<void> Function(InviteHelpOutgoing out) onShare;
 
-  /// "Enviar pelo WhatsApp": the text alone (wa.me carries no file).
+  /// "Enviar pelo WhatsApp" / "Só o texto no WhatsApp" (U-73): the text alone
+  /// (wa.me carries no file).
   final Future<void> Function(InviteHelpOutgoing out) onWhatsApp;
 
   /// "Copiar": the text alone.
@@ -186,6 +190,8 @@ class _InviteHelpSheetState extends State<InviteHelpSheet> {
         and: l[KApp.childAnd],
         hasPlannedDays: _hasPicture);
 
+    final withImage = _hasPicture && _withImage;
+
     return AppSheetFrame(
       title: name.isEmpty
           ? l[KApp.inviteHelpTitle]
@@ -193,9 +199,13 @@ class _InviteHelpSheetState extends State<InviteHelpSheet> {
       subtitle: l[KApp.inviteHelpIntro],
       onClose: () => Navigator.of(context).pop(),
       closeLabel: l[K.commonClose],
-      primaryLabel: l[KApp.commonShare],
+      // U-73: with the picture on, the primary says the picture goes — the
+      // system share is the only channel that carries a file; wa.me is the
+      // secondary, and it says it takes the text alone.
+      primaryLabel: l[withImage ? KApp.shareWithImage : KApp.commonShare],
       onPrimary: _busy ? null : _share,
-      secondaryLabel: l[KApp.inviteHelpWhatsApp],
+      secondaryLabel:
+          l[withImage ? KApp.shareTextOnlyWhatsApp : KApp.inviteHelpWhatsApp],
       onSecondary: _busy
           ? null
           : () => _run(() => widget.onWhatsApp(_outgoing())),
