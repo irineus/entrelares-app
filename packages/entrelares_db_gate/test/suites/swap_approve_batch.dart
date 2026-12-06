@@ -334,5 +334,81 @@ void swapApproveBatchTests(GateFixture fx) {
         expect((n['params'] as Map).containsKey('child'), isFalse);
       });
     });
+
+    // F-119 (owner, 06/12/2026): approving several at once is Premium while
+    // `swap_tools.premium_only` is on. The app hides the button; the RPC is
+    // the enforcement. One by one stays open to everybody — a free family
+    // still answers every request (Terms: "trocas com aprovação").
+    group('F-119 · the batch is Premium', () {
+      const key = 'swap_tools.premium_only';
+      late String keyBefore;
+      late ThrowawayFamily free;
+
+      setUpAll(() async {
+        keyBefore = await readFlag(fx, key);
+        free = await fx.createFamily('f119free');
+        // A fresh family is Premium through its trial; this clears it.
+        await fx.service.rpc<dynamic>('set_family_plan',
+            params: {'p_family_id': free.familyId, 'p_plan': 'free'});
+      });
+
+      tearDownAll(() async => writeFlag(fx, key, keyBefore));
+
+      Future<({int id, int day})> freeRequest() async {
+        final date = fx.nextFutureDate();
+        final day = await plan(free.admin, free.adminProfile.id, date);
+        final id = await ask(
+            free.member, free.memberProfile.id, free.adminProfile.id, day, date);
+        return (id: id, day: day);
+      }
+
+      Future<String> status(int id) async =>
+          (await fx.service.from('swap_requests').select().eq('id', id))
+              .single['status'] as String;
+
+      test('the key is public and on by default', () async {
+        final row = await fx.service
+            .from('app_settings')
+            .select('value, value_type, is_public, impact')
+            .eq('key', key)
+            .single();
+        expect(row, {
+          'value': 'true',
+          'value_type': 'bool',
+          'is_public': true,
+          'impact': 'sensitive',
+        });
+      });
+
+      test('a free family: the batch is refused whole, one by one still '
+          'approves', () async {
+        await writeFlag(fx, key, 'true');
+        final a = await freeRequest();
+        final b = await freeRequest();
+        await expectRejected(() => approveAll(free.admin, [a.id, b.id]),
+            contains: 'recurso Premium');
+        expect(await status(a.id), 'pending', reason: 'nothing moved');
+        expect(await status(b.id), 'pending', reason: 'nothing moved');
+
+        final one = await free.admin.rpc<dynamic>('approve_swap_request',
+            params: {'p_id': a.id}) as Map;
+        expect(one['changed'], isTrue);
+        expect(await status(a.id), 'approved');
+      });
+
+      test('with the key off, a free family approves the batch', () async {
+        await writeFlag(fx, key, 'false');
+        try {
+          final a = await freeRequest();
+          final b = await freeRequest();
+          final result = await approveAll(free.admin, [a.id, b.id]);
+          expect(result['approved'], [a.id, b.id]);
+          expect(await status(a.id), 'approved');
+          expect(await status(b.id), 'approved');
+        } finally {
+          await writeFlag(fx, key, keyBefore);
+        }
+      });
+    });
   });
 }

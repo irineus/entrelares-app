@@ -100,6 +100,8 @@ import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 import 'package:entrelares_app/widgets/pending_summary_launcher.dart';
 import 'package:entrelares_app/widgets/pending_summary_sheet.dart';
 import 'package:entrelares_app/widgets/approve_all_sheet.dart';
+import 'package:entrelares_app/widgets/premium_mark.dart';
+import 'package:entrelares_db_contracts/models/family.dart';
 import 'package:entrelares_app/widgets/person_chip.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1210,6 +1212,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ApproveAllSheet), findsOne);
       await _measure(tester, 'approve all confirmation');
+    });
+
+    // F-119: a FREE family's doors — the bar's summary and preview icons
+    // carry the sparkle badge in place of the count, and "Para você" offers
+    // the batch approval as a tonal button that opens the plan. Same 360 dp,
+    // both themes, 1.3× as the Premium shapes above.
+    _scene('calendar bar, free family with locked doors', (tester, dark) async {
+      final d = cal.today.day;
+      final ds = cal.FakeCustodyDataSource(
+        members: [cal.ana, cal.bruno],
+        days: [cal.row(1, cal.dayOfMonth(d), 1, handoffTime: '18:00')],
+      )
+        ..family = Family(id: 7, name: 'Martins', plan: 'free')
+        ..frozenRequests = [frz.swapReq(10, cal.dayOfMonth(d))]
+        ..sentRequests = [
+          frz.swapReq(20, cal.dayOfMonth(d),
+              requesting: cal.ana.id, target: cal.bruno.id),
+        ];
+      await tester.pumpWidget(_host(
+        CalendarScreen(
+            dataSource: ds,
+            adminMode: AdminMode(),
+            pendingSummary: const PendingSummaryActions(),
+            onOpenPlanFor: (_) {}),
+        dark: dark,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CalendarScreen.summaryEntryKey), findsOne);
+      expect(find.byKey(CalendarScreen.previewEntryKey), findsOne);
+      expect(find.byKey(PremiumBadge.markKey), findsNWidgets(2));
+      await _measure(tester, 'calendar bar, free family with locked doors');
+    });
+
+    _scene('notifications, approve all locked', (tester, dark) async {
+      final day = cal.today;
+      final last = DateTime(day.year, day.month + 1, 0).day;
+      final ds = cal.FakeCustodyDataSource(members: [
+        cal.ana,
+        cal.bruno
+      ], days: [
+        for (var d = 1; d <= last; d++)
+          cal.row(d, cal.dayOfMonth(d), cal.ana.id),
+      ])
+        ..family = Family(id: 7, name: 'Martins', plan: 'free')
+        ..pendingForMe = [
+          for (final d in {day.day, last})
+            frz.swapReq(30 + d, cal.dayOfMonth(d), proposed: cal.bruno.id),
+        ];
+      await tester.pumpWidget(
+        _host(
+          NotificationsScreen(
+              dataSource: ds,
+              badge: NotificationBadge(ds),
+              onOpenPlanFor: (_) {}),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(NotificationsScreen.approveAllKey), findsOne);
+      expect(find.byKey(PremiumLeadingIcon.iconKey), findsWidgets);
+      await _measure(tester, 'notifications, approve all locked door');
     });
 
     // U-43: the scene above has no push transport, so it measures the quiet

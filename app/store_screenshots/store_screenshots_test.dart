@@ -95,8 +95,10 @@ Future<void> _reveal(
 }
 
 final scenes = <Scene>[
-  // 1 — the month, today's carer on top. FREE: two caregivers (within
-  // `free_caregivers`), no Premium module on screen.
+  // 1 — the month, today's carer on top. PREMIUM since F-119 (owner,
+  // 06/12/2026): the pending request puts the preview and summary icons in
+  // the bar, and a free family sees them with the Premium mark — the
+  // capture keeps them plain. Two caregivers, no Premium module on screen.
   Scene(
     'calendar',
     pt: const Caption(
@@ -108,12 +110,13 @@ final scenes = <Scene>[
       'The month at a glance, and who has them today',
     ),
     source: (t) =>
-        familySource(premium: false)..frozenRequests = [pendingRequest(t)],
+        familySource(premium: true)..frozenRequests = [pendingRequest(t)],
     tab: ShellTab.calendar,
   ),
 
-  // 2 — a swap request awaiting the reader, in the day sheet. FREE: swaps
-  // have no Premium gate.
+  // 2 — a swap request awaiting the reader, in the day sheet. Answering is
+  // free; PREMIUM only so the bar behind the sheet keeps the preview icon
+  // plain (F-119, owner, 06/12/2026).
   Scene(
     'swap',
     pt: const Caption(
@@ -124,7 +127,7 @@ final scenes = <Scene>[
       'Day swaps, asked and answered in the app',
       'The request comes with its message; the answer stays on record',
     ),
-    source: (t) => familySource(premium: false)
+    source: (t) => familySource(premium: true)
       ..frozenRequests = [pendingRequest(t)]
       ..pendingForMe = [pendingRequest(t)],
     tab: ShellTab.calendar,

@@ -130,6 +130,12 @@ class PublicSettings {
   bool get calendarExportPremiumOnly =>
       parseBoolSetting(values, 'calendar_export.premium_only', true);
 
+  // F-119 — the F-114 conveniences (preview, summary, approve all) are
+  // Premium while this is on. ONE key for the three (owner); the server
+  // reads it for the batch approval, the app for the three doors.
+  bool get swapToolsPremiumOnly =>
+      parseBoolSetting(values, 'swap_tools.premium_only', true);
+
   // F-55 PR 2 — the agenda's operator keys (the RPCs read the same ones).
   bool get agendaPremiumOnly =>
       parseBoolSetting(values, 'agenda.premium_only', true);

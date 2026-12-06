@@ -90,6 +90,29 @@ void premiumRequestTests(GateFixture fx) {
           endsWith('quer o Premium para exportar para outro calendário.'));
     });
 
+    // F-119: the three swap conveniences are gates of their own, each told
+    // in its own words.
+    test('the three swap-tool gates are stored and told in their own words',
+        () async {
+      // One family per gate: a member asks at most once a day.
+      const words = {
+        'swap-preview': 'ver a prévia dos pedidos de troca',
+        'swap-summary': 'enviar o resumo dos pedidos de troca',
+        'swap-approve-all': 'aprovar vários pedidos de uma vez',
+      };
+      for (final (i, MapEntry(key: gate, value: label))
+          in words.entries.indexed) {
+        final fam = await fx.createFamily('f119g$i');
+        await plan(fam, 'free');
+        await fam.member.rpc<dynamic>('request_premium_from_admin',
+            params: {'p_gate': gate});
+        final n = await asks(fam.adminProfile.id);
+        expect(n.single['params']['gate'], gate);
+        expect(n.single['message'], endsWith('quer o Premium para $label.'),
+            reason: gate);
+      }
+    });
+
     test('the calendar_export.premium_only key is public and on by default',
         () async {
       final row = await fx.service
