@@ -819,6 +819,43 @@ void main() {
       await _measure(tester, 'calendar preview');
     });
 
+    // U-73, third round: the fullest bar the calendar carries — an ADMIN's
+    // shield, F-117's summary icon with its count, the preview's icon (on,
+    // on its disc) and the menu — beside the "Calendário" title at 360 dp
+    // and 1.3×. The summary left the Hoje card for this bar.
+    _scene('calendar bar, admin with summary and preview', (tester, dark) async {
+      const admin = Member(
+          id: 1,
+          fullName: 'Ana Souza',
+          colorSlot: 1,
+          userId: 'u1',
+          isAdmin: true);
+      final d = cal.today.day;
+      final ds = cal.FakeCustodyDataSource(
+        members: [admin, cal.bruno],
+        days: [cal.row(1, cal.dayOfMonth(d), 1, handoffTime: '18:00')],
+      )
+        ..frozenRequests = [frz.swapReq(10, cal.dayOfMonth(d))]
+        ..sentRequests = [
+          frz.swapReq(20, cal.dayOfMonth(d),
+              requesting: admin.id, target: cal.bruno.id),
+        ];
+      await tester.pumpWidget(_host(
+        CalendarScreen(
+            dataSource: ds,
+            adminMode: AdminMode(),
+            pendingSummary: const PendingSummaryActions(),
+            onOpenMember: (_, _) {}),
+        dark: dark,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CalendarScreen.summaryEntryKey), findsOne);
+      await tester.tap(find.byKey(CalendarScreen.previewEntryKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(CalendarScreen.summaryEntryKey), findsOne);
+      await _measure(tester, 'calendar bar, admin with summary and preview');
+    });
+
     _scene('calendar actions menu and wizard', (tester, dark) async {
       await tester.pumpWidget(_calendar(_calendarSource(), dark: dark));
       await tester.pumpAndSettle();

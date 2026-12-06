@@ -291,9 +291,13 @@ void main() {
     });
   });
 
-  group('the Hoje card', () {
-    testWidgets('nothing waits for me: the one line offers the summary',
-        (tester) async {
+  // U-73, third round (owner, 06/12/2026): the door is an app-bar icon with
+  // a count; the Hoje card no longer carries a summary line.
+  group('the app-bar icon', () {
+    final bar = find.byKey(CalendarScreen.summaryEntryKey);
+
+    testWidgets('my requests wait for one person: the icon counts them and '
+        'opens their sheet; the Hoje card says nothing', (tester) async {
       final day = futureDay;
       if (day == null) return;
       final ds = FakeCustodyDataSource(
@@ -301,16 +305,24 @@ void main() {
         ..sentRequests = [...mineTo(bruno.id, day)];
       await tester.pumpWidget(calendar(ds, actions: _Sent().actions));
       await tester.pumpAndSettle();
-      expect(find.byKey(CalendarScreen.summaryStripKey), findsOneWidget);
-      expect(find.text(l.format(KApp.pendingSummaryTodayOne, ['Bruno'])),
+      expect(bar, findsOneWidget);
+      expect(
+          tester.widget<IconButton>(bar).tooltip,
+          l.format(KApp.pendingSummaryBarTooltip,
+              [l.format(KApp.pendingSummaryTodayOne, ['Bruno'])]));
+      final count = mineTo(bruno.id, day).length;
+      expect(find.descendant(of: bar, matching: find.text('$count')),
           findsOneWidget);
+      expect(find.text(l.format(KApp.pendingSummaryTodayOne, ['Bruno'])),
+          findsNothing, reason: 'no line above the month any more');
+      expect(find.text(l[KApp.pendingSummarySend]), findsNothing);
 
-      await tester.tap(find.text(l[KApp.pendingSummarySend]));
+      await tester.tap(bar);
       await tester.pumpAndSettle();
       expect(find.byType(PendingSummarySheet), findsOneWidget);
     });
 
-    testWidgets('something waits for MY answer: that line, not this one',
+    testWidgets('something waits for MY answer: its line, and the icon too',
         (tester) async {
       final day = futureDay;
       if (day == null) return;
@@ -327,7 +339,8 @@ void main() {
       await tester.pumpWidget(calendar(ds, actions: _Sent().actions));
       await tester.pumpAndSettle();
       expect(find.byKey(CalendarScreen.requestStripKey), findsOneWidget);
-      expect(find.byKey(CalendarScreen.summaryStripKey), findsNothing);
+      expect(bar, findsOneWidget,
+          reason: 'the icon takes no line, so it no longer yields');
     });
 
     testWidgets('two people: counted, then asked to whom', (tester) async {
@@ -341,9 +354,11 @@ void main() {
         ];
       await tester.pumpWidget(calendar(ds, actions: _Sent().actions));
       await tester.pumpAndSettle();
-      expect(find.text(l.format(KApp.pendingSummaryTodayManyPeople, [2])),
-          findsOneWidget);
-      await tester.tap(find.text(l[KApp.pendingSummarySend]));
+      expect(
+          tester.widget<IconButton>(bar).tooltip,
+          l.format(KApp.pendingSummaryBarTooltip,
+              [l.format(KApp.pendingSummaryTodayManyPeople, [2])]));
+      await tester.tap(bar);
       await tester.pumpAndSettle();
       expect(find.text(l[KApp.pendingSummaryPickTitle]), findsOneWidget);
       await tester.tap(find.byKey(ValueKey('pending-summary-pick-${carla.id}')));
@@ -366,12 +381,12 @@ void main() {
         ..sentRequests = [...mineTo(bruno.id, day)];
       await tester.pumpWidget(calendar(ds, actions: _Sent().actions));
       await tester.pumpAndSettle();
-      expect(find.byKey(CalendarScreen.summaryStripKey), findsNothing);
+      expect(bar, findsNothing);
     });
   });
 
-  testWidgets('U-73: the preview carries no summary door — the Hoje card '
-      'keeps it', (tester) async {
+  testWidgets('U-73: the preview has no banner door; the app-bar icon stays',
+      (tester) async {
     final day = futureDay;
     if (day == null) return;
     final ds = FakeCustodyDataSource(
@@ -389,7 +404,8 @@ void main() {
         reason: 'the preview is on');
     expect(find.text(l.format(KApp.pendingSummarySendTo, ['Bruno'])),
         findsNothing);
-    expect(find.byKey(CalendarScreen.summaryStripKey), findsOneWidget);
+    expect(find.byKey(CalendarScreen.summaryEntryKey), findsOneWidget,
+        reason: 'third round (owner): the icon covers nothing in the preview');
   });
 
   testWidgets('U-73: a browser that refuses the file shares the text alone '

@@ -1041,6 +1041,7 @@ abstract final class KApp {
   static const String pendingSummaryTodayOne = 'app.pendingSummary.todayOne';
   static const String pendingSummaryTodayMany = 'app.pendingSummary.todayMany';
   static const String pendingSummaryTodayManyPeople = 'app.pendingSummary.todayManyPeople';
+  static const String pendingSummaryBarTooltip = 'app.pendingSummary.barTooltip';
   static const String pendingSummaryFailed = 'app.pendingSummary.failed';
   static const String cardPendingTodayLine = 'app.swap.pendingTodayLine';
   static const String cardPendingTodayBody = 'app.swap.pendingTodayBody';
@@ -2026,6 +2027,7 @@ abstract final class KApp {
     pendingSummaryTodayOne,
     pendingSummaryTodayMany,
     pendingSummaryTodayManyPeople,
+    pendingSummaryBarTooltip,
     pendingSummaryFailed,
     cardPendingTodayLine,
     cardPendingTodayBody,
@@ -3154,6 +3156,7 @@ abstract final class StringsAppPtBr {
     KApp.pendingSummaryTodayOne: 'Um pedido seu aguarda a resposta de {0}.',
     KApp.pendingSummaryTodayMany: '{0} pedidos seus aguardam a resposta de {1}.',
     KApp.pendingSummaryTodayManyPeople: '{0} pedidos seus aguardam resposta.',
+    KApp.pendingSummaryBarTooltip: 'Enviar resumo · {0}',
     KApp.pendingSummaryFailed: 'Não foi possível montar o resumo. Tente de novo.',
     KApp.cardPendingTodayLine: 'Pedido de hoje sem resposta: {0}',
     KApp.cardPendingTodayBody: '{0} segue responsável até {1} responder.',
@@ -4275,6 +4278,7 @@ abstract final class StringsAppEn {
     KApp.pendingSummaryTodayOne: 'One of your requests is waiting for {0}\'s answer.',
     KApp.pendingSummaryTodayMany: '{0} of your requests are waiting for {1}\'s answer.',
     KApp.pendingSummaryTodayManyPeople: '{0} of your requests are waiting for an answer.',
+    KApp.pendingSummaryBarTooltip: 'Send summary · {0}',
     KApp.pendingSummaryFailed: 'The summary could not be built. Try again.',
     KApp.cardPendingTodayLine: 'Today\'s request unanswered: {0}',
     KApp.cardPendingTodayBody: '{0} stays responsible until {1} answers.',

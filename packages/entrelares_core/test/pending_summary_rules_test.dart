@@ -346,6 +346,7 @@ void main() {
 
     test('door tokens are a closed set', () {
       expect(PendingSummaryRules.fromToken('today'), 'today');
+      expect(PendingSummaryRules.fromToken('bar'), PendingSummaryRules.fromBar);
       expect(PendingSummaryRules.fromToken('x'), PendingSummaryRules.fromSent);
       expect(PendingSummaryRules.fromToken(null), PendingSummaryRules.fromSent);
     });
