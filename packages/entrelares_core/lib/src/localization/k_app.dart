@@ -1043,6 +1043,18 @@ abstract final class KApp {
   static const String pendingSummaryTodayManyPeople = 'app.pendingSummary.todayManyPeople';
   static const String pendingSummaryBarTooltip = 'app.pendingSummary.barTooltip';
   static const String pendingSummaryFailed = 'app.pendingSummary.failed';
+  // F-118: "Aprovar os N pedidos" — the target answers every open request
+  // with one confirmed action.
+  static const String approveAllAction = 'app.approveAll.action';
+  static const String approveAllTitle = 'app.approveAll.title';
+  static const String approveAllIntro = 'app.approveAll.intro';
+  static const String approveAllYou = 'app.approveAll.you';
+  static const String approveAllNoteHint = 'app.approveAll.noteHint';
+  static const String approveAllDoneOne = 'app.approveAll.doneOne';
+  static const String approveAllDoneMany = 'app.approveAll.doneMany';
+  static const String approveAllSkippedOne = 'app.approveAll.skippedOne';
+  static const String approveAllSkippedMany = 'app.approveAll.skippedMany';
+  static const String approveAllNoneLeft = 'app.approveAll.noneLeft';
   static const String cardPendingTodayLine = 'app.swap.pendingTodayLine';
   static const String cardPendingTodayBody = 'app.swap.pendingTodayBody';
   static const String cardPendingTodayYouStay = 'app.swap.pendingTodayYouStay';
@@ -2029,6 +2041,16 @@ abstract final class KApp {
     pendingSummaryTodayManyPeople,
     pendingSummaryBarTooltip,
     pendingSummaryFailed,
+    approveAllAction,
+    approveAllTitle,
+    approveAllIntro,
+    approveAllYou,
+    approveAllNoteHint,
+    approveAllDoneOne,
+    approveAllDoneMany,
+    approveAllSkippedOne,
+    approveAllSkippedMany,
+    approveAllNoneLeft,
     cardPendingTodayLine,
     cardPendingTodayBody,
     cardPendingTodayYouStay,
@@ -3158,6 +3180,16 @@ abstract final class StringsAppPtBr {
     KApp.pendingSummaryTodayManyPeople: '{0} pedidos seus aguardam resposta.',
     KApp.pendingSummaryBarTooltip: 'Enviar resumo · {0}',
     KApp.pendingSummaryFailed: 'Não foi possível montar o resumo. Tente de novo.',
+    KApp.approveAllAction: 'Aprovar os {0} pedidos',
+    KApp.approveAllTitle: 'Aprovar os {0} pedidos?',
+    KApp.approveAllIntro: 'Depois de aprovar, cada dia fica assim:',
+    KApp.approveAllYou: 'você',
+    KApp.approveAllNoteHint: 'A mensagem vai uma vez só, junto com a aprovação de todos.',
+    KApp.approveAllDoneOne: 'Pedido aprovado.',
+    KApp.approveAllDoneMany: '{0} pedidos aprovados.',
+    KApp.approveAllSkippedOne: 'Outro já tinha sido respondido ou cancelado.',
+    KApp.approveAllSkippedMany: 'Outros {0} já tinham sido respondidos ou cancelados.',
+    KApp.approveAllNoneLeft: 'Esses pedidos já tinham sido respondidos ou cancelados.',
     KApp.cardPendingTodayLine: 'Pedido de hoje sem resposta: {0}',
     KApp.cardPendingTodayBody: '{0} segue responsável até {1} responder.',
     KApp.cardPendingTodayYouStay: 'Você segue responsável até {0} responder.',
@@ -4280,6 +4312,16 @@ abstract final class StringsAppEn {
     KApp.pendingSummaryTodayManyPeople: '{0} of your requests are waiting for an answer.',
     KApp.pendingSummaryBarTooltip: 'Send summary · {0}',
     KApp.pendingSummaryFailed: 'The summary could not be built. Try again.',
+    KApp.approveAllAction: 'Approve all {0} requests',
+    KApp.approveAllTitle: 'Approve all {0} requests?',
+    KApp.approveAllIntro: 'After approving, each day will be:',
+    KApp.approveAllYou: 'you',
+    KApp.approveAllNoteHint: 'The message goes once, with the approval of all of them.',
+    KApp.approveAllDoneOne: 'Request approved.',
+    KApp.approveAllDoneMany: '{0} requests approved.',
+    KApp.approveAllSkippedOne: 'Another one had already been answered or cancelled.',
+    KApp.approveAllSkippedMany: '{0} others had already been answered or cancelled.',
+    KApp.approveAllNoneLeft: 'These requests had already been answered or cancelled.',
     KApp.cardPendingTodayLine: 'Today\'s request unanswered: {0}',
     KApp.cardPendingTodayBody: '{0} stays responsible until {1} answers.',
     KApp.cardPendingTodayYouStay: 'You stay responsible until {0} answers.',

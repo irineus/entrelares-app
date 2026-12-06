@@ -96,6 +96,10 @@ abstract final class AnalyticsEvents {
   // text, a name or the link.
   static const pendingSummaryOpen = 'pending-summary-open';
   static const pendingSummarySend = 'pending-summary-send';
+  // F-118, 06/12/2026: "Aprovar os N pedidos" confirmed. `count` = how many
+  // were in the confirmation (2 / 3 / 4 / 5-9 / 10+), `skipped` yes/no (one
+  // was answered or cancelled in between) — never a date or a name.
+  static const swapApproveAll = 'swap-approve-all';
   static const adminModeOffer = 'admin-mode-offer'; // F-67, 21/09/2026
   static const adminModeToggle = 'admin-mode-toggle'; // T-78
   static const pdfExport = 'pdf-export'; // T-78
@@ -206,6 +210,7 @@ abstract final class AnalyticsCatalog {
     AnalyticsEvents.pendingLink: {'channel', 'step'},
     AnalyticsEvents.pendingSummaryOpen: {'channel', 'from'},
     AnalyticsEvents.pendingSummarySend: {'channel', 'via', 'image', 'edited'},
+    AnalyticsEvents.swapApproveAll: {'channel', 'count', 'skipped'},
     AnalyticsEvents.premiumGateClick: {'gate'},
     // F-79 (02/10/2026): `admin` (may this reader pay at all) and `buyable`
     // (were a price card and "Assinar" built for them) — before that date

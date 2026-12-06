@@ -848,6 +848,13 @@ abstract final class StringsPtBr {
     K.notifRenderTitleDayAdminChangeBatch: 'Dias alterados no calendário',
     K.notifRenderDayAdminChangeSingle: '{0} alterou o dia {1} no calendário.',
     K.notifRenderDayAdminChangeBatch: '{0} alterou {1} dias entre {2} e {3} no calendário.',
+    // F-118 — several requests approved in one action. Byte-identical to the
+    // sentences `approve_swap_requests` stores (the gate pins both).
+    K.notifRenderTitleSwapApprovedBatch: 'Pedidos aprovados',
+    K.notifRenderSwapApprovedBatch: '{0} aprovou {1} pedidos seus entre {2} e {3}.{4}',
+    K.notifRenderTitleSwapApprovedSelfBatch: 'Pedidos confirmados',
+    K.notifRenderSwapApprovedSelfBatch: 'Você aprovou {0} pedidos entre {1} e {2}.',
+    K.notifRenderFamilyBatch: '{0} aprovou {1} pedidos de troca entre {2} e {3}.',
     K.notifDayAdminChangeDayAction: 'Ver o dia',
     K.notifDayAdminChangeTrailAction: 'Ver o Histórico',
     // F-34: byte-identical to what expense_notify()/settlement_notify() store.

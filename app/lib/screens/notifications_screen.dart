@@ -18,6 +18,7 @@ import '../widgets/account_button.dart';
 import '../widgets/app_l10n.dart';
 import '../widgets/pending_summary_launcher.dart';
 import '../widgets/app_snack.dart';
+import '../widgets/approve_all_sheet.dart';
 import '../widgets/install_hint_sheet.dart';
 import 'notice_sheet.dart';
 import 'frozen_day_sheet.dart';
@@ -129,6 +130,9 @@ class NotificationsScreen extends StatefulWidget {
 
   /// F-115: the "Ver no calendário como fica" door of a tab.
   static Key previewEntryKey(String from) => Key('notif-preview-$from');
+
+  /// F-118: "Aprovar os N pedidos", on top of "Para você".
+  static const Key approveAllKey = Key('notif-approve-all');
 
   /// The notification types whose row opens Despesas.
   static const Set<String> expenseTypes = {
@@ -894,6 +898,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         // what the reader can still do something about.
         if (_incoming.isNotEmpty)
           ?_previewEntry(PendingPreviewRules.fromIncoming, l),
+        ?_approveAllEntry(l),
         for (final notice in _openNotices) _noticeRow(notice, l),
         for (final req in _incoming) _incomingRow(req, now, l),
         const SizedBox(height: 12),
@@ -1026,6 +1031,61 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// U-60: the request being answered from its row — both buttons wait.
   int? _answering;
 
+  /// F-118: "Aprovar os N pedidos" is reading or running — every answer
+  /// button on the tab waits.
+  bool _approvingAll = false;
+
+  /// F-118: the door, on top of "Para você" — only with two or more open
+  /// requests waiting for me, never for a viewer (F-50) or offline.
+  Widget? _approveAllEntry(Localization l) {
+    final me = _ownProfile;
+    if (me == null || me.isViewer || (widget.connectivity?.offline ?? false)) {
+      return null;
+    }
+    final requests = ApproveAllLauncher.requests(_incoming, me.id);
+    if (requests == null) return null;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+          start: Spacing.sm + Spacing.xs,
+          end: Spacing.sm + Spacing.xs,
+          top: Spacing.xs),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          key: NotificationsScreen.approveAllKey,
+          icon: const Icon(Icons.done_all),
+          label: Text(l.format(KApp.approveAllAction, [requests.length])),
+          onPressed: _approvingAll || _answering != null
+              ? null
+              : () => _approveAll(requests, me),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _approveAll(List<SwapRequest> requests, Member me) async {
+    setState(() => _approvingAll = true);
+    ApproveAllResult? result;
+    try {
+      result = await ApproveAllLauncher.open(
+        context,
+        dataSource: widget.dataSource,
+        requests: requests,
+        me: me,
+        members: _allProfiles,
+        analytics: widget.analytics,
+      );
+    } finally {
+      if (mounted) setState(() => _approvingAll = false);
+    }
+    if (result == null || !mounted) return;
+    final l = AppL10n.of(context).l;
+    showAppSnack(context, ApproveAllRules.outcome(l, result),
+        type: result.approved.isEmpty ? AppSnackType.info : AppSnackType.success);
+    await _loadAll();
+    await widget.badge.refresh();
+  }
+
   Widget _incomingRow(SwapRequest req, DateTime now, Localization l) {
     final isRevert = req.isRevertPending;
     final tag = req.toView().priorityTag(now); // F-20: pending → clock
@@ -1069,14 +1129,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : [
               FilledButton(
                 key: ValueKey('swap-request-approve-${req.id}'),
-                onPressed: busy || _answering != null
+                onPressed: busy || _answering != null || _approvingAll
                     ? null
                     : () => _answerInline(req, approve: true),
                 child: Text(l[K.frozenApprove]),
               ),
               OutlinedButton(
                 key: ValueKey('swap-request-reject-${req.id}'),
-                onPressed: busy || _answering != null
+                onPressed: busy || _answering != null || _approvingAll
                     ? null
                     : () => _answerInline(req, approve: false),
                 child: Text(l[K.frozenRejectAction]),

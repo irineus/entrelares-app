@@ -93,6 +93,7 @@ import 'suites/sudo_elevation.dart';
 import 'suites/support_request.dart';
 import 'suites/swap_message.dart';
 import 'suites/swap_answer.dart';
+import 'suites/swap_approve_batch.dart';
 import 'suites/swap_eve_reminder.dart';
 import 'suites/revert_party.dart';
 import 'suites/handoff_party.dart';
@@ -155,6 +156,8 @@ void main() {
   autoApprovalTests(fx);
   swapMessageTests(fx);
   swapAnswerTests(fx);
+  // F-118: "Aprovar os N pedidos" — one call, one notice per reader.
+  swapApproveBatchTests(fx);
   // F-94: the eve reminder at 19:00 São Paulo, once per request.
   swapEveReminderTests(fx);
   revertPartyTests(fx);

@@ -479,6 +479,21 @@ class FakeCustodyDataSource implements CustodyDataSource {
   /// S-25: requests the server reports as answered another way.
   Set<int> alreadyAnswered = {};
 
+  /// F-118: each batch call — the ids in the order sent, and the note.
+  final approvedBatches = <({List<int> ids, String? note})>[];
+
+  @override
+  Future<ApproveAllResult> approveSwaps(List<SwapRequest> requests,
+      {String? approvalNote, required List<Member> allProfiles}) async {
+    if (throwOnWrite != null) throw throwOnWrite!;
+    final ids = [for (final r in requests) r.id];
+    approvedBatches.add((ids: ids, note: approvalNote));
+    return ApproveAllResult(
+      approved: [for (final id in ids) if (!alreadyAnswered.contains(id)) id],
+      skipped: [for (final id in ids) if (alreadyAnswered.contains(id)) id],
+    );
+  }
+
   @override
   Future<void> rejectSwap(int swapRequestId,
       {String? reason, required List<Member> allProfiles}) async {

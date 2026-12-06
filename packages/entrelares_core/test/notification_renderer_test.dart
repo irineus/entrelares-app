@@ -782,4 +782,79 @@ void main() {
       }
     });
   });
+  // F-118: several requests approved in one action. The row carries `from`,
+  // never `date` — a build older than F-118 reads `swap_approved` from `date`
+  // and must fall back to the stored sentence instead of naming one day.
+  group('several requests approved at once', () {
+    const requester =
+        '{"kind":"batch","from":"2026-12-12","to":"2026-12-20","count":"3","name":"Fernanda","msg":"combinado"}';
+    test('the requester: who, how many, first and last day, the note', () {
+      expect(NotificationRenderer.title('swap_approved', requester, sentinel, ptBr),
+          'Pedidos aprovados');
+      expect(
+          NotificationRenderer.message('swap_approved', requester, sentinel, ptBr),
+          'Fernanda aprovou 3 pedidos seus entre 12/12/2026 e 20/12/2026. '
+          'Mensagem: combinado');
+      final text =
+          NotificationRenderer.message('swap_approved', requester, sentinel, en);
+      expect(text, startsWith('Fernanda approved 3 of your requests between '));
+      expect(text, contains(en.formatIsoDate('2026-12-12')));
+      expect(text, contains(en.formatIsoDate('2026-12-20')));
+    });
+
+    test('the approver: a receipt with no name', () {
+      const json =
+          '{"kind":"batch","from":"2026-12-12","to":"2026-12-20","count":"3"}';
+      expect(
+          NotificationRenderer.title(
+              'swap_approved_self', json, sentinel, ptBr),
+          'Pedidos confirmados');
+      expect(
+          NotificationRenderer.message(
+              'swap_approved_self', json, sentinel, ptBr),
+          'Você aprovou 3 pedidos entre 12/12/2026 e 20/12/2026.');
+    });
+
+    test('the rest of the family: the calendar changed', () {
+      const json =
+          '{"kind":"batch","from":"2026-12-12","to":"2026-12-20","count":"2","name":"Fernanda","child":"Lia"}';
+      expect(
+          NotificationRenderer.title('swap_family_info', json, sentinel, ptBr),
+          'Calendário atualizado · Lia');
+      expect(
+          NotificationRenderer.message('swap_family_info', json, sentinel, ptBr),
+          'Fernanda aprovou 2 pedidos de troca entre 12/12/2026 e 20/12/2026.');
+    });
+
+    test('no name falls back to "another caregiver"', () {
+      final text = NotificationRenderer.message('swap_approved',
+          '{"kind":"batch","from":"2026-12-12","to":"2026-12-20","count":"2"}',
+          sentinel, ptBr);
+      expect(text, startsWith(ptBr[K.notifRenderFbOtherCap]));
+    });
+
+    test('a malformed batch keeps the stored sentence and heading', () {
+      for (final type in ['swap_approved', 'swap_approved_self', 'swap_family_info']) {
+        for (final json in [
+          '{"kind":"batch","from":"2026-12-12","to":"2026-12-20"}',
+          '{"kind":"batch","from":"2026-12-12","count":"x","to":"2026-12-20"}',
+          '{"kind":"batch","count":"3","to":"2026-12-20"}',
+          '{"kind":"batch","from":"2026-12-12","count":"3"}',
+        ]) {
+          expect(NotificationRenderer.message(type, json, sentinel, en),
+              sentinel, reason: '$type $json');
+          expect(NotificationRenderer.title(type, json, sentinel, en), sentinel,
+              reason: '$type $json');
+        }
+      }
+    });
+
+    test('a single approval still reads its own day', () {
+      expect(
+          NotificationRenderer.title('swap_approved',
+              '{"date":"2026-12-12","name":"Fernanda","proposed":"target"}',
+              sentinel, ptBr),
+          ptBr[K.notifRenderTitleSwapApproved]);
+    });
+  });
 }

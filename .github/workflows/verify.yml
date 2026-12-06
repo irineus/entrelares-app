@@ -606,7 +606,7 @@ jobs:
         # new test bumps them in the cheap lane first. One line per suite, in
         # this exact shape: the mirror reads it.
         include:
-          - { target: swap_workflow_test, p0: 1, full: 2 }
+          - { target: swap_workflow_test, p0: 1, full: 3 }
           - { target: account_flows_test, p0: 1, full: 3 }
           - { target: deep_link_test, p0: 5, full: 5 }
     concurrency:

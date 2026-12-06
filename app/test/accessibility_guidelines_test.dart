@@ -99,6 +99,7 @@ import 'package:entrelares_db_contracts/models/child.dart';
 import 'package:entrelares_app/widgets/invite_help_sheet.dart';
 import 'package:entrelares_app/widgets/pending_summary_launcher.dart';
 import 'package:entrelares_app/widgets/pending_summary_sheet.dart';
+import 'package:entrelares_app/widgets/approve_all_sheet.dart';
 import 'package:entrelares_app/widgets/person_chip.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1176,6 +1177,39 @@ void main() {
       await tester.tap(find.byKey(PendingSummarySheet.imageToggleKey));
       await tester.pumpAndSettle();
       expect(find.text(pt[KApp.inviteHelpWhatsApp]), findsOne);
+    });
+
+    // F-118: "Para você" with the "Aprovar os N pedidos" door, then its
+    // confirmation — one line per day, the note and the pinned answer row.
+    _scene('notifications, approve all', (tester, dark) async {
+      final day = cal.today;
+      final last = DateTime(day.year, day.month + 1, 0).day;
+      final ds = cal.FakeCustodyDataSource(members: [
+        cal.ana,
+        cal.bruno
+      ], days: [
+        for (var d = 1; d <= last; d++)
+          cal.row(d, cal.dayOfMonth(d), cal.ana.id),
+      ])
+        ..pendingForMe = [
+          for (final d in {day.day, last})
+            frz.swapReq(30 + d, cal.dayOfMonth(d), proposed: cal.bruno.id),
+          frz.swapReq(29, cal.dayOfMonth(day.day == 1 ? 2 : 1),
+              proposed: cal.bruno.id, status: 'revert_pending'),
+        ];
+      await tester.pumpWidget(
+        _host(
+          NotificationsScreen(dataSource: ds, badge: NotificationBadge(ds)),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(NotificationsScreen.approveAllKey), findsOne);
+      await _measure(tester, 'notifications, approve all door');
+      await tester.tap(find.byKey(NotificationsScreen.approveAllKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(ApproveAllSheet), findsOne);
+      await _measure(tester, 'approve all confirmation');
     });
 
     // U-43: the scene above has no push transport, so it measures the quiet

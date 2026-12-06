@@ -915,6 +915,53 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
     await _sendSwapEmail(requestId, 'revert_requested');
   }
 
+  /// F-118: `approve_swap_requests` — S-25's own approval for each id, in
+  /// one transaction. The drafts are the ones a single approval would send,
+  /// each tagged with its `request_id`; the server keeps those of the
+  /// requests that actually changed and writes ONE notification per reader
+  /// (the single draft as is when that reader has only one). No e-mail call:
+  /// approvals are push and in-app only since F-59.
+  @override
+  Future<ApproveAllResult> approveSwaps(List<SwapRequest> requests,
+      {String? approvalNote, required List<Member> allProfiles}) async {
+    final note = normalizeFreeText(approvalNote); // F-44
+    final views = [for (final p in allProfiles) p.toView()];
+    final notifications = <Map<String, dynamic>>[
+      for (final r in requests)
+        for (final d in (r.isRevertPending
+            ? composeRevertApproved
+            : composeSwapApproved)(
+          scheduleDate: r.scheduleDate,
+          requestingProfileId: r.requestingProfileId,
+          targetProfileId: r.targetProfileId,
+          proposedActualParentId: r.proposedActualParentId,
+          approvalNote: note,
+          allProfiles: views,
+          environmentPrefix: environmentPrefix,
+        ))
+          {
+            'request_id': r.id,
+            'recipient_profile_id': d.recipientProfileId,
+            'type': d.type,
+            'title': d.title,
+            'message': d.message,
+            'params': d.params,
+          },
+    ];
+    final raw = await _client.rpc<dynamic>('approve_swap_requests', params: {
+      'p_ids': [for (final r in requests) r.id],
+      'p_note': note,
+      'p_notifications': notifications,
+    });
+    final result = ApproveAllResult.fromJson(raw);
+    final byId = {for (final r in requests) r.id: r};
+    for (final id in result.approved) {
+      _trackAnswer('approved',
+          byId[id]?.isRevertPending == true ? 'revert' : 'swap');
+    }
+    return result;
+  }
+
   @override
   Future<void> approveRevert(int swapRequestId,
       {String? approvalNote, required List<Member> allProfiles}) async {
