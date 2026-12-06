@@ -69,6 +69,25 @@ abstract final class NotificationRenderer {
         ? ''
         : l.format(K.notifRenderMsgSuffix, [msg]);
 
+    // F-118: several requests approved in one action. Placed before every
+    // `date`-based branch on purpose — a batch row carries `from`, never
+    // `date`, so a build older than F-118 (which reads `swap_approved` from
+    // `date` without looking at `kind`) falls back to the stored sentence.
+    final approvedBatch = _approvedBatch(type, p);
+    if (approvedBatch != null) {
+      final (count, from, to) = approvedBatch;
+      final first = l.formatIsoDate(from);
+      final last = l.formatIsoDate(to);
+      return switch (type) {
+        'swap_approved' => l.format(K.notifRenderSwapApprovedBatch,
+            [name ?? l[K.notifRenderFbOtherCap], count, first, last, suffix]),
+        'swap_approved_self' =>
+          l.format(K.notifRenderSwapApprovedSelfBatch, [count, first, last]),
+        _ => l.format(K.notifRenderFamilyBatch,
+            [name ?? l[K.notifRenderFbOtherCap], count, first, last]),
+      };
+    }
+
     switch (type) {
       // ── Automatic resolution ──
       // F-60: the deadline is an INSTANT, not a window. `params.deadline` is
@@ -452,6 +471,26 @@ abstract final class NotificationRenderer {
 
   /// F-81: a batch's count and last day, or null when either is missing or
   /// off-shape — the row then keeps its stored sentence and heading.
+  /// F-118: the three types `approve_swap_requests` writes with kind
+  /// `batch` — (count, first day, last day) when the payload is whole, else
+  /// null and the stored sentence stands.
+  static (String, String, String)? _approvedBatch(
+      String type, Map<String, String> p) {
+    if (type != 'swap_approved' &&
+        type != 'swap_approved_self' &&
+        type != 'swap_family_info') {
+      return null;
+    }
+    if (p['kind'] != 'batch') return null;
+    final count = p['count'];
+    final from = p['from'];
+    final to = p['to'];
+    if (count == null || int.tryParse(count) == null || from == null || to == null) {
+      return null;
+    }
+    return (count, from, to);
+  }
+
   static (String, String)? _adminBatch(Map<String, String> p) {
     final count = p['count'];
     final to = p['to'];
@@ -556,11 +595,24 @@ abstract final class NotificationRenderer {
           ? K.notifRenderTitleAutoReminderEve
           : K.notifRenderTitleAutoReminder,
       'auto_approved' => K.notifRenderTitleAutoApproved,
-      'swap_family_info' => K.notifRenderTitleCalendarUpdated,
+      'swap_family_info' => p['kind'] == 'batch'
+          ? (_approvedBatch(type, p) == null
+              ? null
+              : K.notifRenderTitleCalendarUpdated)
+          : K.notifRenderTitleCalendarUpdated,
       'swap_sent' => K.notifRenderTitleSwapSent,
       'swap_requested' => K.notifRenderTitleSwapRequested,
-      'swap_approved' => K.notifRenderTitleSwapApproved,
-      'swap_approved_self' => K.notifRenderTitleSwapApprovedSelf,
+      // F-118: a batch heading only where the batch body is rebuilt too.
+      'swap_approved' => p['kind'] == 'batch'
+          ? (_approvedBatch(type, p) == null
+              ? null
+              : K.notifRenderTitleSwapApprovedBatch)
+          : K.notifRenderTitleSwapApproved,
+      'swap_approved_self' => p['kind'] == 'batch'
+          ? (_approvedBatch(type, p) == null
+              ? null
+              : K.notifRenderTitleSwapApprovedSelfBatch)
+          : K.notifRenderTitleSwapApprovedSelf,
       'swap_rejected' => K.notifRenderTitleSwapRejected,
       'revert_sent' => K.notifRenderTitleRevertSent,
       'revert_requested' => K.notifRenderTitleRevertRequested,

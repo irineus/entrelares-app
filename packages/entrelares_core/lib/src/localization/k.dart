@@ -966,6 +966,13 @@ abstract final class K {
   static const String notifDayAdminChangeDayAction = 'notif.dayAdminChange.dayAction';
   static const String notifDayAdminChangeTrailAction = 'notif.dayAdminChange.trailAction';
 
+  // ── Several requests approved at once (F-118) ──
+  static const String notifRenderTitleSwapApprovedBatch = 'notifRender.title.swapApproved.batch';
+  static const String notifRenderSwapApprovedBatch = 'notifRender.swapApproved.batch';
+  static const String notifRenderTitleSwapApprovedSelfBatch = 'notifRender.title.swapApprovedSelf.batch';
+  static const String notifRenderSwapApprovedSelfBatch = 'notifRender.swapApprovedSelf.batch';
+  static const String notifRenderFamilyBatch = 'notifRender.family.batch';
+
   // ── Shared expenses (F-34) ──
   static const String notifRenderTitleExpenseAdded = 'notifRender.title.expenseAdded';
   static const String notifRenderTitleExpenseUpdated = 'notifRender.title.expenseUpdated';
@@ -2154,6 +2161,11 @@ abstract final class K {
     notifRenderDayAdminChangeBatch,
     notifDayAdminChangeDayAction,
     notifDayAdminChangeTrailAction,
+    notifRenderTitleSwapApprovedBatch,
+    notifRenderSwapApprovedBatch,
+    notifRenderTitleSwapApprovedSelfBatch,
+    notifRenderSwapApprovedSelfBatch,
+    notifRenderFamilyBatch,
     notifRenderTitleExpenseAdded,
     notifRenderTitleExpenseUpdated,
     notifRenderTitleExpenseDeleted,

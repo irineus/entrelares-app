@@ -255,6 +255,10 @@ const K = {
 	titleDayAdminChangeBatch: "notifRender.title.dayAdminChange.batch",
 	dayAdminChangeSingle: "notifRender.dayAdminChange.single",
 	dayAdminChangeBatch: "notifRender.dayAdminChange.batch",
+	// F-118: several requests approved in one action (only the requester's
+	// row is pushed; the receipt and the F-28 fan-out stay in-app).
+	titleSwapApprovedBatch: "notifRender.title.swapApproved.batch",
+	swapApprovedBatch: "notifRender.swapApproved.batch",
 
 	titleMemberJoined: "notifRender.title.memberJoined",
 	titleInvitationExpired: "notifRender.title.invitationExpired",
@@ -366,6 +370,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.title.dayAdminChange.batch": "Dias alterados no calendário",
 		"notifRender.dayAdminChange.single": "{0} alterou o dia {1} no calendário.",
 		"notifRender.dayAdminChange.batch": "{0} alterou {1} dias entre {2} e {3} no calendário.",
+		"notifRender.title.swapApproved.batch": "Pedidos aprovados",
+		"notifRender.swapApproved.batch": "{0} aprovou {1} pedidos seus entre {2} e {3}.{4}",
 		"notifRender.title.expenseAdded": "Despesa lançada",
 		"notifRender.title.expenseUpdated": "Despesa alterada",
 		"notifRender.title.expenseDeleted": "Despesa apagada",
@@ -507,6 +513,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.title.dayAdminChange.batch": "Days changed on the calendar",
 		"notifRender.dayAdminChange.single": "{0} changed {1} on the calendar.",
 		"notifRender.dayAdminChange.batch": "{0} changed {1} days between {2} and {3} on the calendar.",
+		"notifRender.title.swapApproved.batch": "Requests approved",
+		"notifRender.swapApproved.batch": "{0} approved {1} of your requests between {2} and {3}.{4}",
 		"notifRender.title.expenseAdded": "Expense added",
 		"notifRender.title.expenseUpdated": "Expense changed",
 		"notifRender.title.expenseDeleted": "Expense deleted",
@@ -787,6 +795,29 @@ export function renderPush(
 		return {
 			title: fmt(lang, K.titlePremiumRequest),
 			body: fmt(lang, K.premiumRequest, [params["name"], fmt(lang, gateKey)]),
+		};
+	}
+
+	// F-118: several of the reader's requests approved in one action. The row
+	// carries `from` and never `date` (an older Android build would read
+	// `date` as ONE approved day), so it is rendered before the day rule. An
+	// off-shape batch is a future writer's — no push, never a guess.
+	if (type === "swap_approved" && params["kind"] === "batch") {
+		const count = params["count"];
+		const from = params["from"];
+		const to = params["to"];
+		if (!count || !/^\d+$/.test(count) || !from || !to) return null;
+		const note = params["msg"];
+		const child = (params["child"] ?? "").trim();
+		return {
+			title: fmt(lang, K.titleSwapApprovedBatch) + (child === "" ? "" : ` · ${child}`),
+			body: fmt(lang, K.swapApprovedBatch, [
+				params["name"] ?? fmt(lang, K.fbOtherCap),
+				count,
+				formatDateIn(lang, from),
+				formatDateIn(lang, to),
+				!note || note.trim() === "" ? "" : fmt(lang, K.msgSuffix, [note]),
+			]),
 		};
 	}
 

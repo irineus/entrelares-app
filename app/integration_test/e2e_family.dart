@@ -355,6 +355,39 @@ class E2eFamily {
     });
   }
 
+  /// F-118: an OPEN swap request on a seeded day, written directly (service
+  /// role) — the state "Aprovar os N pedidos" starts from, not the thing under
+  /// test. [requesterId] asks to take [date] from [targetId].
+  Future<int> openSwapRequest({
+    required DateTime date,
+    required int requesterId,
+    required int targetId,
+  }) async {
+    final day = await dayOf(date);
+    final body = await _post('/rest/v1/swap_requests', {
+      'family_id': familyId,
+      'schedule_date': _iso(date),
+      'schedule_id': day?['id'],
+      'requesting_profile_id': requesterId,
+      'target_profile_id': targetId,
+      'previous_actual_parent_id': null,
+      'proposed_actual_parent_id': requesterId,
+      'status': 'pending',
+    });
+    final rows = await _get('/rest/v1/swap_requests'
+        '?family_id=eq.$familyId&schedule_date=eq.${_iso(date)}'
+        '&status=eq.pending&select=id');
+    return body['id'] as int? ?? (rows.first as Map<String, dynamic>)['id'] as int;
+  }
+
+  /// F-118: the notifications [profileId] received, of [type].
+  Future<List<Map<String, dynamic>>> notificationsOf(
+      int profileId, String type) async {
+    final rows = await _get('/rest/v1/notifications'
+        '?recipient_profile_id=eq.$profileId&type=eq.$type&select=*&order=id');
+    return [for (final r in rows) r as Map<String, dynamic>];
+  }
+
   /// The family's open requests — what an assertion checks after the UI acted.
   Future<List<Map<String, dynamic>>> openRequests() async {
     final rows = await _get('/rest/v1/swap_requests'

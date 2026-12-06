@@ -251,14 +251,17 @@ abstract final class PendingSummaryRules {
       '${l.weekdayAbbrev(date.weekday)}, ${l.formatDateShort(date)}';
 
   /// One line, without the bullet: `*seg, 07/12* — fica com Irineu`, the
-  /// child named in a per-child family (F-07).
+  /// child named in a per-child family (F-07). [bold] false drops
+  /// WhatsApp's `*` — a screen of the app (F-118's confirmation) shows the
+  /// same sentence without markup.
   static String lineText(
     Localization l,
     SummaryLine line, {
     required Map<int, String> firstNames,
     Map<int, String> laneNames = const {},
+    bool bold = true,
   }) {
-    final day = '*${dayLabel(l, line.date)}*';
+    final day = bold ? '*${dayLabel(l, line.date)}*' : dayLabel(l, line.date);
     final child = line.lane == null ? null : laneNames[line.lane];
     final carer = line.carerId == null ? null : firstNames[line.carerId];
     final String body;

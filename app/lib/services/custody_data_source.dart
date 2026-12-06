@@ -2,6 +2,7 @@ import 'package:entrelares_core/entrelares_core.dart'
     show
         Acquisition,
         AgendaNotify,
+        ApproveAllResult,
         AppLanguage,
         HandoffRangeResult,
         HandoffTime,
@@ -256,6 +257,14 @@ abstract class CustodyDataSource {
   /// Applies the proposed change to the day (full-row T-33/T-35 echo), marks
   /// the request approved and notifies requester + self + uninvolved (F-28).
   Future<void> approveSwap(int swapRequestId,
+      {String? approvalNote, required List<Member> allProfiles});
+
+  /// F-118 — "Aprovar os N pedidos": every request in [requests] (each one
+  /// waiting for me) approved in ONE server transaction, swaps and reverts
+  /// alike, with [approvalNote] sent once. A request no longer open is
+  /// skipped and reported, never an error; a request that is not mine to
+  /// answer refuses the whole call.
+  Future<ApproveAllResult> approveSwaps(List<SwapRequest> requests,
       {String? approvalNote, required List<Member> allProfiles});
 
   Future<void> rejectSwap(int swapRequestId,

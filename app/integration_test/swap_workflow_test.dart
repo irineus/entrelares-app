@@ -330,4 +330,54 @@ void main() {
         '-${day.day.toString().padLeft(2, '0')}')), isEmpty,
         reason: 'the rejection closed the request');
   }, skip: pack == 'p0', timeout: e2eTestTimeout);
+  // F-118 (full pack): the target of two open requests approves both from
+  // "Para você" with ONE confirmed action — both days move, both requests
+  // close, and the requester gets ONE notification, not two.
+  testWidgets('"Aprovar os 2 pedidos" approves both in one call and the '
+      'requester gets one notification', (tester) async {
+    final days = [
+      FamilyTime.today().add(const Duration(days: 8)),
+      FamilyTime.today().add(const Duration(days: 9)),
+    ];
+    for (final d in days) {
+      await family.seedDay(date: d, scheduledParentId: family.founder.profileId);
+      await family.openSwapRequest(
+          date: d,
+          requesterId: family.member.profileId,
+          targetId: family.founder.profileId);
+    }
+    final before =
+        (await family.notificationsOf(family.member.profileId, 'swap_approved'))
+            .length;
+
+    await bootApp(tester);
+    await signIn(tester, family.founder.email);
+    await tester.tap(find.text(l[K.navNotificationsShort]));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+
+    final door = find.byKey(const Key('notif-approve-all'));
+    expect(door, findsOneWidget,
+        reason: 'two open requests for the founder: the door is on Para você');
+    await tester.tap(door);
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    final confirm =
+        find.widgetWithText(FilledButton, l.format(KApp.approveAllAction, [2]));
+    await tester.tap(confirm.last);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+
+    for (final d in days) {
+      expect((await family.dayOf(d))?['actual_parent_id'],
+          family.member.profileId);
+    }
+    final isos = {for (final d in days) CareSchedule.isoDate(d)};
+    expect(
+        (await family.openRequests())
+            .where((r) => isos.contains(r['schedule_date'])),
+        isEmpty,
+        reason: 'both requests closed');
+    final after =
+        await family.notificationsOf(family.member.profileId, 'swap_approved');
+    expect(after.length - before, 1, reason: 'one notification, not two');
+    expect((after.last['params'] as Map)['kind'], 'batch');
+  }, skip: pack == 'p0', timeout: e2eTestTimeout);
 }
