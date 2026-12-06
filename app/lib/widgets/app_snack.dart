@@ -16,7 +16,8 @@ enum AppSnackType { success, error, info }
 /// `NoToast_CarriesALiteralString` does.
 ///
 /// F-115: an optional [actionLabel] (catalog text too) with [onAction] — the
-/// preview's "Sair da prévia" from the hint a tap on a plain day gets.
+/// preview's "Sair da prévia" from the hint a tap on a plain day gets. An
+/// action does not keep the snack on screen (U-73): it leaves on the timer.
 void showAppSnack(BuildContext context, String message,
     {AppSnackType type = AppSnackType.success,
     String? actionLabel,
@@ -35,6 +36,11 @@ void showAppSnack(BuildContext context, String message,
 
   messenger.showSnackBar(SnackBar(
     duration: Duration(milliseconds: snackDismissDelayMs(message.length)),
+    // U-73, second round (06/12/2026): a SnackBar with an action PERSISTS
+    // by default (`persist ?? action != null`) — the preview's hint sat over
+    // the month until tapped, and into every screenshot. Every snack here
+    // leaves on its own timer, action or not.
+    persist: false,
     behavior: SnackBarBehavior.floating,
     backgroundColor: tone.container,
     shape: RoundedRectangleBorder(

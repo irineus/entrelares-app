@@ -630,6 +630,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// the entry's snack counts what it read.)
   List<PreviewRequest> _previewRequests = const [];
 
+  /// The open requests the preview applies — the icon's tooltip and
+  /// semantics say how many (U-73, second round: no snack).
+  int _previewOpenCount = 0;
+
   /// Each month's eve (its previous month's last day, every lane), by
   /// [_monthKey]: day 1 is a transition or not depending on it.
   final Map<int, List<CareSchedule>> _previewEdges = {};
@@ -703,6 +707,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       if (!mounted) return;
       setState(() {
         _previewRequests = read.requests;
+        _previewOpenCount = read.open.length;
         _preview = true;
         _previewStamp++;
         _applyLaneView();
@@ -721,7 +726,6 @@ class _CalendarScreenState extends State<CalendarScreen>
         // The page change reads the month and its eve.
         _pageController.jumpToPage(_pageForMonth(target));
       }
-      if (mounted) _announcePreview(read.open, target);
     } catch (_) {
       if (mounted) {
         showAppSnack(context, AppL10n.of(context).l[KApp.previewFailed],
@@ -738,6 +742,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     setState(() {
       _preview = false;
       _previewRequests = const [];
+      _previewOpenCount = 0;
       _previewEdges.clear();
       _previewStamp++;
       _applyLaneView();
@@ -761,6 +766,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       if (!mounted || !_preview) return;
       setState(() {
         _previewRequests = read.requests;
+        _previewOpenCount = read.open.length;
         _previewStamp++;
         _applyLaneView();
       });
@@ -814,31 +820,6 @@ class _CalendarScreenState extends State<CalendarScreen>
     showAppSnack(context, l[KApp.previewTapHint],
         type: AppSnackType.info,
         actionLabel: l[KApp.previewExit],
-        onAction: _exitPreview);
-  }
-
-  /// U-73 (owner, 05/12/2026): the preview announces itself with ONE snack
-  /// as it opens — what it applied, and the way out. No banner: F-115's strip
-  /// and F-117's door under it left a week and a half of the month on a
-  /// phone. The icon's filled shape and the month title's prefix say the
-  /// preview is on for as long as it is.
-  void _announcePreview(List<SwapRequest> open, DateTime month) {
-    final l = AppL10n.of(context).l;
-    final total = open.length;
-    final inMonth = open
-        .where((r) =>
-            r.scheduleDate.year == month.year &&
-            r.scheduleDate.month == month.month)
-        .length;
-    showAppSnack(
-        context,
-        total == 1
-            ? l[KApp.previewAppliedOne]
-            : inMonth == total
-                ? l.format(KApp.previewAppliedMany, [total])
-                : l.format(KApp.previewAppliedManyMonth, [total, inMonth]),
-        type: AppSnackType.info,
-        actionLabel: l[KApp.previewExitShort],
         onAction: _exitPreview);
   }
 
@@ -3757,9 +3738,28 @@ class _CalendarScreenState extends State<CalendarScreen>
         if (!_isSelectionMode && _previewOffered)
           IconButton(
             key: CalendarScreen.previewEntryKey,
-            tooltip: l[_preview ? KApp.previewExit : KApp.previewEnter],
+            // U-73, second round (owner, 06/12/2026): no snack — it sat over
+            // the last week of every screenshot. While on, the tooltip says
+            // how many requests are applied and the way out.
+            tooltip: !_preview
+                ? l[KApp.previewEnter]
+                : _previewOpenCount == 1
+                    ? l[KApp.previewExitAppliedOne]
+                    : l.format(
+                        KApp.previewExitAppliedMany, [_previewOpenCount]),
             isSelected: _preview,
-            // U-73: outlined → filled, animated both ways.
+            // U-73: outlined → filled, animated both ways; while on, the
+            // button sits on an info-tone disc with its ring, like a switch
+            // that is on — visible in a screenshot, which says the month is
+            // not the real plan, and covering nothing.
+            style: _preview
+                ? IconButton.styleFrom(
+                    backgroundColor: context.tokens.info.container,
+                    foregroundColor: context.tokens.info.onContainer,
+                    side: BorderSide(
+                        color: context.tokens.info.border, width: 1.5),
+                  )
+                : null,
             icon: _PreviewToggleIcon(on: _preview),
             onPressed: _preview
                 ? _exitPreview
