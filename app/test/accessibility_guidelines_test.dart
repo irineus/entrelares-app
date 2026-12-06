@@ -807,15 +807,15 @@ void main() {
       await _measure(tester, 'frozen day sheet');
     });
 
-    // F-115 + U-73: the preview — no banner; the filled icon, the month title
-    // "Prévia · …" (the longest title the bar carries, beside the today chip
-    // at 1.3×) and the entry's snack with its Sair action.
+    // F-115 + U-73: the preview — no banner and no snack; the filled icon on
+    // its info disc and the month title "Prévia · …" (the longest title the
+    // bar carries, beside the today chip at 1.3×).
     _scene('calendar preview', (tester, dark) async {
       await tester.pumpWidget(_calendar(_calendarSource(), dark: dark));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(CalendarScreen.previewEntryKey));
       await tester.pumpAndSettle();
-      expect(find.text(pt[KApp.previewAppliedOne]), findsOne);
+      expect(find.byType(SnackBar), findsNothing);
       await _measure(tester, 'calendar preview');
     });
 

@@ -21,6 +21,7 @@ import 'package:entrelares_app/services/admin_mode.dart';
 import 'package:entrelares_app/services/analytics_service.dart';
 import 'package:entrelares_app/services/notification_badge.dart';
 import 'package:entrelares_app/widgets/app_l10n.dart';
+import 'package:entrelares_app/theme/tokens.dart';
 import 'package:entrelares_app/widgets/ui/ui.dart';
 
 import 'calendar_slice_test.dart';
@@ -118,11 +119,11 @@ void main() {
     await tester.tap(entry);
     await tester.pumpAndSettle();
 
-    // U-73: no banner; the title, the filled icon and ONE snack say it.
+    // U-73: no banner and no snack; the title and the filled icon say it.
     expect(inPreview(tester), isTrue);
     expect(find.descendant(of: entry, matching: find.byIcon(Icons.preview)),
         findsOneWidget);
-    expect(find.text(l[KApp.previewAppliedOne]), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.byType(AppBanner), findsNothing);
     expect(inGrid('B'), findsOneWidget,
         reason: 'the requested day shows the proposed carer');
@@ -135,41 +136,50 @@ void main() {
     // Nothing was written.
     expect(ds.openRequestReads, 1);
 
-    // The icon is the way out (U-73); its tooltip says so.
-    expect(tester.widget<IconButton>(entry).tooltip, l[KApp.previewExit]);
+    // The icon is the way out (U-73); its tooltip says so, with the count.
+    expect(tester.widget<IconButton>(entry).tooltip,
+        l[KApp.previewExitAppliedOne]);
     await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(inPreview(tester), isFalse);
     expect(inGrid('B'), findsNothing);
-    expect(find.text(l[KApp.previewAppliedOne]), findsNothing,
-        reason: 'leaving takes the snack with it');
+    expect(tester.widget<IconButton>(entry).tooltip, l[KApp.previewEnter]);
   });
 
-  testWidgets('U-73: the snack says what was applied — once per entry — '
-      'and its action leaves', (tester) async {
+  testWidgets('U-73: nothing floats over the month — the icon sits on the '
+      'info disc while on, and a reload changes nothing', (tester) async {
     final day = futureDay;
     if (day == null) return;
     final ds = FakeCustodyDataSource(members: [ana, bruno], days: monthForAna())
       ..frozenRequests = [openRequest(10, dayOfMonth(day), scheduleId: day)];
     await tester.pumpWidget(calendar(ds));
     await tester.pumpAndSettle();
+    Color? disc() => tester
+        .widget<IconButton>(entry)
+        .style
+        ?.backgroundColor
+        ?.resolve(const {});
+    final info = tester.element(entry).tokens.info;
+    expect(disc(), isNull, reason: 'off, the icon is a plain icon');
+
     await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(find.text(l[KApp.previewAppliedOne]), findsOneWidget);
-    // A reload while on does not announce it again.
-    ScaffoldMessenger.of(tester.element(entry)).hideCurrentSnackBar();
-    await tester.pumpAndSettle();
+    expect(disc(), info.container);
+    expect(
+        tester.widget<IconButton>(entry).style?.side?.resolve(const {})?.color,
+        info.border);
+    expect(find.byType(SnackBar), findsNothing,
+        reason: 'a screenshot of the preview carries nothing over the month');
+
     await tester.drag(find.byType(PageView), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(inPreview(tester), isTrue);
-    expect(find.text(l[KApp.previewAppliedOne]), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(disc(), info.container);
+
     await tester.tap(entry);
     await tester.pumpAndSettle();
-    await tester.tap(entry);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(SnackBarAction, l[KApp.previewExitShort]));
-    await tester.pumpAndSettle();
-    expect(inPreview(tester), isFalse);
+    expect(disc(), isNull);
   });
 
   testWidgets('U-73: under "reduce motion" the icon swaps at once',
@@ -195,7 +205,8 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('the snack counts the family and the month', (tester) async {
+  testWidgets('the tooltip counts every open request of the family',
+      (tester) async {
     final day = futureDay;
     if (day == null) return;
     final nextMonth = DateTime(today.year, today.month + 1, 5);
@@ -208,8 +219,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(find.text(l.format(KApp.previewAppliedManyMonth, [2, 1])),
-        findsOneWidget);
+    expect(tester.widget<IconButton>(entry).tooltip,
+        l.format(KApp.previewExitAppliedMany, [2]));
   });
 
   testWidgets('in the preview a plain day explains itself; the request day '
@@ -228,6 +239,10 @@ void main() {
     expect(find.text(l[KApp.previewTapHint]), findsOneWidget);
     expect(find.text(l[K.commonSave]), findsNothing,
         reason: 'the editor never opens over a proposal');
+
+    // The hint leaves on its own timer, action or not (U-73: a snack with an
+    // action used to stay over the month until tapped).
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
     // The snack's action leaves the preview.
     await tester.tap(find.widgetWithText(SnackBarAction, l[KApp.previewExit]));

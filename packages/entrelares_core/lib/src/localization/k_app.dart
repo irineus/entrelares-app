@@ -998,10 +998,8 @@ abstract final class KApp {
   // U-73: the preview announces itself without a banner — the month title's
   // prefix and one snack on entering.
   static const String previewTitle = 'app.preview.title';
-  static const String previewAppliedOne = 'app.preview.appliedOne';
-  static const String previewAppliedMany = 'app.preview.appliedMany';
-  static const String previewAppliedManyMonth = 'app.preview.appliedManyMonth';
-  static const String previewExitShort = 'app.preview.exitShort';
+  static const String previewExitAppliedOne = 'app.preview.exitAppliedOne';
+  static const String previewExitAppliedMany = 'app.preview.exitAppliedMany';
   static const String previewTapHint = 'app.preview.tapHint';
   static const String previewFailed = 'app.preview.failed';
   static const String previewCellAria = 'app.preview.cellAria';
@@ -1986,10 +1984,8 @@ abstract final class KApp {
     previewEnter,
     previewExit,
     previewTitle,
-    previewAppliedOne,
-    previewAppliedMany,
-    previewAppliedManyMonth,
-    previewExitShort,
+    previewExitAppliedOne,
+    previewExitAppliedMany,
     previewTapHint,
     previewFailed,
     previewCellAria,
@@ -3116,10 +3112,8 @@ abstract final class StringsAppPtBr {
     KApp.previewEnter: 'Ver como fica se aprovar',
     KApp.previewExit: 'Sair da prévia',
     KApp.previewTitle: 'Prévia · {0}',
-    KApp.previewAppliedOne: 'Prévia: 1 pedido aplicado.',
-    KApp.previewAppliedMany: 'Prévia: {0} pedidos aplicados.',
-    KApp.previewAppliedManyMonth: 'Prévia: {0} pedidos aplicados, {1} neste mês.',
-    KApp.previewExitShort: 'Sair',
+    KApp.previewExitAppliedOne: 'Sair da prévia (1 pedido aplicado)',
+    KApp.previewExitAppliedMany: 'Sair da prévia ({0} pedidos aplicados)',
     KApp.previewTapHint: 'Na prévia, só os dias com pedido abrem.',
     KApp.previewFailed: 'Não foi possível montar a prévia. Tente de novo.',
     KApp.previewCellAria: 'Prévia: ficaria com {0}, pedido pendente',
@@ -4239,10 +4233,8 @@ abstract final class StringsAppEn {
     KApp.previewEnter: 'See how it looks if approved',
     KApp.previewExit: 'Exit preview',
     KApp.previewTitle: 'Preview · {0}',
-    KApp.previewAppliedOne: 'Preview: 1 request applied.',
-    KApp.previewAppliedMany: 'Preview: {0} requests applied.',
-    KApp.previewAppliedManyMonth: 'Preview: {0} requests applied, {1} this month.',
-    KApp.previewExitShort: 'Exit',
+    KApp.previewExitAppliedOne: 'Exit preview (1 request applied)',
+    KApp.previewExitAppliedMany: 'Exit preview ({0} requests applied)',
     KApp.previewTapHint: 'In the preview, only days with a request open.',
     KApp.previewFailed: 'The preview could not be built. Try again.',
     KApp.previewCellAria: 'Preview: would be with {0}, request pending',
