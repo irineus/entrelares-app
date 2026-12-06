@@ -13,9 +13,12 @@
 //   * `onboarding_*` stamped so the U-23 first-run tour never swallows a tap
 //     (three web SmokeTests died that way before the stamp existed).
 //
-// Needs the DEV project's service_role key in `E2E_SUPABASE_SERVICE_ROLE_KEY`
-// (CI: the `SUPABASE_SERVICE_ROLE_DEV` secret). It is never in the repo: this
-// file only reads it from the environment via --dart-define.
+// Needs the DEV project's SECRET key (`sb_secret_…`) in
+// `E2E_SUPABASE_SERVICE_ROLE_KEY` (CI: the `SUPABASE_SERVICE_ROLE_DEV` secret).
+// It is never in the repo: this file only reads it from the environment via
+// --dart-define. Since S-17 (06/12/2026) the legacy JWT `service_role` is
+// DISABLED on the project, so a legacy key is refused here by name instead of
+// failing later as an anonymous 401 nobody can read.
 library;
 
 import 'dart:async';
@@ -92,9 +95,11 @@ class E2eFamily {
   static const _adminUrl = 'https://buroanotfjcgvbfmacuh.supabase.co';
   static String get _gatewayUrl => Env.dev.supabaseUrl;
 
+  /// S-17: a new-model key goes in `apikey` ONLY — it is not a JWT, and the
+  /// platform resolves the role from the key itself (the DB gate's
+  /// `TestEnv.keyHeaders` rule, and the keep-alive's).
   static Map<String, String> get _headers => {
         'apikey': _serviceRoleKey,
-        'Authorization': 'Bearer $_serviceRoleKey',
         'Content-Type': 'application/json',
       };
 
@@ -104,6 +109,13 @@ class E2eFamily {
           'E2E_SUPABASE_SERVICE_ROLE_KEY is not set. The lane needs the DEV '
           "project's service_role key, passed as --dart-define "
           '(CI: the SUPABASE_SERVICE_ROLE_DEV secret). It never enters the repo.');
+    }
+    if (!_serviceRoleKey.startsWith('sb_secret_')) {
+      throw StateError(
+          'E2E_SUPABASE_SERVICE_ROLE_KEY is not a secret key (sb_secret_…). '
+          'The legacy JWT service_role is disabled on the dev project since '
+          'S-17 (06/12/2026): replace the SUPABASE_SERVICE_ROLE_DEV secret '
+          'with a key from Dashboard → Settings → API Keys → Secret keys.');
     }
   }
 

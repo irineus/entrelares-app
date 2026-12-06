@@ -480,6 +480,19 @@ verify_jwt = false
 [functions.register-invitee]
 verify_jwt = false
 
+# F-09: the push dispatcher is called by the AFTER INSERT trigger on
+# `notifications` (pg_net, secret key on `apikey`) — same shape as the crons.
+# S-17 (06/12/2026): this entry and the next were missing, so the LOCAL stack
+# served both WITH the gate while CI deploys them with --no-verify-jwt; the
+# function_jwt_mirror_test (core) now holds this file to `.github/functions.sh`.
+[functions.send-push-notification]
+verify_jwt = false
+
+# F-68: the support door answers signed-out readers too (publishable key, no
+# session), and authorizes the signed-in case in code.
+[functions.send-support-request]
+verify_jwt = false
+
 # U-13 (pre-production round): GoTrue calls the Send Email Hook with no JWT at
 # all — it signs the request with the Standard Webhooks scheme using the hook's
 # own secret. So the gate has nothing to verify, and the signature check inside
