@@ -2216,6 +2216,16 @@ Só depois de 10.1–10.5 verdes. Página **JWT Keys** → aba **"JWT Signing Ke
 > `web-e2e`). Desde o S-17 o keep-alive e o fixture do E2E (`e2e_family.dart`)
 > **recusam** uma chave que não seja `sb_secret_…`, pelo nome, e mandam a chave só
 > no `apikey`.
+>
+> **E a plataforma recusa `sb_secret_…` vinda de um NAVEGADOR** (`401 "Forbidden use
+> of secret API key in browser"`, medido no `web-e2e` de 06/12/2026): a legada passava
+> porque era só um JWT. Por isso o lane `web-e2e` nunca mais compila a chave no build
+> web — ele sobe `.github/e2e_admin_relay.py` em `127.0.0.1:8787`, que segura a chave
+> no processo, só encaminha `/auth/v1/admin/*` e `/rest/v1/*`, só para o projeto DEV,
+> e só para a origem `localhost:8080` da suíte; o build recebe
+> `--dart-define=E2E_ADMIN_RELAY=http://localhost:8787`. O lane do emulador (Android
+> não é navegador) segue com `E2E_SUPABASE_SERVICE_ROLE_KEY`. Guardado em
+> `web_channel_test.dart` (grupo S-17).
 
 A ordem, por projeto (**DEV primeiro**, prod no mesmo dia depois do full-pack verde):
 

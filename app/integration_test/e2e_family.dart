@@ -31,6 +31,15 @@ import 'package:http/http.dart' as http;
 const _serviceRoleKey =
     String.fromEnvironment('E2E_SUPABASE_SERVICE_ROLE_KEY');
 
+/// S-17 (07/12/2026): the WEB lane never holds the key. The platform refuses a
+/// secret key (`sb_secret_…`) from a browser — `401 "Forbidden use of secret
+/// API key in browser"` — and the suite runs inside Chrome there. So the web
+/// leg starts `.github/e2e_admin_relay.py` beside chromedriver: the relay holds
+/// the key, outside the browser, and forwards only the admin paths to the dev
+/// project; the fixture calls it on loopback with no key at all. The Android
+/// lane is not a browser and keeps calling the project directly with the key.
+const _adminRelay = String.fromEnvironment('E2E_ADMIN_RELAY');
+
 /// Same signature the web suite uses — the purge RPC keys off it.
 const familyPrefix = 'E2E-';
 
@@ -92,23 +101,36 @@ class E2eFamily {
   /// 401 to anything else (contract §3.3), and a privileged key has no reason
   /// to cross it. Test code only — `lib/` names no project host
   /// (`gateway_url_test`).
-  static const _adminUrl = 'https://buroanotfjcgvbfmacuh.supabase.co';
+  static const _adminUrl = _adminRelay != ''
+      ? _adminRelay
+      : 'https://buroanotfjcgvbfmacuh.supabase.co';
   static String get _gatewayUrl => Env.dev.supabaseUrl;
 
   /// S-17: a new-model key goes in `apikey` ONLY — it is not a JWT, and the
   /// platform resolves the role from the key itself (the DB gate's
-  /// `TestEnv.keyHeaders` rule, and the keep-alive's).
+  /// `TestEnv.keyHeaders` rule, and the keep-alive's). Through the relay there
+  /// is no key on this side at all: the relay adds it.
   static Map<String, String> get _headers => {
-        'apikey': _serviceRoleKey,
+        if (_adminRelay == '') 'apikey': _serviceRoleKey,
         'Content-Type': 'application/json',
       };
 
   static void requireKey() {
+    if (_adminRelay != '') {
+      if (_serviceRoleKey.isNotEmpty) {
+        throw StateError(
+            'E2E_ADMIN_RELAY and E2E_SUPABASE_SERVICE_ROLE_KEY are both set. '
+            'Through the relay the key stays with the relay process and must '
+            'never be compiled into the browser build (S-17).');
+      }
+      return;
+    }
     if (_serviceRoleKey.isEmpty) {
       throw StateError(
           'E2E_SUPABASE_SERVICE_ROLE_KEY is not set. The lane needs the DEV '
-          "project's service_role key, passed as --dart-define "
-          '(CI: the SUPABASE_SERVICE_ROLE_DEV secret). It never enters the repo.');
+          "project's secret key, passed as --dart-define (CI: the "
+          'SUPABASE_SERVICE_ROLE_DEV secret) — or, on the web, E2E_ADMIN_RELAY '
+          'pointing at .github/e2e_admin_relay.py. It never enters the repo.');
     }
     if (!_serviceRoleKey.startsWith('sb_secret_')) {
       throw StateError(
