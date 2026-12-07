@@ -2251,6 +2251,20 @@ A ordem, por projeto (**DEV primeiro**, prod no mesmo dia depois do full-pack ve
    irreversível:** depois dele, um incidente de auth não se conserta mais voltando a
    assinatura para HS256.
 
+**Execução (07/12/2026):**
+
+| Passo | DEV (`buroanotfjcgvbfmacuh`) | prod (`jptqbwfziyzlhlmoekzu`) |
+|---|---|---|
+| 0 — secret da CI | `SUPABASE_SERVICE_ROLE_DEV` trocado pela secret key `ci_dev` (06/12); keep-alive verde com ela | — (nenhum secret de prod usa chave de API) |
+| 1 — último uso | — | a tela *Legacy API keys* desta versão do painel **não mostra *last used***; lido nos logs (`edge_logs`, campo `request.sb.jwt.apikey.payload.role`): em 24 h, só as sondas da sessão |
+| 2 — Disable | 06/12, pelo owner | 07/12 13:42:13 UTC — é **um botão só** (*Disable JWT-based API keys*) para as duas |
+| 3 — prova | `verify` em `workflow_dispatch`, pack `full`, verde: run 47815820475 (`web-e2e` ×3 + emulador + `db-gate`) | `anon` legada em `auth/v1/settings` → 401 *"Legacy API keys are disabled"*; cadastro por convite na web concluído pelo owner; Sentry sem issue novo; nenhuma requisição com chave legada fora das sondas |
+| 4 — revogar HS256 | a partir de 09/12/2026 13:42 UTC | idem |
+
+> **Os logs do plano Free guardam ~24 h** (uma janela de 05/12 voltou com zero linhas de
+> QUALQUER tipo). "Nenhum uso de chave legada" só vale para a janela que existe — leia o
+> *last used* (ou os logs) no dia, não confie numa leitura antiga.
+
 A regra que sobra: **nenhuma chave legada volta a entrar em lugar nenhum** — um
 secret novo, um script local, um `.env` de teste carregam `sb_secret_…` /
 `sb_publishable_…`; o app, o console e a landing carregam a chave do TENANT do
