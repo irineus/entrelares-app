@@ -124,6 +124,22 @@ void main() {
   /// the runner's: on 01/12/2026 at 01:22 UTC — 22:22 of 30/11 in Brasília —
   /// `DateTime.now()` said December, the grid opened on November, no month
   /// was stepped, and the tap landed on 04/11, a past day with no chips.
+  // F-35: with the Conversa on, the bell's tab says "Conversa" and Notificações
+  // is that screen's second tab; with it off, the tab IS Notificações. The bell
+  // icon is the same door either way. Returns whether the inner tab was used,
+  // so the caller knows which title the AppBar carries.
+  Future<bool> openNotifications(WidgetTester tester) async {
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.notifications_outlined)));
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    final inner = find.byKey(const ValueKey('comm-tab-notifications'));
+    if (inner.evaluate().isEmpty) return false;
+    await tester.tap(inner);
+    await tester.pumpAndSettle(const Duration(seconds: 8));
+    return true;
+  }
+
   Future<void> openDay(WidgetTester tester, DateTime target) async {
     final now = FamilyTime.today();
     final monthsAhead =
@@ -300,14 +316,14 @@ void main() {
         reason: 'exactly one open request on the seeded day: $pending');
     final row = find.byKey(ValueKey('swap-request-${pending.single['id']}'));
 
-    await tester.tap(find.text(l[K.navNotificationsShort]));
-    await tester.pumpAndSettle(const Duration(seconds: 8));
+    final inConversa = await openNotifications(tester);
     // U-34: the tab and its screen's title are the same word, so the title is
-    // looked for where a title lives.
+    // looked for where a title lives (F-35: the Conversa's, when it is on).
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(l[K.notifPageTitle])),
+            matching: find.text(
+                inConversa ? l[KApp.chatNav] : l[K.notifPageTitle])),
         findsOneWidget);
     expect(row, findsOneWidget,
         reason: 'the request awaiting this member is one row on Para você');
@@ -352,8 +368,7 @@ void main() {
 
     await bootApp(tester);
     await signIn(tester, family.founder.email);
-    await tester.tap(find.text(l[K.navNotificationsShort]));
-    await tester.pumpAndSettle(const Duration(seconds: 8));
+    await openNotifications(tester);
 
     final door = find.byKey(const Key('notif-approve-all'));
     expect(door, findsOneWidget,
