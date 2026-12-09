@@ -828,6 +828,8 @@ abstract final class StringsPtBr {
     K.notifRenderTitleTrialEnded: 'A avaliação Premium terminou',
     K.notifRenderTrialEnding: 'A avaliação Premium da família vai até {0}. Para continuar com o Premium depois dessa data, veja o plano.',
     K.notifRenderTrialEnded: 'A avaliação Premium da família terminou em {0}. A família segue no plano gratuito, e o Premium pode ser assinado a qualquer momento.',
+    K.notifRenderTitleSubscriptionEnded: 'O Premium da família terminou',
+    K.notifRenderSubscriptionEnded: 'O Premium da família terminou em {0}. Nada foi apagado: a família segue no plano gratuito, e o Premium pode ser assinado de novo a qualquer momento.',
     K.notifTrialAction: 'Ver o plano',
     // F-80 PR 3: byte-identical to what referral_reward_notify() stores
     // (U-13). Names no family; "um mês" is the reward's unit, not a setting.

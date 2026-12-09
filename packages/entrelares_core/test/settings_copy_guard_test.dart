@@ -24,7 +24,8 @@ void main() {
     ),
     'calendar_months_free': (
       seed: seeds.calendarMonthsFree,
-      keys: [K.premFeatureHorizon, K.horizonFree],
+      // F-125: the plan page's free-plan block says it too.
+      keys: [K.premFeatureHorizon, K.horizonFree, KApp.freePlanHorizon],
       words: ['seis', 'six'],
     ),
     'calendar_months_premium': (

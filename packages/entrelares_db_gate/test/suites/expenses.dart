@@ -347,6 +347,82 @@ void expenseTests(GateFixture fx) {
           isNot(contains('null')));
     });
 
+    // F-124 (owner, 09/12/2026): a settle-up records money that already
+    // changed hands, so the end of Premium must not strand it. On the free
+    // plan the receiver answers, the payer takes it back, and the debtor may
+    // still record a payment — bounded by the open balance, so it settles a
+    // debt and never creates one. A new expense and Lembrar stay Premium.
+    test('F-124: after the downgrade, a settle-up still finishes', () async {
+      final down = await fx.createFamily('f124exp');
+      await fx.service
+          .from('families')
+          .update({'comp_premium_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', down.familyId);
+      await down.admin.rpc<dynamic>('add_expense', params: {
+        'p_child_id': null,
+        'p_desc': 'material',
+        'p_category': 'school',
+        'p_amount': 1000,
+        'p_paid_by': down.adminProfile.id,
+        'p_spent_on': isoDate(today),
+        'p_method': 'equal',
+        'p_parts': [
+          {'profile_id': down.adminProfile.id, 'value': 1},
+          {'profile_id': down.memberProfile.id, 'value': 1},
+        ],
+      });
+      // The member owes 500; 200 of it is recorded while Premium.
+      final waiting = await settle(down.member, down.adminProfile.id, 200);
+
+      await fx.service.from('families').update({
+        'plan': 'free',
+        'trial_ends_at': null,
+        'comp_premium_at': null,
+      }).eq('id', down.familyId);
+
+      // The receiver confirms what arrived during the trial.
+      await down.admin.rpc<dynamic>('answer_settlement',
+          params: {'p_id': waiting, 'p_received': true});
+      final st = (await fx.service
+              .from('expense_settlements')
+              .select()
+              .eq('id', waiting)
+              .limit(1))
+          .single;
+      expect(st['status'], 'confirmed');
+
+      // The debtor records (and takes back) a payment of the 300 still owed…
+      final more = await settle(down.member, down.adminProfile.id, 100);
+      await down.member
+          .rpc<dynamic>('cancel_settlement', params: {'p_id': more});
+      // …but never more than is owed: the free plan settles, never creates.
+      await expectRejected(() => settle(down.member, down.adminProfile.id, 400),
+          contains: 'passa do que você deve');
+      await expectRejected(() => settle(down.admin, down.memberProfile.id, 1),
+          contains: 'não tem saldo a pagar');
+
+      // What stays Premium: a new expense and the reminder to pay.
+      await expectRejected(
+          () => down.admin.rpc<dynamic>('add_expense', params: {
+                'p_child_id': null,
+                'p_desc': 'nova',
+                'p_category': 'school',
+                'p_amount': 100,
+                'p_paid_by': down.adminProfile.id,
+                'p_spent_on': isoDate(today),
+                'p_method': 'equal',
+                'p_parts': [
+                  {'profile_id': down.adminProfile.id, 'value': 1},
+                  {'profile_id': down.memberProfile.id, 'value': 1},
+                ],
+              }),
+          contains: 'recurso Premium');
+      await expectRejected(
+          () => down.admin.rpc<dynamic>('remind_settlement',
+              params: {'p_child_id': null, 'p_to': down.memberProfile.id}),
+          contains: 'recurso Premium');
+    });
+
     test('another family neither reads nor writes', () async {
       expect(await other.admin.from('expenses').select('id'), isEmpty);
       await expectRejected(() => add(other.admin,

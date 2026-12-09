@@ -12,7 +12,9 @@ import 'day_notice.dart' show saoPauloToday;
 ///   other kind is Premium (`agenda.premium_only`), refused on the SERVER;
 /// * **today on** — a past day is read-only, for everyone;
 /// * **downgrade** — a Premium event of a family that lapsed stays readable
-///   and is refused to edit or delete; its note stays writable;
+///   and is refused to edit; since F-124 (09/12/2026) the free plan may TAKE
+///   AWAY — delete it or turn its reminder off — never add; its note stays
+///   writable;
 /// * **the trail** — a delete is soft (who, when), the row stays;
 /// * **the observation** — frozen while the flag is on, converted once by an
 ///   idempotent function, and the F-47 revert moves no text any more.
@@ -254,17 +256,55 @@ void agendaTests(GateFixture fx) {
           .rpc<dynamic>('add_child', params: {'p_first_name': 'Nina'}) as int;
       final school = await addEvent(down.admin, ahead(3), 'school',
           childId: child, start: '07:00');
+      final doctor = await down.admin.rpc<dynamic>('add_child_event', params: {
+        'p_date': isoDate(ahead(4)),
+        'p_kind': 'health',
+        'p_child_id': child,
+        'p_start': '14:00',
+        'p_notify_to': 'self',
+        'p_remind': 30,
+      }) as int;
       final note = await addEvent(down.admin, ahead(3), 'note', body: 'ok');
       await makeFree(down.familyId);
 
+      // Editing a Premium item stays Premium.
       await expectRejected(
-          () => down.admin.rpc<dynamic>('delete_child_event',
-              params: {'p_event_id': school}),
+          () => down.admin.rpc<dynamic>('update_child_event', params: {
+                'p_event_id': school,
+                'p_date': isoDate(ahead(3)),
+                'p_kind': 'school',
+                'p_child_id': child,
+                'p_start': '08:00',
+              }),
           contains: 'só para leitura');
-      expect((await eventRow(school))['deleted_at'], isNull);
+
+      // F-124: taking away is not. The reminder goes off and the item stays
+      // (and stays where it was — nothing else of the row moves)…
+      await down.member.rpc<dynamic>('clear_child_event_reminder',
+          params: {'p_event_id': doctor});
+      final cleared = await eventRow(doctor);
+      expect(cleared['remind_minutes'], isNull);
+      expect(cleared['deleted_at'], isNull);
+      expect(cleared['start_time'], startsWith('14:00'));
+      await expectRejected(
+          () => down.member.rpc<dynamic>('clear_child_event_reminder',
+              params: {'p_event_id': doctor}),
+          contains: 'não tem lembrete');
+      // …and the Premium item may be deleted, soft, with who and when.
+      await down.admin
+          .rpc<dynamic>('delete_child_event', params: {'p_event_id': school});
+      final gone = await eventRow(school);
+      expect(gone['deleted_at'], isNotNull);
+      expect(gone['deleted_by'], down.adminProfile.id);
       await down.admin
           .rpc<dynamic>('delete_child_event', params: {'p_event_id': note});
       expect((await eventRow(note))['deleted_at'], isNotNull);
+
+      // Another family takes nothing away.
+      await expectRejected(
+          () => free.admin.rpc<dynamic>('clear_child_event_reminder',
+              params: {'p_event_id': doctor}),
+          contains: 'não encontrado');
     });
   });
 

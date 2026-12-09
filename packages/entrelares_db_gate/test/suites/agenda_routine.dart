@@ -314,5 +314,40 @@ void agendaRoutineTests(GateFixture fx) {
               params: {'p_routine_id': routineId, 'p_from': isoDate(today)}),
           contains: 'Rotina não encontrada');
     });
+
+    // F-124 (owner, 09/12/2026): a lapsed family keeps its Premium routine
+    // readable — and its reminders ringing — so it must be able to STOP it.
+    // Re-applying (adding) stays Premium.
+    test('F-124: a lapsed family stops its Premium routine, never re-applies',
+        () async {
+      final r = await save(prem.admin,
+          from: today, kind: 'school', weekdays: days, childId: child);
+      final id = r['routine_id'] as String;
+      await fx.service.from('families').update({
+        'plan': 'free',
+        'trial_ends_at': null,
+        'comp_premium_at': null,
+      }).eq('id', prem.familyId);
+      try {
+        await expectRejected(
+            () => save(prem.admin,
+                routineId: id,
+                from: today,
+                kind: 'school',
+                weekdays: days,
+                childId: child),
+            contains: 'só para leitura');
+        final removed = await prem.member.rpc<dynamic>('stop_child_routine',
+            params: {'p_routine_id': id, 'p_from': isoDate(today)});
+        expect(removed, greaterThan(0));
+        expect(await batch(id), isEmpty);
+      } finally {
+        await fx.service
+            .from('families')
+            .update(
+                {'comp_premium_at': DateTime.now().toUtc().toIso8601String()})
+            .eq('id', prem.familyId);
+      }
+    });
   });
 }

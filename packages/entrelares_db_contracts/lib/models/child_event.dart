@@ -41,6 +41,11 @@ class ChildEvent {
   final bool notifyInApp;
   final int? remindMinutes;
 
+  /// When the reminder went out (`agenda_reminders_due` stamps it), or null
+  /// while it is still due. F-124: a reminder is still pending — and may be
+  /// turned off on the free plan — only while this is null.
+  final DateTime? remindedAt;
+
   const ChildEvent({
     required this.id,
     required this.familyId,
@@ -60,6 +65,7 @@ class ChildEvent {
     this.notifyPush = true,
     this.notifyInApp = true,
     this.remindMinutes,
+    this.remindedAt,
   });
 
   bool get isDeleted => deletedAt != null;
@@ -91,5 +97,8 @@ class ChildEvent {
         notifyPush: (json['notify_push'] as bool?) ?? true,
         notifyInApp: (json['notify_in_app'] as bool?) ?? true,
         remindMinutes: json['remind_minutes'] as int?,
+        remindedAt: json['reminded_at'] == null
+            ? null
+            : DateTime.parse(json['reminded_at'] as String).toUtc(),
       );
 }

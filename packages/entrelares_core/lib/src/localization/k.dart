@@ -941,6 +941,12 @@ abstract final class K {
   static const String notifRenderTitleTrialEnded = 'notifRender.title.trialEnded';
   static const String notifRenderTrialEnding = 'notifRender.trialEnding';
   static const String notifRenderTrialEnded = 'notifRender.trialEnded';
+  // F-125: a PAID Premium ended (grace out, cancelled and lapsed, store
+  // expiry) — same type, its own kind.
+  static const String notifRenderTitleSubscriptionEnded =
+      'notifRender.title.subscriptionEnded';
+  static const String notifRenderSubscriptionEnded =
+      'notifRender.subscriptionEnded';
   static const String notifTrialAction = 'notif.trialAction';
 
   // ── Referral reward (F-80 PR 3) ──
@@ -2146,6 +2152,8 @@ abstract final class K {
     notifRenderTitleTrialEnded,
     notifRenderTrialEnding,
     notifRenderTrialEnded,
+    notifRenderTitleSubscriptionEnded,
+    notifRenderSubscriptionEnded,
     notifTrialAction,
     notifRenderTitleReferralReward,
     notifRenderReferralReward,

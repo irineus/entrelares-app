@@ -315,7 +315,10 @@ class _FamilyPlanScreenState extends State<FamilyPlanScreen> {
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [_premiumSection(l)],
+          children: [
+            _premiumSection(l),
+            if (!_planStatus.isPremium) _freePlanSection(l),
+          ],
         ),
       ),
     );
@@ -677,6 +680,59 @@ class _FamilyPlanScreenState extends State<FamilyPlanScreen> {
                   ...offer.secondary,
                 ],
                 ..._historyPanel(l),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// F-125: what a family off Premium keeps, what turned read-only and what
+  /// was in progress — the page the "Premium ended" notice opens. Generic
+  /// sentences, no counts: each module line shows only while its flag is on
+  /// and its gate is Premium-only, the same rule as [_phase6Benefits]. Every
+  /// sentence is a claim about the server (F-124's `expense_settle_guard`,
+  /// `agenda_reminders_due` without the Premium filter, the take-away doors).
+  Widget _freePlanSection(Localization l) {
+    final theme = Theme.of(context);
+    final s = _settings;
+    final lines = <({String text, IconData icon})>[
+      (text: l[KApp.freePlanStays], icon: Icons.calendar_month_outlined),
+      (
+        text: l.format(KApp.freePlanHorizon, [s.calendarMonthsFree]),
+        icon: Icons.event_available_outlined
+      ),
+      if (s.childAgendaEnabled && s.agendaPremiumOnly)
+        (text: l[KApp.agendaFreePlanLine], icon: Icons.event_note_outlined),
+      if (s.expensesEnabled && s.expensesPremiumOnly)
+        (
+          text: l[KApp.expenseFreePlanLine],
+          icon: Icons.receipt_long_outlined
+        ),
+      if (s.chatEnabled && s.chatPremiumOnly)
+        (text: l[KApp.chatFreePlanLine], icon: Icons.forum_outlined),
+    ];
+    return Column(
+      key: const ValueKey('free-plan-changes'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(title: l[KApp.freePlanTitle]),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l[KApp.freePlanLead], style: theme.textTheme.bodyMedium),
+                const SizedBox(height: Spacing.sm),
+                AppBulletList(
+                  items: [for (final x in lines) x.text],
+                  leadingIcons: [
+                    for (final x in lines)
+                      Icon(x.icon, size: TypeScale.subtitle)
+                  ],
+                ),
               ],
             ),
           ),

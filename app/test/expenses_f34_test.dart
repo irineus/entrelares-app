@@ -481,6 +481,44 @@ void main() {
     expect(find.text('Mensalidade'), findsOne);
   });
 
+  // F-124: what was open finishes after Premium — the server's
+  // `expense_settle_guard` takes no plan; only adding and reminding do.
+  testWidgets('F-124: without Premium the debtor still pays up to the balance',
+      (tester) async {
+    final ds = source(members: const [bruno, ana], plan: 'free')
+      ..expenses = [expense(1)]
+      ..expenseActorId = 2;
+    await pump(tester, ds);
+    expect(find.byKey(const ValueKey('expenses-premium')), findsOne);
+    expect(find.byKey(const ValueKey('expenses-add')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('expenses-pay-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l[KApp.expenseSettle]).last);
+    await tester.pumpAndSettle();
+    expect(ds.expenseWrites, ['settle:1:5000']);
+  });
+
+  testWidgets('F-124: without Premium a pending payment is still answered '
+      'and taken back', (tester) async {
+    ExpenseSettlement pending(int id, int from, int to) => ExpenseSettlement(
+        id: id,
+        fromProfile: from,
+        toProfile: to,
+        amountCents: 2000,
+        status: 'pending',
+        createdAt: DateTime.utc(2026, 9, 20));
+    // Ana's side: Bruno paid her (9), and she paid Bruno back something (8).
+    final ds = source(plan: 'free')
+      ..expenses = [expense(1)]
+      ..settlements = [pending(9, 2, 1), pending(8, 1, 2)];
+    await pump(tester, ds);
+    expect(find.byKey(const ValueKey('settlement-confirm-9')), findsOne);
+    expect(find.byKey(const ValueKey('settlement-reject-9')), findsOne);
+    expect(find.byKey(const ValueKey('settlement-cancel-8')), findsOne);
+    // The reminder stays Premium.
+    expect(find.byKey(const ValueKey('expenses-remind-2')), findsNothing);
+  });
+
   testWidgets('flag off: no expense', (tester) async {
     await pump(tester, source(settings: const {}));
     expect(find.byKey(const ValueKey('expenses-off')), findsOne);

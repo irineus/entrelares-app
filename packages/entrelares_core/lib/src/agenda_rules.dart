@@ -102,6 +102,26 @@ abstract final class AgendaRules {
   }) =>
       canWriteDay(day, today) && !(kind.isStructured && freeLimited);
 
+  /// F-124 (owner, 09/12/2026): a Premium item a lapsed family still holds —
+  /// today or ahead — may be TAKEN AWAY on the free plan, never changed: its
+  /// reminder turned off, the item deleted, its routine stopped. The server's
+  /// `agenda_removable_row`; editing stays [canChange]'s.
+  static bool canTakeAway({
+    required AgendaKind kind,
+    required DateTime day,
+    required DateTime today,
+    required bool freeLimited,
+  }) =>
+      canWriteDay(day, today) && kind.isStructured && freeLimited;
+
+  /// Whether an item still has a reminder to turn off: one is set and the job
+  /// has not sent it yet (`clear_child_event_reminder`'s own test).
+  static bool reminderPending({
+    required int? remindMinutes,
+    required DateTime? remindedAt,
+  }) =>
+      remindMinutes != null && remindedAt == null;
+
   /// The timeline: untimed entries first (the note, a free morning with no
   /// hour), then by start, then by the order they were written.
   static List<T> timeline<T>(List<T> entries, AgendaEntry Function(T) view) {

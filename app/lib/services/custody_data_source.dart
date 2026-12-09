@@ -828,6 +828,12 @@ abstract class CustodyDataSource {
   /// A soft delete: the row stays with who and when.
   Future<void> deleteChildEvent(int id);
 
+  /// F-124: `clear_child_event_reminder` — turns off a reminder still due,
+  /// and nothing else. The one change a family off Premium may make to a
+  /// Premium item (besides deleting it); refused when there is no reminder
+  /// left to turn off.
+  Future<void> clearChildEventReminder(int id);
+
   // ── F-64: the verifiable report ──────────────────────────────────────────
 
   /// `issue_report_attestation` — the server attests a summary (initials and

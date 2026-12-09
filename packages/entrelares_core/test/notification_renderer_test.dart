@@ -459,6 +459,9 @@ void main() {
         'A avaliação Premium da família vai até 09/10/2026. Para continuar com o Premium depois dessa data, veja o plano.'),
     ('premium_trial', '{"kind":"ended","date":"2026-10-09"}',
         'A avaliação Premium da família terminou em 09/10/2026. A família segue no plano gratuito, e o Premium pode ser assinado a qualquer momento.'),
+    // F-125: what premium_ended_notice() stores, word for word.
+    ('premium_trial', '{"kind":"subscription_ended","date":"2026-12-09"}',
+        'O Premium da família terminou em 09/12/2026. Nada foi apagado: a família segue no plano gratuito, e o Premium pode ser assinado de novo a qualquer momento.'),
     // F-55 PR 4: what agenda_notify() stores, word for word.
     ('agenda_notice',
         '{"date":"2026-09-25","kind":"medicine","time":"14:00","child":"Bia","name":"Ana","msg":"5 ml"}',
@@ -552,6 +555,7 @@ void main() {
       ('plan_ending', '{"kind":"ended","date":"2026-09-22"}'),
       ('premium_trial', '{"kind":"ending","date":"2026-10-09"}'),
       ('premium_trial', '{"kind":"ended","date":"2026-10-09"}'),
+      ('premium_trial', '{"kind":"subscription_ended","date":"2026-12-09"}'),
       ('referral_reward', '{"kind":"granted"}'),
       ('day_admin_change', '{"kind":"single","date":"2026-10-12","name":"Ana"}'),
       ('day_admin_change',
