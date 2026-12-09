@@ -2955,6 +2955,35 @@ a page that is not the app. The three source assertions were each watched failin
 mutations (Accept header, bootstrap marker, the step's `if:`, the `published` output, the alert's
 argument).
 
+### 14.8 S-24 — a publish that NO merge made
+
+§14.4 proves that a merge published. This is the inverse: that nothing ELSE did. The QA lanes
+deploy with `CLOUDFLARE_API_TOKEN_QA`, a repo-level secret every same-repo PR branch can read, and
+Cloudflare scopes `Pages Edit` to the whole account — so that token CAN deploy to `entrelares-web`
+if a workflow edited on a branch tells it to. Prevention would be a second Cloudflare account for
+`entrelares-web-qa`; the owner chose **detection** (09/12/2026): the exposure today is an agent
+pushing a branch, not a stranger (forks get no secrets, `irineus` is the only collaborator).
+
+`web-deploy-watch.yml` runs `.github/deploy_watch.sh` **hourly** from `main` (minute :23), inside
+`production` with `deployment: false` (no deployment record per run). It lists every deployment of
+`entrelares-web` (production and preview) since the cutoff — 48 h, never before `WATCH_SINCE` —
+plus the one serving `web.entrelares.app` whatever its age, and requires each to fall inside the
+window of the step **`Publish to Cloudflare Pages`** of a **`deploy-web`** job in a `verify` run on
+`main` started by `push`/`workflow_dispatch`, at most one deployment per window. It does NOT trust
+the deployment's `commit_hash`/`branch` metadata nor `build-id.txt`: a rogue deploy writes both.
+
+- **A finding** → Sentry (`ops_alert.sh … rogue_deploy`, fingerprint per DEPLOYMENT) + an issue
+  titled `🚨 deploy fora da main em entrelares-web · <id>` with the rollback steps, and the run is
+  red ONCE; the next hours find the issue and stay green.
+- **A watch that cannot read** (token, API) → a red run and GitHub's e-mail, no Sentry (owner).
+- **Manual run:** `workflow_dispatch` defaults to `dry_run: true` (summary only); `lookback_hours`
+  widens the window for a validation.
+- **Proof:** `.github/deploy_watch_test.sh` runs the judgement on fixtures (stubbed `curl`/`gh`) in
+  the `verify` job of every PR; `app/test/deploy_watch_test.dart` pins the triggers, the
+  Environment and the two names it matches on — rename the job or the step and every legitimate
+  publish reads as rogue.
+- **If the repo goes private:** hourly ≈ 730 billed min/month of 2,000; move the cron to every 3 h.
+
 ## 15. T-58 — the web flow gate has to prove it ran
 
 > **The inverse of §14's proof, one layer earlier.** §14 proves the PUBLISH happened; this proves

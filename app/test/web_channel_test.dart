@@ -1445,8 +1445,11 @@ void main() {
       // Grouping by job alone would land the next failure inside an existing
       // issue, and an open-but-unresolved Sentry issue fires no new-issue
       // alert — a silent alarm, which is this item's own defect reintroduced.
-      expect(script, contains(r'fingerprint: [ "ci", "verify", $jobs, $sha ]'),
+      expect(script, contains(r'fingerprint: [ "ci", $workflow, $jobs, $sha ]'),
           reason: 'the sha in the fingerprint is what keeps the alarm audible');
+      // S-24 reuses this script for the deploy watch; a red `main` keeps its
+      // old grouping (`deploy_watch_test.sh` asserts the envelope itself).
+      expect(script, contains('workflow="verify"'));
     });
 
     test('a red AFTER the proof is not reported as a publish that never landed',

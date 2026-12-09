@@ -214,7 +214,12 @@ void main() {
         jobsOf(source).forEach((name, job) {
           if (!prodSecret.hasMatch(job)) return;
           readers++;
-          expect(job, contains('    environment: production\n'),
+          // Either form: the one-liner, or the block S-24's watch needs for
+          // `deployment: false` (no deployment record every hour).
+          expect(
+              job.contains('    environment: production\n') ||
+                  job.contains('    environment:\n      name: production\n'),
+              isTrue,
               reason: '${file.path} · $name reads a production secret outside '
                   'the Environment only `main` can deploy to');
         });

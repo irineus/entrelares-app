@@ -36,6 +36,13 @@ published="${5:-}"
 # published, and naming web.entrelares.app would send the reader to the wrong
 # console.
 android_only="${6:-}"
+# S-24: `rogue_deploy` when `web-deploy-watch` found a deployment of the
+# production Pages project that no merge made. Then <failed jobs> names the
+# watch and <sha> carries the DEPLOYMENT id, so the fingerprint groups per
+# deployment: one alert each, never one per hourly run.
+kind="${7:-}"
+workflow="verify"
+item="T-68"
 
 # https://<key>@<host>/<project>
 key="${dsn#https://}"; key="${key%%@*}"
@@ -47,7 +54,12 @@ short="${sha:0:7}"
 
 # PT-BR because a human reads it at whatever hour it fires, and this repo already
 # writes its run summaries that way. Code and comments stay English.
-if [ "$android_only" = "true" ]; then
+if [ "$kind" = "rogue_deploy" ]; then
+  workflow="web-deploy-watch"
+  item="S-24"
+  title="entrelares-web recebeu um deploy que nenhum merge fez ($short)"
+  consequence="Um deploy no projeto Pages de PRODUÇÃO caiu fora da janela de todo deploy-web da main. Se for production, web.entrelares.app pode estar servindo código nunca mergeado: rollback no painel da Cloudflare e revogar o token usado (S-24)."
+elif [ "$android_only" = "true" ]; then
   title="main vermelha em $short: $jobs — o Android não subiu para a Internal testing"
   consequence="O canal web NÃO foi afetado. A faixa Internal testing da Play segue com o build anterior; a Production só muda pelo play-promote, então nenhum usuário foi afetado."
 elif [ "$published" = "true" ]; then
@@ -66,17 +78,17 @@ fi
 event=$(jq -nc \
   --arg id "$event_id" --arg ts "$now" --arg title "$title" \
   --arg jobs "$jobs" --arg run "$run_url" --arg sha "$sha" --arg short "$short" \
-  --arg consequence "$consequence" \
+  --arg consequence "$consequence" --arg workflow "$workflow" --arg item "$item" \
   '{
     event_id: $id, timestamp: $ts, platform: "other", level: "error",
     environment: "prod", logger: "ci",
     exception: { values: [ { type: "PipelineFailure", value: $title } ] },
-    fingerprint: [ "ci", "verify", $jobs, $sha ],
-    tags: { channel: "ci", workflow: "verify", job: $jobs, branch: "main", commit: $short },
+    fingerprint: [ "ci", $workflow, $jobs, $sha ],
+    tags: { channel: "ci", workflow: $workflow, job: $jobs, branch: "main", commit: $short },
     extra: {
       run_url: $run,
       consequencia: $consequence,
-      item: "T-68"
+      item: $item
     }
   }')
 
