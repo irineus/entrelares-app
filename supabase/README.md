@@ -2247,11 +2247,13 @@ A ordem, por projeto (**DEV primeiro**, prod no mesmo dia depois do full-pack ve
 4. **48 h depois** (decisão do owner, 06/12/2026), com o Sentry e o *last used*
    limpos: página **JWT Keys** → *Previously used keys* → linha da **HS256** → ⋮ →
    **Revoke**. A plataforma só deixa revogar com as legadas desativadas, porque
-   `anon`/`service_role` são JWTs assinados por ela. **É o único passo
-   irreversível:** depois dele, um incidente de auth não se conserta mais voltando a
-   assinatura para HS256.
+   `anon`/`service_role` são JWTs assinados por ela. **Não clique em *Delete*** — apagar
+   a chave é o único gesto sem volta. A revogação em si é reversível (docs do Supabase,
+   conferido em 09/12/2026): *Revoked keys* → HS256 → ⋮ → *Move to standby*, depois
+   *Rotate keys*. Prove primeiro no DEV (painel, login no QA, p0 do `web-e2e`), depois
+   prod.
 
-**Execução (07/12/2026):**
+**Execução (06–09/12/2026):**
 
 | Passo | DEV (`buroanotfjcgvbfmacuh`) | prod (`jptqbwfziyzlhlmoekzu`) |
 |---|---|---|
@@ -2259,7 +2261,7 @@ A ordem, por projeto (**DEV primeiro**, prod no mesmo dia depois do full-pack ve
 | 1 — último uso | — | a tela *Legacy API keys* desta versão do painel **não mostra *last used***; lido nos logs (`edge_logs`, campo `request.sb.jwt.apikey.payload.role`): em 24 h, só as sondas da sessão |
 | 2 — Disable | 06/12, pelo owner | 07/12 13:42:13 UTC — é **um botão só** (*Disable JWT-based API keys*) para as duas |
 | 3 — prova | `verify` em `workflow_dispatch`, pack `full`, verde: run 47815820475 (`web-e2e` ×3 + emulador + `db-gate`) | `anon` legada em `auth/v1/settings` → 401 *"Legacy API keys are disabled"*; cadastro por convite na web concluído pelo owner; Sentry sem issue novo; nenhuma requisição com chave legada fora das sondas |
-| 4 — revogar HS256 | a partir de 09/12/2026 13:42 UTC | idem |
+| 4 — revogar HS256 | 09/12/2026 ~10:20 UTC; painel ok, keep-alive verde (run 48279815355), login no QA, p0 do `web-e2e` verde (run 48279818704) | 09/12/2026 ~10:30 UTC; painel ok, login na web, logs só com ES256 e respostas 2xx, Sentry sem issue novo, JWKS servindo só a ES256 |
 
 > **Os logs do plano Free guardam ~24 h** (uma janela de 05/12 voltou com zero linhas de
 > QUALQUER tipo). "Nenhum uso de chave legada" só vale para a janela que existe — leia o
