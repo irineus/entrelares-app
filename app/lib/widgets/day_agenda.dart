@@ -221,6 +221,32 @@ class _DayAgendaSectionState extends State<DayAgendaSection> {
         freeLimited: _freeLimited,
       );
 
+  /// F-124: a Premium item on a family that lapsed — no pencil, but the
+  /// door to take it away (reminder off, delete, stop the routine).
+  bool _canTakeAway(ChildEvent e) =>
+      _dayWritable &&
+      AgendaRules.canTakeAway(
+        kind: AgendaKind.parse(e.kind) ?? AgendaKind.other,
+        day: e.eventDate,
+        today: widget.today,
+        freeLimited: _freeLimited,
+      );
+
+  Future<void> _openTakeAway(ChildEvent e) async {
+    final done = await showAppSheet<String>(
+      context: context,
+      builder: (_) => AgendaTakeAwaySheet(
+        date: widget.date,
+        event: e,
+        routine: _routineOf(e),
+        dataSource: widget.dataSource,
+      ),
+    );
+    if (done == null || !mounted) return;
+    showAppSnack(context, done);
+    await _load();
+  }
+
   /// The running routine [e] still belongs to (a hand edit left it).
   ChildRoutine? _routineOf(ChildEvent e) =>
       _routines.where((r) => r.id == e.batchId).firstOrNull;
@@ -420,9 +446,173 @@ class _DayAgendaSectionState extends State<DayAgendaSection> {
               icon: const Icon(Icons.edit_outlined),
               tooltip: l[KApp.agendaEditTitle],
               onPressed: () => _openEditor(l, event: e),
+            )
+          else if (_canTakeAway(e))
+            IconButton(
+              key: ValueKey('day-agenda-take-away-${e.id}'),
+              icon: const Icon(Icons.more_horiz),
+              tooltip: l[KApp.agendaTakeAwayOpen],
+              onPressed: () => _openTakeAway(e),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// F-124: what a family off Premium may still do with a Premium item — take
+/// it away, never change it. The reminder still due can be turned off, the
+/// item deleted, and the routine it belongs to stopped from this day on. Each
+/// door is the server's own (`clear_child_event_reminder`,
+/// `delete_child_event`, `stop_child_routine`), all three open without
+/// Premium; a refusal keeps the sheet open with the server's sentence.
+class AgendaTakeAwaySheet extends StatefulWidget {
+  final DateTime date;
+  final ChildEvent event;
+  final ChildRoutine? routine;
+  final CustodyDataSource dataSource;
+
+  const AgendaTakeAwaySheet({
+    super.key,
+    required this.date,
+    required this.event,
+    required this.dataSource,
+    this.routine,
+  });
+
+  @override
+  State<AgendaTakeAwaySheet> createState() => _AgendaTakeAwaySheetState();
+}
+
+enum _TakeAwayAsk { delete, stopRoutine }
+
+class _AgendaTakeAwaySheetState extends State<AgendaTakeAwaySheet> {
+  bool _busy = false;
+  String? _error;
+  _TakeAwayAsk? _asking;
+
+  Future<void> _run(Localization l, Future<String> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final done = await action();
+      if (!mounted) return;
+      Navigator.of(context).pop(done);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _asking = null;
+        _error = translateSaveError(e.toString(), l[K.errSaveFailed], l);
+      });
+    }
+  }
+
+  Widget? _confirmation(Localization l) {
+    final event = widget.event;
+    final routine = widget.routine;
+    switch (_asking) {
+      case null:
+        return null;
+      case _TakeAwayAsk.delete:
+        return AppSheetConfirmation.destructive(
+          key: const ValueKey('agenda-take-away-delete-confirm'),
+          message: l[KApp.agendaDeleteConfirm],
+          yesLabel: l[KApp.agendaDelete],
+          onYes: () => _run(l, () async {
+            await widget.dataSource.deleteChildEvent(event.id);
+            return l[KApp.agendaDeleted];
+          }),
+          noLabel: l[K.commonCancel],
+          onNo: () => setState(() => _asking = null),
+          busy: _busy,
+        );
+      case _TakeAwayAsk.stopRoutine:
+        if (routine == null) return null;
+        return AppSheetConfirmation.destructive(
+          key: const ValueKey('agenda-take-away-stop-confirm'),
+          message: l.format(
+              KApp.agendaRoutineStopConfirm, [l.formatDate(widget.date)]),
+          yesLabel: l[KApp.agendaRoutineStop],
+          onYes: () => _run(l, () async {
+            final gone = await widget.dataSource
+                .stopChildRoutine(routineId: routine.id, from: widget.date);
+            return l.format(KApp.agendaRoutineStopped, [gone]);
+          }),
+          noLabel: l[K.commonCancel],
+          onNo: () => setState(() => _asking = null),
+          busy: _busy,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context).l;
+    final textTheme = Theme.of(context).textTheme;
+    final tokens = context.tokens;
+    final event = widget.event;
+    final routine = widget.routine;
+    final pending = AgendaRules.reminderPending(
+        remindMinutes: event.remindMinutes, remindedAt: event.remindedAt);
+    return AppSheetFrame(
+      key: const ValueKey('agenda-take-away'),
+      title: l[KApp.agendaTakeAwayTitle],
+      busy: _busy,
+      error: _error,
+      onClose: () => Navigator.of(context).pop(),
+      closeLabel: l[K.commonClose],
+      extraAction: AppSheetDangerAction(
+        key: const ValueKey('agenda-take-away-delete'),
+        label: l[KApp.agendaDelete],
+        icon: Icons.delete_outline,
+        onPressed: _busy
+            ? null
+            : () => setState(() => _asking = _TakeAwayAsk.delete),
+      ),
+      confirmation: _confirmation(l),
+      children: [
+        Text(l[KApp.agendaTakeAwayLead],
+            style: textTheme.bodyMedium?.copyWith(color: tokens.textMuted)),
+        const SizedBox(height: Spacing.sm),
+        if (pending)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('agenda-take-away-reminder-off'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(l, () async {
+                        await widget.dataSource
+                            .clearChildEventReminder(event.id);
+                        return l[KApp.agendaReminderOffDone];
+                      }),
+              icon: const Icon(Icons.notifications_off_outlined),
+              label: Text(l[KApp.agendaReminderOff]),
+            ),
+          ),
+        if (routine != null) ...[
+          Text(
+              l.format(KApp.agendaRoutinePart, [
+                AgendaRules.weekdaysLabel(routine.weekdays, l.weekdayAbbrev)
+              ]),
+              style: textTheme.bodySmall?.copyWith(color: tokens.textMuted)),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('agenda-take-away-stop'),
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _asking = _TakeAwayAsk.stopRoutine),
+              icon: const Icon(Icons.event_busy_outlined),
+              label: Text(l[KApp.agendaRoutineStop]),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

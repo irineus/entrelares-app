@@ -258,10 +258,18 @@ class _ExpensesScreenState extends State<ExpensesScreen>
   bool _inGroup(int? childId) => (childId ?? _familyGroup) == _group;
 
   bool get _canWrite {
-    final me = _me;
-    if (me == null || me.isViewer || me.hasLeft) return false;
+    if (!_canSettle) return false;
     if (!_settings.expensesPremiumOnly) return true;
     return Family.isPremiumFamily(_family, widget.now().toUtc());
+  }
+
+  /// F-124: finishing what is open needs no Premium — the server's
+  /// `expense_settle_guard`. Paying up to the balance, confirming or refusing
+  /// what was received and taking back one's own payment stay open to every
+  /// active caregiver; adding an expense and the reminder do not.
+  bool get _canSettle {
+    final me = _me;
+    return me != null && !me.isViewer && !me.hasLeft;
   }
 
   /// Who may pay, take part or receive: a caregiver with an account — the
@@ -476,6 +484,7 @@ class _ExpensesScreenState extends State<ExpensesScreen>
     // Nothing happened in this group yet: no balance to show, one action.
     final quiet = expenses.isEmpty && settlements.isEmpty;
     final canWrite = _canWrite;
+    final canSettle = _canSettle;
     final me = _me!;
 
     return RefreshIndicator(
@@ -535,7 +544,8 @@ class _ExpensesScreenState extends State<ExpensesScreen>
                 net: net,
                 suggestions: suggestions,
                 pendingPayments: pendingPayments,
-                canWrite: canWrite),
+                canWrite: canWrite,
+                canSettle: canSettle),
           if (pending.isNotEmpty) ...[
             AppSectionHeader(title: l[KApp.expensePending]),
             for (final s in pending)
@@ -563,7 +573,7 @@ class _ExpensesScreenState extends State<ExpensesScreen>
                             l.format(KApp.expenseReferenceLine, [s.reference]),
                             key: ValueKey('settlement-reference-${s.id}'),
                             style: textTheme.bodySmall),
-                      if (canWrite && s.toProfile == me.id) ...[
+                      if (canSettle && s.toProfile == me.id) ...[
                         const SizedBox(height: Spacing.sm),
                         Wrap(
                           spacing: Spacing.sm,
@@ -582,7 +592,7 @@ class _ExpensesScreenState extends State<ExpensesScreen>
                           ],
                         ),
                       ],
-                      if (canWrite && s.fromProfile == me.id)
+                      if (canSettle && s.fromProfile == me.id)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: TextButton(
@@ -805,7 +815,8 @@ class _ExpensesScreenState extends State<ExpensesScreen>
       {required Map<int, int> net,
       required List<LedgerPayment> suggestions,
       required List<LedgerPayment> pendingPayments,
-      required bool canWrite}) {
+      required bool canWrite,
+      required bool canSettle}) {
     final textTheme = Theme.of(context).textTheme;
     final tokens = context.tokens;
     final me = _me!.id;
@@ -865,7 +876,7 @@ class _ExpensesScreenState extends State<ExpensesScreen>
               () {
                 final room = ExpenseLedger.room(net, pendingPayments,
                     from: me, to: p.to);
-                if (!canWrite || room <= 0) return null;
+                if (!canSettle || room <= 0) return null;
                 return FilledButton(
                   key: ValueKey('expenses-pay-${p.to}'),
                   onPressed: () => _openSettle(l,

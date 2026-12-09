@@ -245,6 +245,56 @@ void main() {
     });
   });
 
+  // F-125: the page the "Premium ended" notice opens says what the free plan
+  // keeps, what turned read-only and what was in progress.
+  group('what changes on the free plan', () {
+    const modules = {
+      ..._billingOn,
+      'feature.child_agenda': 'true',
+      'feature.expenses': 'true',
+      'feature.chat': 'true',
+    };
+
+    testWidgets('a free family reads the block, one line per Premium module',
+        (tester) async {
+      await _pump(tester, _source(settings: modules));
+      final block = find.byKey(const ValueKey('free-plan-changes'));
+      expect(block, findsOne);
+      Finder inBlock(String text) =>
+          find.descendant(of: block, matching: find.text(text));
+      expect(inBlock(l[KApp.freePlanTitle]), findsOne);
+      expect(inBlock(l[KApp.freePlanLead]), findsOne);
+      expect(inBlock(l[KApp.freePlanStays]), findsOne);
+      expect(
+          inBlock(l.format(KApp.freePlanHorizon,
+              [PublicSettings(modules).calendarMonthsFree])),
+          findsOne);
+      expect(inBlock(l[KApp.agendaFreePlanLine]), findsOne);
+      expect(inBlock(l[KApp.expenseFreePlanLine]), findsOne);
+      expect(inBlock(l[KApp.chatFreePlanLine]), findsOne);
+    });
+
+    testWidgets('a module that is off, or not Premium-only, has no line',
+        (tester) async {
+      await _pump(
+          tester,
+          _source(settings: {
+            ..._billingOn,
+            'feature.expenses': 'true',
+            'expenses.premium_only': 'false',
+          }));
+      expect(find.byKey(const ValueKey('free-plan-changes')), findsOne);
+      expect(find.text(l[KApp.expenseFreePlanLine]), findsNothing);
+      expect(find.text(l[KApp.agendaFreePlanLine]), findsNothing);
+      expect(find.text(l[KApp.chatFreePlanLine]), findsNothing);
+    });
+
+    testWidgets('a Premium family has no such block', (tester) async {
+      await _pump(tester, _source(plan: 'premium', settings: modules));
+      expect(find.byKey(const ValueKey('free-plan-changes')), findsNothing);
+    });
+  });
+
   group('state machine', () {
     testWidgets('billing off shows the F-32 waitlist, whatever else is true',
         (tester) async {

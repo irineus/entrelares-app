@@ -2101,6 +2101,12 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
   }
 
   @override
+  Future<void> clearChildEventReminder(int id) async {
+    await _client.rpc<dynamic>('clear_child_event_reminder',
+        params: {'p_event_id': id});
+  }
+
+  @override
   Future<({String id, DateTime expiresAt})> issueReportAttestation(
       DateTime from, DateTime to) async {
     final r = Map<String, dynamic>.from(await _client.rpc<dynamic>(

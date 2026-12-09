@@ -13,8 +13,8 @@ import 'day_notice.dart' show saoPauloToday;
 ///   to everyone chosen, the author included;
 /// * **the reminder** is due at the start minus 0/15/30/60 minutes, is sent
 ///   once, and re-arms when the moment moves;
-/// * **downgrade** — a Premium item of a lapsed family is not reminded; the
-///   note still is;
+/// * **downgrade** — a reminder set under Premium keeps ringing after the
+///   family lapses (F-124, 09/12/2026), like the note's;
 /// * **push** — the two types are in the dispatcher's filter, so T-83's
 ///   per-type switch accepts them.
 ///
@@ -264,7 +264,10 @@ void agendaNotifyTests(GateFixture fx) {
       expect((await eventRow(id))['reminded_at'], isNull);
     });
 
-    test('downgrade: a Premium item is not reminded; the note still is',
+    // F-124 (owner, 09/12/2026): a reminder set under Premium keeps ringing
+    // after the downgrade — a medicine at 14:00 must not go quiet the day the
+    // trial ends. (Until F-124 the job skipped it in silence.)
+    test('downgrade: a Premium item is still reminded, and so is the note',
         () async {
       final at = spIn(10);
       final day = DateTime(at.year, at.month, at.day);
@@ -280,7 +283,7 @@ void agendaNotifyTests(GateFixture fx) {
       try {
         await fx.service.rpc<dynamic>('agenda_reminders_due',
             params: {'p_family_id': fam.familyId});
-        expect((await eventRow(school))['reminded_at'], isNull);
+        expect((await eventRow(school))['reminded_at'], isNotNull);
         expect((await eventRow(note))['reminded_at'], isNotNull);
       } finally {
         await fx.service

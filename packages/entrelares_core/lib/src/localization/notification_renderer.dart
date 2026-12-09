@@ -349,6 +349,9 @@ abstract final class NotificationRenderer {
         return l.format(K.notifRenderTrialEnding, [date]);
       case 'premium_trial' when kind == 'ended' && date != null:
         return l.format(K.notifRenderTrialEnded, [date]);
+      // F-125: a paid Premium ended — the plan column went back to free.
+      case 'premium_trial' when kind == 'subscription_ended' && date != null:
+        return l.format(K.notifRenderSubscriptionEnded, [date]);
 
       // ── A referral earned the family a free month (F-80 PR 3) ──
       // No day and no name: the referred family is never identified.
@@ -696,6 +699,7 @@ abstract final class NotificationRenderer {
           : switch (kind) {
               'ending' => K.notifRenderTitleTrialEnding,
               'ended' => K.notifRenderTitleTrialEnded,
+              'subscription_ended' => K.notifRenderTitleSubscriptionEnded,
               _ => null,
             },
       // F-80 PR 3: the heading only for the kind the body rebuilds.

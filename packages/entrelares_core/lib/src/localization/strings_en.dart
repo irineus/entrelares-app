@@ -820,6 +820,8 @@ abstract final class StringsEn {
     K.notifRenderTitleTrialEnded: 'Your Premium trial has ended',
     K.notifRenderTrialEnding: "Your family's Premium trial runs until {0}. To keep Premium after that date, see the plan.",
     K.notifRenderTrialEnded: "Your family's Premium trial ended on {0}. The family stays on the free plan, and Premium can be subscribed at any time.",
+    K.notifRenderTitleSubscriptionEnded: "Your family's Premium has ended",
+    K.notifRenderSubscriptionEnded: "Your family's Premium ended on {0}. Nothing was deleted: the family stays on the free plan, and Premium can be subscribed again at any time.",
     K.notifTrialAction: 'See the plan',
     K.notifRenderTitleReferralReward: 'A month of Premium for your referral',
     K.notifRenderReferralReward: 'A family you referred subscribed to Premium: your family got one month of Premium.',

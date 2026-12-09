@@ -677,6 +677,13 @@ abstract final class KApp {
   static const String agendaFreeNotesMany = 'app.agenda.freeNotesMany';
   static const String agendaReadOnlyPast = 'app.agenda.readOnlyPast';
   static const String agendaReadOnlyPremium = 'app.agenda.readOnlyPremium';
+  // F-124: a lapsed family may take a Premium item away — never change it.
+  static const String agendaTakeAwayOpen = 'app.agenda.takeAwayOpen';
+  static const String agendaTakeAwayTitle = 'app.agenda.takeAwayTitle';
+  static const String agendaTakeAwayLead = 'app.agenda.takeAwayLead';
+  static const String agendaReminderOff = 'app.agenda.reminderOff';
+  static const String agendaReminderOffDone = 'app.agenda.reminderOffDone';
+  static const String agendaFreePlanLine = 'app.agenda.freePlanLine';
   static const String agendaNoChildAdmin = 'app.agenda.noChildAdmin';
   static const String agendaNoChildMember = 'app.agenda.noChildMember';
   static const String agendaBy = 'app.agenda.by';
@@ -1218,6 +1225,13 @@ abstract final class KApp {
   static const String attestPremiumBenefit = 'app.attest.premiumBenefit';
   static const String expensePremiumBenefit = 'app.expense.premiumBenefit';
   static const String chatPremiumBenefit = 'app.chat.premiumBenefit';
+  // F-125: the plan page's "what changes on the free plan" block.
+  static const String freePlanTitle = 'app.freePlan.title';
+  static const String freePlanLead = 'app.freePlan.lead';
+  static const String freePlanStays = 'app.freePlan.stays';
+  static const String freePlanHorizon = 'app.freePlan.horizon';
+  static const String expenseFreePlanLine = 'app.expense.freePlanLine';
+  static const String chatFreePlanLine = 'app.chat.freePlanLine';
   static const String viewerPremiumBenefit = 'app.viewer.premiumBenefit';
   // ── F-80 PR 2: the Família card "Indique uma família" (built dark) ──
   static const String famReferralTitle = 'app.fam.referralTitle';
@@ -1722,6 +1736,12 @@ abstract final class KApp {
     agendaFreeNotesMany,
     agendaReadOnlyPast,
     agendaReadOnlyPremium,
+    agendaTakeAwayOpen,
+    agendaTakeAwayTitle,
+    agendaTakeAwayLead,
+    agendaReminderOff,
+    agendaReminderOffDone,
+    agendaFreePlanLine,
     agendaNoChildAdmin,
     agendaNoChildMember,
     agendaBy,
@@ -2202,6 +2222,12 @@ abstract final class KApp {
     attestPremiumBenefit,
     expensePremiumBenefit,
     chatPremiumBenefit,
+    freePlanTitle,
+    freePlanLead,
+    freePlanStays,
+    freePlanHorizon,
+    expenseFreePlanLine,
+    chatFreePlanLine,
     viewerPremiumBenefit,
     famReferralTitle,
     famReferralRule,
@@ -2863,7 +2889,13 @@ abstract final class StringsAppPtBr {
     KApp.agendaFreeNotesOne: 'No plano gratuito, a agenda tem {0} nota por dia. Escola, saúde, remédio e atividades são Premium.',
     KApp.agendaFreeNotesMany: 'No plano gratuito, a agenda tem {0} notas por dia. Escola, saúde, remédio e atividades são Premium.',
     KApp.agendaReadOnlyPast: 'Um dia que já passou é só leitura na agenda.',
-    KApp.agendaReadOnlyPremium: 'Este item é da agenda Premium e fica só para leitura no plano gratuito.',
+    KApp.agendaReadOnlyPremium: 'Este item é da agenda Premium e fica só para leitura no plano gratuito. O lembrete marcado continua valendo, e o item pode ser apagado.',
+    KApp.agendaTakeAwayOpen: 'Lembrete ou apagar',
+    KApp.agendaTakeAwayTitle: 'Item da agenda Premium',
+    KApp.agendaTakeAwayLead: 'No plano gratuito este item não pode ser alterado, mas pode ser retirado: desligar o lembrete, apagar o item ou parar a rotina.',
+    KApp.agendaReminderOff: 'Desligar o lembrete',
+    KApp.agendaReminderOffDone: 'Lembrete desligado.',
+    KApp.agendaFreePlanLine: 'Agenda: os itens Premium ficam só para leitura e podem ser apagados. Os lembretes já marcados continuam, e podem ser desligados.',
     KApp.agendaNoChildAdmin: 'Cadastre a criança em Família para usar a agenda completa.',
     KApp.agendaNoChildMember: 'Para a agenda completa, o administrador cadastra a criança em Família.',
     KApp.agendaBy: 'por {0}',
@@ -3007,7 +3039,7 @@ abstract final class StringsAppPtBr {
     KApp.expenseErrLoad: 'Não foi possível carregar as despesas.',
     KApp.expenseOff: 'As despesas ainda não estão disponíveis.',
     KApp.expenseViewer: 'As despesas da família não aparecem para quem só acompanha o plano.',
-    KApp.expensePremium: 'Lançar despesas e acertar contas é um recurso Premium. Sem o Premium, as despesas lançadas ficam só para leitura.',
+    KApp.expensePremium: 'Lançar despesas é um recurso Premium. Sem o Premium, as despesas lançadas ficam só para leitura, e o que ficou em aberto ainda pode ser acertado: um pagamento até o saldo, a confirmação de quem recebe ou o cancelamento.',
     KApp.expenseAdd: 'Lançar despesa',
     KApp.expenseEdit: 'Editar despesa',
     KApp.expenseEmpty: 'Nenhuma despesa lançada ainda.',
@@ -3344,6 +3376,12 @@ abstract final class StringsAppPtBr {
     KApp.attestPremiumBenefit: 'Relatório em PDF verificável por QR code',
     KApp.expensePremiumBenefit: 'Despesas compartilhadas, com o acerto confirmado por quem recebe',
     KApp.chatPremiumBenefit: 'Conversa da família, permanente e com leitura confirmada',
+    KApp.freePlanTitle: 'O que muda no plano gratuito',
+    KApp.freePlanLead: 'Quando o Premium termina, nada é apagado.',
+    KApp.freePlanStays: 'O calendário e os pedidos de troca continuam como estão.',
+    KApp.freePlanHorizon: 'O calendário volta a planejar até {0} meses à frente.',
+    KApp.expenseFreePlanLine: 'Despesas: as lançadas ficam só para leitura. Um acerto em aberto ainda pode ser registrado até o saldo, confirmado ou cancelado.',
+    KApp.chatFreePlanLine: 'Conversa: o que já foi dito fica para leitura.',
     KApp.viewerPremiumBenefit: 'Até {0} visualizadores, que acompanham o plano sem editar',
     KApp.famReferralTitle: 'Indique uma família',
     KApp.famReferralRule: 'Quando uma família que vocês indicaram assinar o Premium e o primeiro pagamento dela passar um período sem estorno, a sua família ganha um mês de Premium, até um limite por ano.',
@@ -3998,7 +4036,13 @@ abstract final class StringsAppEn {
     KApp.agendaFreeNotesOne: 'On the free plan, the agenda has {0} note per day. School, health, medicine and activities are Premium.',
     KApp.agendaFreeNotesMany: 'On the free plan, the agenda has {0} notes per day. School, health, medicine and activities are Premium.',
     KApp.agendaReadOnlyPast: 'A past day is read-only on the agenda.',
-    KApp.agendaReadOnlyPremium: 'This item belongs to the Premium agenda and is read-only on the free plan.',
+    KApp.agendaReadOnlyPremium: 'This item belongs to the Premium agenda and is read-only on the free plan. Its reminder still goes out, and the item can be deleted.',
+    KApp.agendaTakeAwayOpen: 'Reminder or delete',
+    KApp.agendaTakeAwayTitle: 'Premium agenda item',
+    KApp.agendaTakeAwayLead: 'On the free plan this item cannot be changed, but it can be taken away: turn off its reminder, delete it or stop the routine.',
+    KApp.agendaReminderOff: 'Turn off the reminder',
+    KApp.agendaReminderOffDone: 'Reminder turned off.',
+    KApp.agendaFreePlanLine: 'Agenda: Premium items become read-only and can be deleted. Reminders already set still go out, and can be turned off.',
     KApp.agendaNoChildAdmin: 'Add the child under Family to use the full agenda.',
     KApp.agendaNoChildMember: 'For the full agenda, the administrator adds the child under Family.',
     KApp.agendaBy: 'by {0}',
@@ -4142,7 +4186,7 @@ abstract final class StringsAppEn {
     KApp.expenseErrLoad: 'Could not load the expenses.',
     KApp.expenseOff: 'Expenses are not available yet.',
     KApp.expenseViewer: 'Viewers do not see the family\'s expenses.',
-    KApp.expensePremium: 'Adding expenses and settling up is a Premium feature. Without Premium, the expenses already added are read-only.',
+    KApp.expensePremium: 'Adding expenses is a Premium feature. Without Premium, the expenses already added are read-only, and what is still open can still be settled: a payment up to the balance, the receiver\'s confirmation or a cancellation.',
     KApp.expenseAdd: 'Add expense',
     KApp.expenseEdit: 'Edit expense',
     KApp.expenseEmpty: 'No expenses yet.',
@@ -4479,6 +4523,12 @@ abstract final class StringsAppEn {
     KApp.attestPremiumBenefit: 'A PDF report verifiable by QR code',
     KApp.expensePremiumBenefit: 'Shared expenses, with settle-ups confirmed by whoever receives them',
     KApp.chatPremiumBenefit: 'A family chat that is permanent, with read receipts',
+    KApp.freePlanTitle: 'What changes on the free plan',
+    KApp.freePlanLead: 'When Premium ends, nothing is deleted.',
+    KApp.freePlanStays: 'The calendar and the swap requests stay as they are.',
+    KApp.freePlanHorizon: 'The calendar goes back to planning up to {0} months ahead.',
+    KApp.expenseFreePlanLine: 'Expenses: those already added become read-only. An open settle-up can still be recorded up to the balance, confirmed or cancelled.',
+    KApp.chatFreePlanLine: 'Chat: what was said stays readable.',
     KApp.viewerPremiumBenefit: 'Up to {0} viewers, who follow the plan without editing it',
     KApp.famReferralTitle: 'Refer a family',
     KApp.famReferralRule: 'When a family you referred subscribes to Premium and its first payment stands for a period with no refund, your family gets a month of Premium, up to a yearly limit.',

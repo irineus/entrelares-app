@@ -198,6 +198,7 @@ const K = {
 	titleTrialEnding: "notifRender.title.trialEnding",
 	titlePlanUnplanned: "notifRender.title.planUnplanned",
 	titleTrialEnded: "notifRender.title.trialEnded",
+	titleSubscriptionEnded: "notifRender.title.subscriptionEnded",
 	titleExpenseAdded: "notifRender.title.expenseAdded",
 	titleExpenseUpdated: "notifRender.title.expenseUpdated",
 	titleExpenseDeleted: "notifRender.title.expenseDeleted",
@@ -240,6 +241,7 @@ const K = {
 	trialEnding: "notifRender.trialEnding",
 	planUnplanned: "notifRender.planUnplanned",
 	trialEnded: "notifRender.trialEnded",
+	subscriptionEnded: "notifRender.subscriptionEnded",
 	titleReferralReward: "notifRender.title.referralReward",
 	referralReward: "notifRender.referralReward",
 	titlePremiumRequest: "notifRender.title.premiumRequest",
@@ -359,6 +361,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.title.trialEnded": "A avaliação Premium terminou",
 		"notifRender.trialEnding": "A avaliação Premium da família vai até {0}. Para continuar com o Premium depois dessa data, veja o plano.",
 		"notifRender.trialEnded": "A avaliação Premium da família terminou em {0}. A família segue no plano gratuito, e o Premium pode ser assinado a qualquer momento.",
+		"notifRender.title.subscriptionEnded": "O Premium da família terminou",
+		"notifRender.subscriptionEnded": "O Premium da família terminou em {0}. Nada foi apagado: a família segue no plano gratuito, e o Premium pode ser assinado de novo a qualquer momento.",
 		"notifRender.title.referralReward": "Um mês de Premium pela indicação",
 		"notifRender.referralReward": "Uma família que vocês indicaram assinou o Premium: a sua família ganhou um mês de Premium.",
 		"notifRender.title.premiumRequest": "Pedido de Premium",
@@ -505,6 +509,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.title.trialEnded": "Your Premium trial has ended",
 		"notifRender.trialEnding": "Your family's Premium trial runs until {0}. To keep Premium after that date, see the plan.",
 		"notifRender.trialEnded": "Your family's Premium trial ended on {0}. The family stays on the free plan, and Premium can be subscribed at any time.",
+		"notifRender.title.subscriptionEnded": "Your family's Premium has ended",
+		"notifRender.subscriptionEnded": "Your family's Premium ended on {0}. Nothing was deleted: the family stays on the free plan, and Premium can be subscribed again at any time.",
 		"notifRender.title.referralReward": "A month of Premium for your referral",
 		"notifRender.referralReward": "A family you referred subscribed to Premium: your family got one month of Premium.",
 		"notifRender.title.premiumRequest": "Premium request",
@@ -1038,6 +1044,10 @@ export function renderPush(
 			} else if (kind === "ended") {
 				titleKey = K.titleTrialEnded;
 				body = fmt(lang, K.trialEnded, [date]);
+			} else if (kind === "subscription_ended") {
+				// F-125: a paid Premium ended (the plan column went back to free).
+				titleKey = K.titleSubscriptionEnded;
+				body = fmt(lang, K.subscriptionEnded, [date]);
 			} else {
 				return null;
 			}

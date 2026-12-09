@@ -1443,6 +1443,33 @@ class FakeCustodyDataSource implements CustodyDataSource {
     ];
   }
 
+  @override
+  Future<void> clearChildEventReminder(int id) async {
+    if (throwOnEventWrite != null) throw throwOnEventWrite!;
+    eventWrites.add('reminderOff:$id');
+    childEvents = [
+      for (final e in childEvents)
+        e.id == id
+            ? ChildEvent(
+                id: e.id,
+                familyId: e.familyId,
+                childId: e.childId,
+                eventDate: e.eventDate,
+                startTime: e.startTime,
+                endTime: e.endTime,
+                kind: e.kind,
+                body: e.body,
+                batchId: e.batchId,
+                createdBy: e.createdBy,
+                createdAt: e.createdAt,
+                notifyTo: e.notifyTo,
+                notifyPush: e.notifyPush,
+                notifyInApp: e.notifyInApp,
+              )
+            : e,
+    ];
+  }
+
   /// F-55 PR 4: the creator's choice, when there is one, in a write's tag.
   static String _notifyTag(AgendaNotify n) => n.to == AgendaAudience.none
       ? ''

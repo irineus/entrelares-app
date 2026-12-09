@@ -263,4 +263,56 @@ void trialEndReminderTests(GateFixture fx) {
       expect(seen, isEmpty);
     });
   });
+
+  // F-125 (owner, 09/12/2026): the end of a PAID Premium told nobody — the
+  // grace cron and both webhooks only flip `families.plan`. A trigger on that
+  // column now tells the admins once per downgrade, on the F-77 type with its
+  // own kind (no new push type), and the tap opens the plan page.
+  group('F-125 · the end of a paid Premium is told', () {
+    Future<void> setPlan(ThrowawayFamily fam, String plan) => fx.service.rpc<
+            dynamic>('set_family_plan',
+        params: {'p_family_id': fam.familyId, 'p_plan': plan});
+
+    test('premium → free: the admin is told once, the member is not',
+        () async {
+      final fam = await fx.createFamily('pe-paid');
+      await setPlan(fam, 'premium');
+      expect(await notices(fam.adminProfile.id), isEmpty,
+          reason: 'becoming Premium is not an end');
+
+      await setPlan(fam, 'free');
+
+      final n = await notices(fam.adminProfile.id);
+      expect(n, hasLength(1));
+      expect(n.single['params'],
+          {'kind': 'subscription_ended', 'date': isoDate(spToday())});
+      // The stored PT-BR sentence is the catalog's, byte for byte (U-13).
+      expect(n.single['title'], 'O Premium da família terminou');
+      expect(
+          n.single['message'],
+          'O Premium da família terminou em ${ddmmyyyy(spToday())}. '
+          'Nada foi apagado: a família segue no plano gratuito, e o Premium '
+          'pode ser assinado de novo a qualquer momento.');
+      expect(await notices(fam.memberProfile.id), isEmpty,
+          reason: 'only an admin can subscribe, on either rail');
+
+      // Saying "free" again is not a second end.
+      await setPlan(fam, 'free');
+      expect(await notices(fam.adminProfile.id), hasLength(1));
+    });
+
+    test('a family still Premium by another road hears nothing', () async {
+      final fam = await fx.createFamily('pe-comp');
+      await setPlan(fam, 'premium');
+      await fx.service
+          .from('families')
+          .update({'comp_premium_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', fam.familyId);
+
+      await setPlan(fam, 'free');
+
+      expect(await notices(fam.adminProfile.id), isEmpty,
+          reason: 'an operator comp keeps the family Premium');
+    });
+  });
 }

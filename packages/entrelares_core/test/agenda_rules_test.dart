@@ -43,6 +43,34 @@ void main() {
       expect(can(AgendaKind.school, false), isTrue);
     });
 
+    test('F-124: a lapsed family may still take a Premium item away', () {
+      bool take(AgendaKind k, DateTime day, bool limited) =>
+          AgendaRules.canTakeAway(
+              kind: k, day: day, today: today, freeLimited: limited);
+      expect(take(AgendaKind.school, today, true), isTrue);
+      // A note is simply editable — it never needs the take-away door.
+      expect(take(AgendaKind.note, today, true), isFalse);
+      // With Premium the ordinary editor covers it.
+      expect(take(AgendaKind.school, today, false), isFalse);
+      // The past stays as it was, Premium or not.
+      expect(take(AgendaKind.school, DateTime(2026, 9, 23), true), isFalse);
+    });
+
+    test('F-124: a reminder is pending until it went out', () {
+      expect(
+          AgendaRules.reminderPending(remindMinutes: 30, remindedAt: null),
+          isTrue);
+      expect(AgendaRules.reminderPending(remindMinutes: 0, remindedAt: null),
+          isTrue);
+      expect(
+          AgendaRules.reminderPending(remindMinutes: null, remindedAt: null),
+          isFalse);
+      expect(
+          AgendaRules.reminderPending(
+              remindMinutes: 30, remindedAt: DateTime.utc(2026, 9, 24)),
+          isFalse);
+    });
+
     test('free-limited only while the gate is on and there is no Premium', () {
       expect(
           AgendaRules.freeLimited(isPremium: false, premiumOnly: true), isTrue);

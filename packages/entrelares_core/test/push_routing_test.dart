@@ -113,6 +113,9 @@ void main() {
           NotificationLanding.plan);
       expect(PushRouting.landingFor('premium_trial', kind: 'ended'),
           NotificationLanding.plan);
+      // F-125: the end of a paid Premium lands on the same page.
+      expect(PushRouting.landingFor('premium_trial', kind: 'subscription_ended'),
+          NotificationLanding.plan);
     });
 
     // U-65 (T-103 audit): "Pedro diz que pagou R$ 300 a você" opened

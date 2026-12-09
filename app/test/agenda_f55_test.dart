@@ -193,6 +193,116 @@ void main() {
       expect(find.byKey(const ValueKey('day-agenda-edit-1')), findsNothing);
       expect(find.byKey(const ValueKey('day-agenda-edit-2')), findsOne);
       expect(find.text(l[KApp.agendaReadOnlyPremium]), findsOne);
+      // F-124: the door to take it away instead — never on the note, which
+      // keeps its pencil.
+      expect(
+          find.byKey(const ValueKey('day-agenda-take-away-1')), findsOne);
+      expect(
+          find.byKey(const ValueKey('day-agenda-take-away-2')), findsNothing);
+    });
+
+    testWidgets('F-124: a lapsed family turns off a reminder still due',
+        (tester) async {
+      final ds = source(events: [
+        ChildEvent(
+          id: 1,
+          familyId: 7,
+          eventDate: tomorrow,
+          kind: 'health',
+          childId: 5,
+          startTime: '14:00',
+          notifyTo: 'self',
+          remindMinutes: 30,
+          createdBy: 2,
+          createdAt: DateTime.utc(2026, 9, 20, 12),
+        ),
+      ]);
+      await pumpSection(tester, ds, isPremium: false);
+      await tester.tap(find.byKey(const ValueKey('day-agenda-take-away-1')));
+      await tester.pumpAndSettle();
+      expect(find.text(l[KApp.agendaTakeAwayTitle]), findsOne);
+      // No routine behind it: no routine door.
+      expect(find.byKey(const ValueKey('agenda-take-away-stop')), findsNothing);
+      await tester
+          .tap(find.byKey(const ValueKey('agenda-take-away-reminder-off')));
+      await tester.pumpAndSettle();
+      expect(ds.eventWrites, ['reminderOff:1']);
+      expect(find.text(l[KApp.agendaReminderOffDone]), findsOne);
+      // The item itself stays.
+      expect(find.byKey(const ValueKey('day-agenda-entry-1')), findsOne);
+
+      // With nothing left to turn off, the sheet offers no reminder door.
+      await tester.tap(find.byKey(const ValueKey('day-agenda-take-away-1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('agenda-take-away-reminder-off')),
+          findsNothing);
+    });
+
+    testWidgets('F-124: a lapsed family deletes a Premium item, asked first',
+        (tester) async {
+      final ds = source(events: [
+        event(1, 'school', start: '07:30', childId: 5),
+      ]);
+      await pumpSection(tester, ds, isPremium: false);
+      await tester.tap(find.byKey(const ValueKey('day-agenda-take-away-1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('agenda-take-away-reminder-off')),
+          findsNothing);
+      await tester.tap(find.byKey(const ValueKey('agenda-take-away-delete')));
+      await tester.pumpAndSettle();
+      expect(ds.eventWrites, isEmpty);
+      final confirm =
+          find.byKey(const ValueKey('agenda-take-away-delete-confirm'));
+      await tester.tap(find.descendant(
+          of: confirm, matching: find.text(l[KApp.agendaDelete])));
+      await tester.pumpAndSettle();
+      expect(ds.eventWrites, ['delete:1']);
+      expect(find.text(l[KApp.agendaDeleted]), findsOne);
+    });
+
+    testWidgets('F-124: a lapsed family stops its Premium routine',
+        (tester) async {
+      final ds = source(events: [
+        event(1, 'school', start: '07:30', childId: 5, batch: 'r1'),
+      ])
+        ..childRoutines = [
+          ChildRoutine(
+            id: 'r1',
+            familyId: 7,
+            kind: 'school',
+            childId: 5,
+            startTime: '07:30',
+            weekdays: [1, 5],
+            startsOn: DateTime(2026, 9, 21),
+            endsOn: DateTime(2026, 10, 31),
+          ),
+        ];
+      await pumpSection(tester, ds, isPremium: false);
+      await tester.tap(find.byKey(const ValueKey('day-agenda-take-away-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('agenda-take-away-stop')));
+      await tester.pumpAndSettle();
+      expect(ds.eventWrites, isEmpty);
+      final confirm =
+          find.byKey(const ValueKey('agenda-take-away-stop-confirm'));
+      await tester.tap(find.descendant(
+          of: confirm, matching: find.text(l[KApp.agendaRoutineStop])));
+      await tester.pumpAndSettle();
+      expect(ds.eventWrites, ['stop:r1']);
+      expect(find.byKey(const ValueKey('day-agenda-empty')), findsOne);
+    });
+
+    testWidgets('F-124: the past offers no take-away door', (tester) async {
+      await pumpSection(
+          tester,
+          source(events: [
+            event(1, 'school',
+                start: '07:30', childId: 5, date: DateTime(2026, 9, 23)),
+          ]),
+          date: DateTime(2026, 9, 23),
+          isPremium: false);
+      expect(
+          find.byKey(const ValueKey('day-agenda-take-away-1')), findsNothing);
     });
   });
 
