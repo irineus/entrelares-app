@@ -247,6 +247,8 @@ void main() {
         reason: 'an admin looking at another member gets the admin section');
 
     await tapVisible(tester, find.text(l[K.profMakeAdmin]));
+    // F-103: what an admin can do is said first; only "Continuar" reaches S-10.
+    await tapVisible(tester, find.text(l[KApp.adminConfirmContinue]).last);
 
     // The sheet must appear BEFORE anything is granted — the whole point of
     // S-10, and the one assertion no fake can make honestly.
@@ -267,6 +269,7 @@ void main() {
     // And back, to leave the family as the fixture built it. The window is
     // still open, so this one must NOT ask again.
     await tapVisible(tester, find.text(l[K.profRemoveAdmin]));
+    await tapVisible(tester, find.text(l[KApp.adminConfirmContinue]).last);
     expect(find.text(l[K.sudoTitle]), findsNothing,
         reason: 'a live elevation window is reused for 5 minutes');
     expect((await family.profileOf(family.member.profileId))?['is_admin'],
@@ -281,6 +284,7 @@ void main() {
     await openFamilyTab(tester);
     await tapVisible(tester, find.text(family.member.fullName));
     await tapVisible(tester, find.text(l[K.profMakeAdmin]));
+    await tapVisible(tester, find.text(l[KApp.adminConfirmContinue]).last);
 
     await tester.enterText(find.byType(TextField).last, 'senha-errada-e2e');
     await tester.pumpAndSettle();

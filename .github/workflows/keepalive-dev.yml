@@ -50,41 +50,33 @@ jobs:
           # secret would have made this workflow need one more piece of the
           # handover than it actually does.
           SUPABASE_URL: https://buroanotfjcgvbfmacuh.supabase.co
-          # service_role, NÃO a anon key: este app é 100% RLS-locked e o papel
+          # A SECRET key, NÃO a publishable: este app é 100% RLS-locked e o papel
           # `anon` não tem SELECT em tabelas de referência (roles etc.), então um
-          # ping anônimo sempre volta 401 (permission denied). O service_role
-          # bypassa RLS/grants e garante uma leitura real no banco — o que de fato
-          # zera o timer de auto-pause — respondendo HTTP 200.
+          # ping anônimo sempre volta 401 (permission denied). A secret key roda
+          # como service_role, bypassa RLS/grants e garante uma leitura real no
+          # banco — o que de fato zera o timer de auto-pause — respondendo 200.
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_DEV }}
         run: |
           set -euo pipefail
           # Consulta trivial (select=id&limit=1): o que importa é a requisição
           # CHEGAR ao banco e zerar o timer de auto-pause do plano Free.
           #
-          # O formato da chave decide os headers (S-16):
-          #
-          #  · Chave LEGADA (JWT HS256): service_role NOS DOIS headers. O PostgREST
-          #    deriva o PAPEL do JWT em `Authorization: Bearer`; o `apikey` é só o
-          #    gate do Kong. Sem o Bearer ele cai em `anon` — que neste app 100%
-          #    RLS-locked não tem SELECT nem em `roles` → 401 (lição do T-44).
-          #  · Chave NOVA (`sb_secret_…`): só `apikey`. Ela não é JWT, então a
-          #    plataforma resolve o papel a partir da própria chave e RECUSA a
-          #    requisição se ela vier no Authorization.
-          #
-          # Tratar os dois casos é o que permite rotacionar o secret sem uma janela
-          # em que este job fica vermelho.
+          # A chave é a SECRET key do projeto (`sb_secret_…`) e vai SÓ no
+          # header `apikey`: ela não é JWT, a plataforma resolve o papel a partir
+          # da própria chave (S-16). Desde o S-17 (06/12/2026) as chaves LEGADAS
+          # (JWT HS256 anon/service_role) estão DESATIVADAS no projeto — uma
+          # legada aqui voltaria 401 e o job leria "URL errada". Então ela é
+          # recusada pelo nome, antes de qualquer requisição.
           #
           # -f: falha o job (vermelho) em HTTP >= 400 → sinaliza URL/chave erradas.
           # --retry: evita vermelho por falha transitória de rede.
-          auth_header=()
           case "$SUPABASE_KEY" in
-            sb_*) echo "Chave no formato novo — apenas o header apikey" ;;
-            *)    echo "Chave legada (JWT) — apikey + Authorization"
-                  auth_header=(-H "Authorization: Bearer $SUPABASE_KEY") ;;
+            sb_secret_*) ;;
+            *) echo "::error::SUPABASE_SERVICE_ROLE_DEV não é uma secret key (sb_secret_…). As chaves legadas estão desativadas desde o S-17: troque o secret por uma chave de Settings → API Keys → Secret keys do projeto DEV."
+               exit 1 ;;
           esac
           code=$(curl -fsS -o /dev/null -w '%{http_code}' \
             --retry 3 --retry-delay 5 --retry-all-errors --max-time 30 \
             "$SUPABASE_URL/rest/v1/roles?select=id&limit=1" \
-            -H "apikey: $SUPABASE_KEY" \
-            "${auth_header[@]}")
+            -H "apikey: $SUPABASE_KEY")
           echo "Keep-alive DEV OK — HTTP $code"

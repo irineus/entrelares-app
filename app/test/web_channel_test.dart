@@ -1534,4 +1534,48 @@ void main() {
     });
   });
 
+  // S-17 (07/12/2026): the platform refuses a secret key (`sb_secret_…`) sent
+  // from a browser — 401 "Forbidden use of secret API key in browser" — and
+  // the web lane runs the fixture inside Chrome. With the legacy JWT disabled
+  // on the dev project, the only way the web gate can create its family is
+  // through `.github/e2e_admin_relay.py`, which holds the key OUTSIDE the
+  // browser. Compiling the key into the browser build again would turn every
+  // web leg red at `setUpAll` — and would put a privileged key in a page.
+  group('S-17 — the web lane keeps the secret key out of the browser', () {
+    String job() => _webE2eJob(_workflow().readAsStringSync());
+    String relay() => File('../.github/e2e_admin_relay.py').readAsStringSync();
+
+    test('the browser build gets the relay, never the key', () {
+      expect(
+        job(),
+        contains('--dart-define=E2E_ADMIN_RELAY=http://localhost:8787'),
+      );
+      expect(
+        job(),
+        isNot(contains('--dart-define=E2E_SUPABASE_SERVICE_ROLE_KEY')),
+      );
+    });
+
+    test('the relay is started on that port and waited for', () {
+      expect(job(), contains('e2e_admin_relay.py 8787 &'));
+      expect(job(), contains('http://localhost:8787/__health'));
+    });
+
+    test('the relay forwards to the DEV project, never to production', () {
+      expect(
+        relay(),
+        contains('UPSTREAM = "https://buroanotfjcgvbfmacuh.supabase.co"'),
+      );
+      expect(relay(), isNot(contains('jptqbwfziyzlhlmoekzu')));
+    });
+
+    test(
+      'the relay admits only the loopback origin the suite is served from',
+      () {
+        // `--web-port=8080` is the gateway's CORS constraint (Fulcrum 03.4).
+        expect(job(), contains('--web-port=8080'));
+        expect(relay(), contains('"http://localhost:8080"'));
+      },
+    );
+  });
 }

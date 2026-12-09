@@ -654,6 +654,16 @@ jobs:
           flutter pub get
           chromedriver --port=4444 &
           for i in $(seq 1 20); do curl -sf http://localhost:4444/status >/dev/null && break; sleep 1; done
+          # S-17 (07/12/2026): the secret key stays OUT of the browser. The
+          # platform answers 401 "Forbidden use of secret API key in browser"
+          # to an sb_secret_ key sent from Chrome, and the suite runs inside
+          # Chrome here — so the key goes to a loopback relay (environment
+          # only), and the browser build gets E2E_ADMIN_RELAY instead of the
+          # key. The relay forwards the fixture's admin paths to the DEV
+          # project and nothing else (`.github/e2e_admin_relay.py`).
+          python3 ../.github/e2e_admin_relay.py 8787 &
+          for i in $(seq 1 20); do curl -sf http://localhost:8787/__health >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:8787/__health >/dev/null || { echo "::error title=S-17::o relay de admin do E2E não subiu"; exit 1; }
           echo "### Gate de fluxo (web) — $TARGET, pack $E2E_PACK" >> "$GITHUB_STEP_SUMMARY"
           # One leg per target: `flutter drive` takes a single target and each
           # one pays its own ~40 s compile. The first two files are the SAME
@@ -681,7 +691,7 @@ jobs:
             --target="integration_test/$TARGET.dart" \
             -d web-server --browser-name=chrome --headless \
             --web-port=8080 \
-            --dart-define=E2E_SUPABASE_SERVICE_ROLE_KEY="$E2E_KEY" \
+            --dart-define=E2E_ADMIN_RELAY=http://localhost:8787 \
             --dart-define=E2E_PACK="$E2E_PACK"
           # The driver exits 1 without a proof; this is the belt to that brace,
           # for a driver that died before writing one.

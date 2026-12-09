@@ -119,7 +119,7 @@ chores that are not backlog items.
 ## Build & test
 ```
 cd packages/entrelares_core && fvm dart analyze --fatal-infos && fvm dart test
-# Nesse lane moram os treze ESPELHOS (test/mirrors/, T-56 + F-09 + T-62 + S-21 + F-60 + F-68 + T-78 + F-76 + F-08 + T-109): rótulos
+# Nesse lane moram os quatorze ESPELHOS (test/mirrors/, T-56 + F-09 + T-62 + S-21 + F-60 + F-68 + T-78 + F-76 + F-08 + T-109 + S-17): rótulos
 # de papel em inglês, formato de data dos e-mails, a chave `lang` do redirect de reset,
 # a cobertura de `params` de todo writer de notificação, o catálogo de push
 # (F-09: o texto do push é montado no servidor, então `_shared/push.ts` duplica de
@@ -158,11 +158,15 @@ cd packages/entrelares_core && fvm dart analyze --fatal-infos && fvm dart test
 # 24/11/2026: `push_subscriptions.kind` e o formato do FID nos CHECKs da migração, e o
 # `fcm.ts`, que escolhe `message.fid` ou `message.token` pelo tipo e aposenta pelos mesmos
 # códigos para os dois — um FID mandado pelo campo errado é recusado pelo FCM e o servidor
-# apaga um aparelho vivo com tudo respondendo 200). Cinco leem
+# apaga um aparelho vivo com tudo respondendo 200), e quais Edge Functions rodam sem o gate
+# verify_jwt (S-17, 06/12/2026: o FUNCTIONS_NO_JWT/FUNCTIONS_WITH_JWT de .github/functions.sh,
+# que decide o deploy nos dois projetos, contra o supabase/config.toml, que decide a stack LOCAL
+# do DB gate — send-push-notification e send-support-request estavam fora do config.toml, e o
+# gate exercitava uma porta que produção não tem). Cinco leem
 # supabase/functions/_shared/i18n.ts e supabase/migrations — as duplicações que
 # existem de propósito porque Deno não chama Dart; o sexto lê um service worker, o
 # sétimo uma Edge Function, o oitavo um catálogo de e-mail ao lado de uma migração e o
-# nono uma Edge Function ao lado de uma migração, o décimo e o décimo primeiro uma migração só e o décimo segundo e o décimo terceiro uma migração ao lado de uma Edge Function,
+# nono uma Edge Function ao lado de uma migração, o décimo e o décimo primeiro uma migração só e o décimo segundo e o décimo terceiro uma migração ao lado de uma Edge Function, o décimo quarto um script de deploy ao lado da config da stack local,
 # pela mesma razão em outras linguagens. Um espelho que
 # ninguém confere apodrece calado, e é o lane mais barato do run.
 # Também no lane core, desde o T-78 (23/09/2026), analytics_catalog_test: todo evento que o

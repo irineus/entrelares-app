@@ -2206,13 +2206,71 @@ Só depois de 10.1–10.5 verdes. Página **JWT Keys** → aba **"JWT Signing Ke
 > ([board](https://app.notion.com/3b12f3f4b9b28111a8d7e7d4bce53122)) — o card é o registro desde
 > 07/09/2026 (T-63), e `backlog/` é história congelada.
 
-Página **API Keys** → aba **"Legacy API keys"** → use os indicadores de *last used*
-para confirmar que `anon` e `service_role` não são mais chamadas → **Disable**.
-É reversível (dá para reativar se aparecer um cliente esquecido). Só depois disso
-o segredo HS256 pode ser revogado na página JWT Keys — e a própria plataforma
-**exige** essa ordem, porque `anon`/`service_role` são JWTs assinados por ele.
-Espere ao menos **1h15** após a rotação antes de revogar (o access token dura 1h;
-revogar antes desloga quem estiver com sessão ativa).
+> **Correção medida em 06/12/2026 (S-17): o `SUPABASE_SERVICE_ROLE_DEV` DESTE
+> repositório ainda era a `service_role` LEGADA.** A rotação do 10.3 aconteceu no
+> repositório de então (`irineus/Entrelares`, o Blazor); quando o banco e a CI
+> mudaram para cá (24/08/2026) o secret foi recriado com a chave legada, e o
+> `keepalive-dev.yml` — que aceitava os dois formatos — imprimiu *"Chave legada
+> (JWT)"* no run de 04/12/2026. Desativar as legadas no DEV sem trocar
+> esse secret teria derrubado o keep-alive e os dois lanes de E2E (emulador e
+> `web-e2e`). Desde o S-17 o keep-alive e o fixture do E2E (`e2e_family.dart`)
+> **recusam** uma chave que não seja `sb_secret_…`, pelo nome, e mandam a chave só
+> no `apikey`.
+>
+> **E a plataforma recusa `sb_secret_…` vinda de um NAVEGADOR** (`401 "Forbidden use
+> of secret API key in browser"`, medido no `web-e2e` de 06/12/2026): a legada passava
+> porque era só um JWT. Por isso o lane `web-e2e` nunca mais compila a chave no build
+> web — ele sobe `.github/e2e_admin_relay.py` em `127.0.0.1:8787`, que segura a chave
+> no processo, só encaminha `/auth/v1/admin/*` e `/rest/v1/*`, só para o projeto DEV,
+> e só para a origem `localhost:8080` da suíte; o build recebe
+> `--dart-define=E2E_ADMIN_RELAY=http://localhost:8787`. O lane do emulador (Android
+> não é navegador) segue com `E2E_SUPABASE_SERVICE_ROLE_KEY`. Guardado em
+> `web_channel_test.dart` (grupo S-17).
+
+A ordem, por projeto (**DEV primeiro**, prod no mesmo dia depois do full-pack verde):
+
+0. **Só no DEV, antes de tudo:** repositório `irineus/entrelares-app` → Settings →
+   Secrets and variables → Actions → `SUPABASE_SERVICE_ROLE_DEV` → *Update* com a
+   **secret key** do DEV (Dashboard do DEV → Settings → **API Keys** → *Secret keys*;
+   crie uma chamada `ci` se não quiser reusar a `default`). Prova: o próximo run do
+   keep-alive (ou um `workflow_dispatch` dele) verde, sem `::error::`.
+1. Página **API Keys** → aba **"Legacy API keys"** → leia o *last used* de `anon` e
+   `service_role`. Uso recente que não seja a CI do passo 0 é um cliente esquecido:
+   pare e descubra quem é.
+2. **Disable** nas duas. É reversível (dá para reativar se aparecer um cliente
+   esquecido).
+3. **Provar:** uma requisição com a `anon` legada em `auth/v1/settings` tem de voltar
+   **401** (antes: 200 — linha de base de prod medida em 06/12/2026); no DEV, um
+   `workflow_dispatch` do `verify` num branch de trabalho (`run-e2e`, pack `full`)
+   verde; em prod, o cadastro por convite no aparelho e o Sentry de produção sem
+   erro novo de auth.
+4. **48 h depois** (decisão do owner, 06/12/2026), com o Sentry e o *last used*
+   limpos: página **JWT Keys** → *Previously used keys* → linha da **HS256** → ⋮ →
+   **Revoke**. A plataforma só deixa revogar com as legadas desativadas, porque
+   `anon`/`service_role` são JWTs assinados por ela. **Não clique em *Delete*** — apagar
+   a chave é o único gesto sem volta. A revogação em si é reversível (docs do Supabase,
+   conferido em 09/12/2026): *Revoked keys* → HS256 → ⋮ → *Move to standby*, depois
+   *Rotate keys*. Prove primeiro no DEV (painel, login no QA, p0 do `web-e2e`), depois
+   prod.
+
+**Execução (06–09/12/2026):**
+
+| Passo | DEV (`buroanotfjcgvbfmacuh`) | prod (`jptqbwfziyzlhlmoekzu`) |
+|---|---|---|
+| 0 — secret da CI | `SUPABASE_SERVICE_ROLE_DEV` trocado pela secret key `ci_dev` (06/12); keep-alive verde com ela | — (nenhum secret de prod usa chave de API) |
+| 1 — último uso | — | a tela *Legacy API keys* desta versão do painel **não mostra *last used***; lido nos logs (`edge_logs`, campo `request.sb.jwt.apikey.payload.role`): em 24 h, só as sondas da sessão |
+| 2 — Disable | 06/12, pelo owner | 07/12 13:42:13 UTC — é **um botão só** (*Disable JWT-based API keys*) para as duas |
+| 3 — prova | `verify` em `workflow_dispatch`, pack `full`, verde: run 47815820475 (`web-e2e` ×3 + emulador + `db-gate`) | `anon` legada em `auth/v1/settings` → 401 *"Legacy API keys are disabled"*; cadastro por convite na web concluído pelo owner; Sentry sem issue novo; nenhuma requisição com chave legada fora das sondas |
+| 4 — revogar HS256 | 09/12/2026 ~10:20 UTC; painel ok, keep-alive verde (run 48279815355), login no QA, p0 do `web-e2e` verde (run 48279818704) | 09/12/2026 ~10:30 UTC; painel ok, login na web, logs só com ES256 e respostas 2xx, Sentry sem issue novo, JWKS servindo só a ES256 |
+
+> **Os logs do plano Free guardam ~24 h** (uma janela de 05/12 voltou com zero linhas de
+> QUALQUER tipo). "Nenhum uso de chave legada" só vale para a janela que existe — leia o
+> *last used* (ou os logs) no dia, não confie numa leitura antiga.
+
+A regra que sobra: **nenhuma chave legada volta a entrar em lugar nenhum** — um
+secret novo, um script local, um `.env` de teste carregam `sb_secret_…` /
+`sb_publishable_…`; o app, o console e a landing carregam a chave do TENANT do
+gateway (Fulcrum), nunca uma chave do Supabase.
 
 ---
 
