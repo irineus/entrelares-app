@@ -63,10 +63,10 @@ win() { # run job attempt start end
       steps: [ {name: "Build web (production config)", started_at: $s, completed_at: $s},
                {name: "Publish to Cloudflare Pages", started_at: $s, completed_at: $e} ]}'
 }
-setup() { # case dir; deployments (jsonl) on stdin
-  FIX="$root/$1"; export FIX; mkdir -p "$FIX"
-  jq -sc '{success: true, result: .}' > "$FIX/deployments_1.json"
-}
+# `setup` runs in THIS shell (never at the end of a pipe, where it would set
+# FIX in a subshell); the deployments are piped into `deployments` after it.
+setup() { FIX="$root/$1"; export FIX; mkdir -p "$FIX"; }
+deployments() { jq -sc '{success: true, result: .}' > "$FIX/deployments_1.json"; }
 canonical() { jq -c '{success: true, result: {name: "entrelares-web", canonical_deployment: .}}' > "$FIX/project.json"; }
 runs() { # jsonl of {id,event,head_branch} on stdin
   jq -sc '{workflow_runs: map(. + {head_repository: {full_name: "irineus/entrelares-app"}})}' > "$FIX/runs.json"
@@ -107,15 +107,17 @@ D3=cccccccc-0000-0000-0000-000000000003
 D4=dddddddd-0000-0000-0000-000000000004
 
 # ── cases ────────────────────────────────────────────────────────────────────
+setup clean
 { dep $D1 2026-03-10T10:00:30.123456Z production main
-  dep $D2 2026-03-11T12:30:40.5Z production main; } | setup clean
+  dep $D2 2026-03-11T12:30:40.5Z production main; } | deployments
 dep $D2 2026-03-11T12:30:40.5Z production main | canonical
 legit_runs
 run_watch 100000 && rc=0 || rc=$?
 expect "every deploy inside a main publish window: green, nothing flagged" "$rc:$(flagged)" "0:"
 
+setup rogue
 { dep $D3 2026-03-12T15:00:30Z production main
-  dep $D1 2026-03-10T10:00:30.123456Z production main; } | setup rogue
+  dep $D1 2026-03-10T10:00:30.123456Z production main; } | deployments
 dep $D3 2026-03-12T15:00:30Z production main | canonical
 legit_runs
 run_watch 100000 && rc=0 || rc=$?
@@ -124,26 +126,30 @@ expect "a deploy only a PR run (or a non-main push) could have made is flagged, 
 expect "the reason names it" "$(jq -r '.[0].reason' "$FIX/findings.json")" "fora de qualquer janela de deploy-web da main"
 expect "the serving deployment is marked" "$(jq -r '.[0].canonical' "$FIX/findings.json")" "true"
 
+setup twin
 { dep $D1 2026-03-10T10:00:30.123456Z production main
-  dep $D4 2026-03-10T10:00:50Z preview evil; } | setup twin
+  dep $D4 2026-03-10T10:00:50Z preview evil; } | deployments
 dep $D1 2026-03-10T10:00:30.123456Z production main | canonical
 legit_runs
 run_watch 100000 && rc=0 || rc=$?
 expect "a second deploy hiding inside a legitimate window flags both" "$rc:$(flagged)" "0:aaaaaaaa,dddddddd"
 
-: | setup canonical_old
+setup canonical_old
+: | deployments
 dep $D3 2026-03-12T15:00:30Z production main | canonical
 legit_runs
 run_watch 1 && rc=0 || rc=$?
 expect "a rogue SERVING deployment older than the lookback is still judged" "$rc:$(flagged)" "0:cccccccc"
 
-: | setup quiet
+setup quiet
+: | deployments
 dep $D2 2026-03-11T12:30:40.5Z production main | canonical
 legit_runs
 run_watch 1 && rc=0 || rc=$?
 expect "nothing new and a legitimate canonical: green, nothing flagged" "$rc:$(flagged)" "0:"
 
-dep $D1 2026-03-10T10:00:30Z production main | setup blind
+setup blind
+dep $D1 2026-03-10T10:00:30Z production main | deployments
 dep $D1 2026-03-10T10:00:30Z production main | canonical
 legit_runs
 touch "$FIX/curl_fail"
