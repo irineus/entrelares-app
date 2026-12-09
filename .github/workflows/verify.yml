@@ -144,6 +144,13 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+      # S-24 (09/12/2026): the hourly `web-deploy-watch` runs only from `main`,
+      # in the `production` Environment, so no PR can try it against the real
+      # APIs. Its JUDGEMENT is proven here instead, on fixtures with `curl` and
+      # `gh` stubbed — seconds, and before the Flutter install on purpose.
+      - name: S-24 — the deploy watch judges right (fixtures)
+        run: bash .github/deploy_watch_test.sh
+
       # .fvmrc is the single source of truth for the Flutter version (locked
       # decision: version changes only by explicit owner decision on the board).
       - name: Read Flutter version from .fvmrc
@@ -1127,8 +1134,10 @@ jobs:
   # permissions to a whole ACCOUNT, never to one project, so this token can
   # still deploy to the production project if a workflow tells it to. What the
   # split buys is that the production token, Supabase and Sentry left PR reach,
-  # and each lane is revoked and audited on its own. Real isolation is a
-  # second Cloudflare account for the QA project — an open decision on S-23.
+  # and each lane is revoked and audited on its own. Real isolation would be a
+  # second Cloudflare account for the QA project; S-24 (09/12/2026) chose
+  # detection instead — `web-deploy-watch.yml` alarms, hourly, on any
+  # deployment of `entrelares-web` that no `deploy-web` of `main` made.
   #
   # 04/11/2026: `!cancelled()` and the two explicit results are NOT optional.
   # `db-gate` needs `gate-proof`, which skips on every PR, and GitHub's default

@@ -1,0 +1,123 @@
+# S-24 — a deployment of the production Pages project that no merge made.
+#
+# `CLOUDFLARE_API_TOKEN_QA` is a repo-level secret: every same-repo PR branch
+# can read it, and Cloudflare scopes `Pages Edit` to the whole ACCOUNT, so that
+# token can deploy to `entrelares-web` (web.entrelares.app) if a workflow
+# edited on a branch tells it to — code that was never merged, served to real
+# families. Prevention would be a second Cloudflare account for the QA project;
+# the owner chose DETECTION (09/12/2026): this watch, hourly, from `main`.
+# `.github/deploy_watch.sh` says what it trusts and what it does not.
+#
+# Hourly, not every 15 minutes (owner, 09/12/2026): the run is ~30 s on a
+# public repo, where minutes are free, but the owner keeps the option of a
+# PRIVATE repo (2,000 min/month) — there, hourly is ~730 billed minutes a
+# month. Minute :23, off the top of the hour, where GitHub drops crons first.
+#
+# A finding alerts ONCE per deployment: the production Sentry (same path as
+# `ops-alert`, `.github/ops_alert.sh`) plus an issue, and the run goes red that
+# one time. A watch that cannot READ goes red with no Sentry alert — the
+# owner reads the red run's e-mail (owner, 09/12/2026).
+name: web-deploy-watch
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report in the summary — no Sentry alert, no issue"
+        type: boolean
+        default: true
+      lookback_hours:
+        description: "How far back to judge deployments (hours)"
+        type: number
+        default: 48
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+# One watch at a time; a second one waits rather than racing the first to the
+# same issue.
+concurrency:
+  group: web-deploy-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    # The Environment's branch rule (`main` only) is what keeps the token out
+    # of a branch; this `if` only keeps a dispatch from a branch from failing
+    # on it with a confusing error.
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The production token READS the deployment list; nothing here writes to
+    # Cloudflare. `deployment: false` (GitHub, March 2026): the job reads the
+    # Environment's secrets without filing a deployment record every hour.
+    environment:
+      name: production
+      deployment: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      # Deployments older than this are history the watch never judges — the
+      # day the watch could first have seen them.
+      WATCH_SINCE: "2026-11-01T00:00:00Z"
+      WATCH_LOOKBACK_HOURS: ${{ inputs.lookback_hours || 48 }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+      # PUBLIC by construction, the same DSN as `ops-alert` (pinned against
+      # `Env.prod.sentryDsn` by deploy_watch_test).
+      SENTRY_DSN_PROD: https://207fdf4ae55dd391583ecaa369b3319b@o4511910022217728.ingest.us.sentry.io/4512066983231488
+    steps:
+      - uses: actions/checkout@v4
+      - name: Judge every deployment of entrelares-web
+        run: bash .github/deploy_watch.sh
+      - name: Alert once per deployment that no merge made
+        if: env.DRY_RUN != 'true'
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          mapfile -t findings < <(jq -c '.[]' deploy_watch_findings.json)
+          new=0
+          for finding in "${findings[@]}"; do
+            id=$(jq -r '.id' <<< "$finding")
+            known=$(gh issue list --state all --limit 5 --search "\"$id\" in:title" --json number --jq 'length')
+            if [ "$known" != "0" ]; then
+              echo "Já alertado: $id"
+              continue
+            fi
+            new=$((new + 1))
+            bash .github/ops_alert.sh "$SENTRY_DSN_PROD" "web-deploy-watch" "$run_url" "$id" "" "" "rogue_deploy" \
+              || echo "::error title=web-deploy-watch::o Sentry não aceitou o alerta de $id — a issue abaixo é o registro"
+            gh issue create \
+              --title "🚨 deploy fora da main em entrelares-web · $id" \
+              --body "$(jq -r --arg run "$run_url" '[
+                "O vigia do S-24 achou um deploy no projeto Pages de PRODUÇÃO que nenhum `deploy-web` da `main` fez.",
+                "",
+                "- Deploy: `\(.id)` (`\(.short_id)`), criado \(.created_on)",
+                "- Ambiente: **\(.environment)**\(if .canonical then " — é o que `web.entrelares.app` está SERVINDO agora" else "" end)",
+                "- Branch declarada no metadado (não confiável): `\(.branch // "—")`",
+                "- URL: \(.url)",
+                "- Motivo: \(.reason)",
+                "- Run: \($run)",
+                "",
+                "**O que fazer, nesta ordem:**",
+                "1. Se ambiente = production: Cloudflare → Workers & Pages → `entrelares-web` → Deployments → no último deploy vindo da `main` (o `build-id.txt` dele bate com um commit da `main`), **Rollback**. https://dash.cloudflare.com/1185ad84960bdaf12e52096fe8df0dc9/pages/view/entrelares-web",
+                "2. Se ambiente = preview: apague esse deploy na mesma tela (ele responde num endereço `*.entrelares-web.pages.dev`).",
+                "3. Veja QUEM fez no Audit Log da conta Cloudflare e revogue o token usado — o suspeito natural é `entrelares-ci-qa-pages` (`CLOUDFLARE_API_TOKEN_QA`, que todo PR lê).",
+                "4. Ache o run do Actions que publicou (um PR cuja branch editou um workflow) e feche a branch.",
+                "",
+                "Se foi um deploy seu, feito à mão, diga isso aqui e feche — o vigia não repete o alerta deste deploy."
+              ] | join("\n")' <<< "$finding")"
+          done
+          if [ "$new" -gt 0 ]; then
+            echo "::error title=web-deploy-watch::$new deploy(s) em entrelares-web que nenhum merge fez — issue aberta, Sentry alertado"
+            exit 1
+          fi
+      - name: Say this was a dry run
+        if: env.DRY_RUN == 'true'
+        run: |
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "_Dry run: nenhum alerta enviado, nenhuma issue aberta. Achados: $(jq length deploy_watch_findings.json)._" >> "$GITHUB_STEP_SUMMARY"
