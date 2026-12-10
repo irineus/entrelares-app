@@ -151,6 +151,13 @@ jobs:
       - name: S-24 — the deploy watch judges right (fixtures)
         run: bash .github/deploy_watch_test.sh
 
+      # T-117 (10/12/2026): `smoke_web_cache.sh` reads production only after a
+      # merge, so its JUDGEMENT — the 4-hour max-age the edge imposed, the
+      # `_redirects` fallback, a run that read nothing — is proven here, on
+      # fixtures with `curl` stubbed, before the Flutter install.
+      - name: T-117 — the cache guard judges right (fixtures)
+        run: bash .github/smoke_web_cache_test.sh
+
       # .fvmrc is the single source of truth for the Flutter version (locked
       # decision: version changes only by explicit owner decision on the board).
       - name: Read Flutter version from .fvmrc
@@ -981,6 +988,17 @@ jobs:
       - name: Refuse a served script the CSP would block
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: bash .github/smoke_web_csp.sh "https://${{ env.WEB_HOSTNAME }}"
+      # T-117 — the proof above reads `build-id.txt`; the browser runs
+      # `main.dart.js`. On 05/12/2026 the edge served the new commit while a
+      # phone kept the previous build for hours: the zone's Browser Cache TTL
+      # (4 h) raised the origin's `max-age=0` on every `.js`. The fix is a Cache
+      # Rule on the app's hosts (Browser TTL = respect origin, owner); this
+      # keeps it fixed. It checks every code file of THIS build, as served, and
+      # refuses any browser `max-age` above 0. After the proof, like T-73: a
+      # header only means something once this commit is what is served.
+      - name: Refuse code the browser would keep for hours
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: bash .github/smoke_web_cache.sh "https://${{ env.WEB_HOSTNAME }}" app/build/web
       # Red, not a note — same reasoning as `db-prod`'s step: the channel is
       # live, so an empty token is a misplaced secret, and a green run that
       # published nothing is the incident T-68 exists about (S-23).
@@ -1337,6 +1355,9 @@ jobs:
           served=$(curl -sS --max-time 20 -H 'Cache-Control: no-cache' "https://qa.entrelares.app/build-id.txt?cb=$(date +%s)" 2>/dev/null | tr -d '\r\n' || true)
           if [ "$served" = "$GITHUB_SHA" ]; then
             echo "\`qa.entrelares.app\` serve \`${GITHUB_SHA:0:7}\`." >> "$GITHUB_STEP_SUMMARY"
+            # T-117: the same zone, the same Cache Rule — a warning here, like
+            # the domain check itself; the QA host is not what a merge promises.
+            SMOKE_CACHE_LEVEL=warning bash .github/smoke_web_cache.sh "https://qa.entrelares.app" app/build/web
           else
             echo "::warning title=qa.entrelares.app::o domínio não serve este commit — anexe-o ao projeto Pages entrelares-web-qa (T-79)"
             echo "⚠️ \`qa.entrelares.app\` NÃO serve este commit — o domínio ainda não está anexado ao projeto \`entrelares-web-qa\`, ou a borda ainda não virou." >> "$GITHUB_STEP_SUMMARY"
@@ -1381,8 +1402,9 @@ jobs:
       # disabled (runbook §13.5), so an alert sent there wakes nobody.
       SENTRY_DSN_PROD: https://207fdf4ae55dd391583ecaa369b3319b@o4511910022217728.ingest.us.sentry.io/4512066983231488
       # T-73: `true` only when `smoke_web.sh` PROVED this commit is served —
-      # then the red is a check after the proof (the served-CSP guard), and
-      # every message below says the channel published. Empty otherwise.
+      # then the red is a check after the proof (the served-CSP guard, T-73, or
+      # the browser-cache guard, T-117), and every message below says the
+      # channel published. Empty otherwise.
       PUBLISHED: ${{ needs.deploy-web.outputs.published }}
     steps:
       - uses: actions/checkout@v4
@@ -1402,8 +1424,8 @@ jobs:
             echo "### 🚨 \`main\` vermelha — o Android NÃO subiu para a Internal testing" >> "$GITHUB_STEP_SUMMARY"
             echo "O canal web não é afetado. O merge \`${GITHUB_SHA:0:7}\` não chegou à Play; o passo vermelho de \`play-internal\` diz por quê." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$PUBLISHED" = "true" ]; then
-            echo "### 🚨 \`main\` vermelha — o canal PUBLICOU, mas serve script que a CSP recusa" >> "$GITHUB_STEP_SUMMARY"
-            echo "Falharam: \`$jobs\`. O merge \`${GITHUB_SHA:0:7}\` chegou a \`web.entrelares.app\`; o passo *Refuse a served script the CSP would block* diz qual script." >> "$GITHUB_STEP_SUMMARY"
+            echo "### 🚨 \`main\` vermelha — o canal PUBLICOU, mas o que serve falhou numa checagem de borda (CSP ou cache)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Falharam: \`$jobs\`. O merge \`${GITHUB_SHA:0:7}\` chegou a \`web.entrelares.app\`; o passo vermelho diz qual: *Refuse a served script the CSP would block* (script fora da CSP, T-73) ou *Refuse code the browser would keep for hours* (código com cache no navegador, T-117)." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### 🚨 \`main\` vermelha — o canal web NÃO publicou" >> "$GITHUB_STEP_SUMMARY"
             echo "Falharam: \`$jobs\`. O merge \`${GITHUB_SHA:0:7}\` não chegou a \`web.entrelares.app\`." >> "$GITHUB_STEP_SUMMARY"
@@ -1454,16 +1476,16 @@ jobs:
                 "Fechar esta issue quando um run verde em \`main\` tiver enviado o versionCode (o sumário do job o nomeia)." )"
           elif [ "$PUBLISHED" = "true" ]; then
             gh issue create \
-              --title "$marker — o canal publicou, mas serve script que a CSP recusa" \
+              --title "$marker — o canal publicou, mas o que serve falhou numa checagem de borda" \
               --body "$(printf '%s\n' \
-                "O merge \`$short\` **chegou a \`web.entrelares.app\`** (o passo *Prove the channel is serving THIS commit* provou), mas a página servida carrega um script que a própria CSP bloqueia." \
+                "O merge \`$short\` **chegou a \`web.entrelares.app\`** (o passo *Prove the channel is serving THIS commit* provou), mas uma checagem do que é SERVIDO ficou vermelha." \
                 "" \
                 "- Jobs vermelhos: \`$jobs\`" \
-                "- Run: $run_url — o passo *Refuse a served script the CSP would block* nomeia o script e o host." \
+                "- Run: $run_url — o passo vermelho diz qual das duas:" \
+                "  - *Refuse a served script the CSP would block* (T-73): a página carrega um script que a própria CSP bloqueia. Host que nenhum arquivo do repo cita é injeção de BORDA — o T-73 foi o Web Analytics do Cloudflare. Desligar na borda, não alargar a CSP (T-62: nada de código executável de terceiro)." \
+                "  - *Refuse code the browser would keep for hours* (T-117): um arquivo de código chega ao navegador com \`max-age\` acima de 0, e quem já abriu o app segue no build anterior. Conferir a Cache Rule de \`web.\`/\`qa.entrelares.app\` (Browser TTL = *Respect origin*) na zona \`entrelares.app\` — runbook §14.9." \
                 "" \
-                "Host que nenhum arquivo do repo cita é injeção de BORDA — o T-73 foi o Web Analytics do Cloudflare. Desligar na borda, não alargar a CSP (T-62: nada de código executável de terceiro)." \
-                "" \
-                "Fechar esta issue quando um run verde em \`main\` passar por esse passo." )"
+                "Fechar esta issue quando um run verde em \`main\` passar pelos dois passos." )"
           else
             gh issue create \
               --title "$marker — o canal web não publicou" \
