@@ -128,6 +128,26 @@ interface CohortStats {
   invitations_declined_7d?: number;
   paid: number;
   referred_others: number;
+  // T-119: activation. Absent on a stack older than T-119 — the activation
+  // line is then omitted. Windows come in pairs: the families whose window is
+  // OVER and, among them, those that did the step (F-111 reads the 7-day one).
+  founder_email?: number;
+  founder_email_confirmed?: number;
+  families_7d_done?: number;
+  invitee_joined_7d_done?: number;
+  two_caregivers?: number;
+  push_both?: number;
+  caregivers?: number;
+  caregivers_with_push?: number;
+  swap_asked?: number;
+  first_swap_by_hand?: number;
+  first_swap_auto?: number;
+  first_swap_cancelled?: number;
+  first_swap_open?: number;
+  families_14d_done?: number;
+  active_week2?: number;
+  families_28d_done?: number;
+  active_week4?: number;
 }
 
 interface RealCohort {
@@ -160,17 +180,60 @@ function cohortLine(c: CohortStats): string {
     ` · pagaram ${c.paid} · indicaram ${c.referred_others}`;
 }
 
+/** "X de N (P%)" — a rate never leaves without its sample. */
+export function ofN(x: number, n: number): string {
+  return n > 0 ? `${x} de ${n} (${Math.round((100 * x) / n)}%)` : `${x} de ${n}`;
+}
+
+/**
+ * T-119: the activation funnel of a cohort, in the order a family walks it.
+ * Empty when the aggregate predates T-119.
+ */
+export function activationLine(c: CohortStats): string {
+  if (c.families_7d_done === undefined) return "";
+  const n = (v: number | undefined) => v ?? 0;
+  return `Ativação: e-mail confirmado ${ofN(n(c.founder_email_confirmed), n(c.founder_email))} fundadores por e-mail` +
+    ` · convidado entrou em 7 dias ${ofN(n(c.invitee_joined_7d_done), n(c.families_7d_done))} famílias com 7 dias completos` +
+    ` · push nas duas pontas ${ofN(n(c.push_both), n(c.two_caregivers))} famílias com 2+ responsáveis` +
+    ` · responsáveis com push ${ofN(n(c.caregivers_with_push), n(c.caregivers))}` +
+    ` · pediram troca ${n(c.swap_asked)} (1º pedido: respondido à mão ${n(c.first_swap_by_hand)}` +
+    `, aprovado no prazo ${n(c.first_swap_auto)}, cancelado ${n(c.first_swap_cancelled)}` +
+    `, em aberto ${n(c.first_swap_open)})` +
+    ` · ativa na 2ª semana ${ofN(n(c.active_week2), n(c.families_14d_done))}` +
+    ` · ativa na 4ª semana ${ofN(n(c.active_week4), n(c.families_28d_done))}`;
+}
+
+/** The sources partition the cohort, so every count adds up into a total. */
+export function sumCohort(parts: CohortStats[]): CohortStats {
+  const total: Record<string, number> = {};
+  for (const part of parts) {
+    for (const [k, v] of Object.entries(part)) {
+      if (typeof v === "number") total[k] = (total[k] ?? 0) + v;
+    }
+  }
+  return total as unknown as CohortStats;
+}
+
+/** One cohort: its counts, then (T-119) its activation funnel below them. */
+function cohortItem(head: string, c: CohortStats): string {
+  const activation = activationLine(c);
+  return activation === "" ? head : `${head}<br>${activation}`;
+}
+
 export function cohortHtml(r: RealCohort | undefined): string {
   if (!r) return "";
+  const present = SOURCES.map(({ key }) => r.by_source?.[key])
+    .filter((c): c is CohortStats & { created_week: number } => c !== undefined);
+  const total = sumCohort(present);
   const lines = SOURCES.map(({ key, label }) => {
     const c = r.by_source?.[key];
     if (!c) return `${label}: sem dados`;
-    return `${label}: ${cohortLine(c)} (criadas nesta semana: ${c.created_week})`;
+    return cohortItem(`${label}: ${cohortLine(c)} (criadas nesta semana: ${c.created_week})`, c);
   });
   return `${paragraph(`<strong>Turma real, por origem</strong> (famílias criadas desde ${ddmmyyyy(r.start)}, acumulado até agora)`)}
-      ${list(lines)}
+      ${list([cohortItem(`<strong>Total</strong>: ${cohortLine(total)}`, total), ...lines])}
       ${paragraph("<strong>Turma de teste</strong> (criadas antes dessa data — testadores internos)")}
-      ${list([cohortLine(r.test_cohort)])}`;
+      ${list([cohortItem(cohortLine(r.test_cohort), r.test_cohort)])}`;
 }
 
 function json(body: unknown, status = 200): Response {

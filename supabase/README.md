@@ -470,7 +470,19 @@ token stays out of the e-mail; read it here when needed. Since **F-108**
 `invitee_joined_7d` — the invite step in the family's first 7 days, read from
 `account_logs` and the ACCEPTED invitations because the 30-day purge deletes the
 never-accepted rows. F-108's metric (other caregiver joined within 7 days in
-≥ 30% of new families) is read from them. Check a run, or read the
+≥ 30% of new families) is read from them — since **T-119** (10/12/2026) as
+`invitee_joined_7d_done` of `families_7d_done`, the families whose first 7 days
+are OVER (`invitee_joined_7d` alone counts yesterday's families too). T-119 adds
+the activation funnel to each cohort, and the e-mail prints it under every source
+and in a **Total** line (the sources partition the cohort, so the e-mail sums
+them): `founder_email` / `founder_email_confirmed` (founders signed up with an
+e-mail, address confirmed today; Google sign-ups stay out), `two_caregivers` /
+`push_both` and `caregivers` / `caregivers_with_push` (a PICTURE of today — the
+push prune deletes the history; viewers out), `swap_asked` and how the FIRST
+request ended (`first_swap_by_hand` / `_auto` — `resolved_by = 'system'` /
+`_cancelled` / `_open`, since ever), `families_14d_done` / `active_week2` and
+`families_28d_done` / `active_week4` (any member in `member_activity_days` on
+São Paulo days d0+7…d0+13 / d0+21…d0+27). Check a run, or read the
 numbers without sending:
 ```sql
 select jobname, schedule from cron.job where jobname = 'weekly-bulletin';
