@@ -1011,6 +1011,67 @@ void main() {
           contains('src="flutter_bootstrap.js"'),
           reason: 'the marker the guard requires must be in the page it reads');
     });
+
+    // ── T-117: what the EDGE tells the browser to keep ───────────────────────
+    //
+    // On 05/12/2026 `build-id.txt` already named the new commit while a phone
+    // ran the previous build for hours: the zone's Browser Cache TTL (4 h)
+    // raised the Pages origin's `max-age=0` on every `.js`. `_headers` said
+    // the right thing the whole time — only the SERVED header can show it.
+
+    test('every served code file is checked for browser cache, after the proof',
+        () {
+      final yaml = _withoutComments(workflow);
+      final proof = yaml.indexOf('run: bash .github/smoke_web.sh');
+      final csp = yaml.indexOf('run: bash .github/smoke_web_csp.sh');
+      final guard = yaml.indexOf(
+          r'run: bash .github/smoke_web_cache.sh "https://${{ env.WEB_HOSTNAME }}" app/build/web');
+      expect(guard, greaterThan(-1),
+          reason: 'the guard reads the production host, against THIS build');
+      expect(guard, greaterThan(proof),
+          reason: 'a header only means something once this commit is served');
+      expect(guard, greaterThan(csp),
+          reason: 'both edge checks run after the proof, the T-73 one first');
+      final step = yaml.substring(yaml.lastIndexOf('- name:', guard), guard);
+      expect(step, contains("if: env.CLOUDFLARE_API_TOKEN != ''"),
+          reason: 'self-disarming exactly like the publish it follows');
+      expect(yaml, contains('run: bash .github/smoke_web_cache_test.sh'),
+          reason: 'the judgement is proven on fixtures in every PR run, since '
+              'the guard itself only ever meets production after a merge');
+      expect(
+          yaml,
+          contains('SMOKE_CACHE_LEVEL=warning bash .github/smoke_web_cache.sh '
+              '"https://qa.entrelares.app" app/build/web'),
+          reason: 'the QA host sits in the same zone under the same rule; a '
+              'warning there, like the domain check beside it');
+    });
+
+    test('the cache guard reads the wire, lists from the build, and cannot '
+        'pass over nothing', () {
+      final code = _withoutComments(
+          File('../.github/smoke_web_cache.sh').readAsStringSync());
+      expect(code, contains('curl -sS -I'),
+          reason: 'the header on the wire is the whole question');
+      expect(code, isNot(contains('_headers')),
+          reason: '`_headers` said max-age=0 while the browser got 4 h — a '
+              'check against the source agrees with itself');
+      expect(code, contains("find . -type f"),
+          reason: 'the list is the build itself, so a file Flutter adds is '
+              'checked the day it ships');
+      expect(code, contains("-not -path './firebasejs/*'"),
+          reason: 'the vendored SDK is versioned in its path and cached '
+              'immutable on purpose (T-62)');
+      expect(code, contains('text/html'),
+          reason: '`_redirects` answers 200 with index.html for a file that is '
+              'not there; a code path served as HTML was not read');
+      expect(code, contains(r'saw_main'),
+          reason: 'T-58: a run that never read main.dart.js proved nothing');
+      expect(code, contains(r'max_age="${SMOKE_CACHE_MAX_AGE:-0}"'),
+          reason: 'owner, 10/12/2026: any browser max-age above 0 is the defect');
+      expect(code, isNot(contains('curl -f')),
+          reason: '`-f` reads the STATUS, which is 200 over the void');
+      expect(code, isNot(contains('--fail')), reason: 'same, the long way');
+    });
     // ── The docs-only skip, and the two assumptions holding it up ────────────
     //
     // Since 29/08/2026 a change touching ONLY markdown runs no jobs at all
@@ -1473,7 +1534,9 @@ void main() {
           reason: 'the Sentry alert gets the same answer the summary does');
       final code = _withoutComments(script);
       expect(code, contains(r'if [ "$published" = "true" ]; then'));
-      expect(code, contains('publicou, mas serve script que a CSP recusa'));
+      expect(code, contains('publicou, mas o que serve falhou numa checagem de borda'));
+      expect(code, contains('T-117'),
+          reason: 'the second check after the proof is named in the alert too');
       expect(code, contains('não publicou'),
           reason: 'the original message still stands for the original case');
     });

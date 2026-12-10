@@ -81,6 +81,17 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 # Cache control
 # ═══════════════════════════════════════════════════════════════════════════════
+#
+# T-117 — what this file says is the ORIGIN's intent, and the edge can overrule
+# it. Every path not named below (main.dart.js, flutter.js, canvaskit/*) gets the
+# Pages default `public, max-age=0, must-revalidate` — measured on
+# `entrelares-web.pages.dev`. Behind the zone `entrelares.app`, Cloudflare's
+# Browser Cache TTL (default 4 h) raises any origin max-age lower than itself, so
+# until a Cache Rule on `web.`/`qa.` said "respect origin" (owner, 12/2026) the
+# browser kept the previous build's code for 4 h after every deploy. Writing a
+# max-age here does not help: the edge overrides it the same way. `deploy-web`
+# reads the SERVED header of every code file (`smoke_web_cache.sh`) and goes red
+# on any max-age above 0.
 
 # The TOMBSTONE of the Blazor service worker, and the reason the cutover
 # reaches installed PWAs at all: the browser re-fetches this URL on its update
