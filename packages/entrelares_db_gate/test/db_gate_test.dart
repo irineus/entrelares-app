@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 
 import 'suites/account_deletion.dart';
 import 'suites/acquisition_source.dart';
+import 'suites/bulletin_activation.dart';
 import 'suites/signup_child.dart';
 import 'suites/invitation_decline.dart';
 import 'suites/invitation_expiry.dart';
@@ -243,6 +244,8 @@ void main() {
   // client, and a week sent once.
   weeklyBulletinTests(fx);
   acquisitionSourceTests(fx);
+  // T-119: the bulletin measures activation, each window against its sample.
+  bulletinActivationTests(fx);
   // U-61: the child's first name at sign-up — one writer for both doors,
   // stripped from the auth row, dropped when invalid, dark when the flag is.
   signupChildTests(fx);

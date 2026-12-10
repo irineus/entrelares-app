@@ -39,6 +39,13 @@ const _bulletinKeys = {
   'invitations_opened_7d',
   // F-113: the one reminder to the invitee, and a declined invitation
   'invitee_reminded_7d', 'invitations_declined_7d',
+  // T-119: activation — each window as (families whose window is over, those
+  // that did the step), push as today's picture, the first swap's outcome
+  'founder_email', 'founder_email_confirmed', 'families_7d_done',
+  'invitee_joined_7d_done', 'two_caregivers', 'push_both', 'caregivers',
+  'caregivers_with_push', 'swap_asked', 'first_swap_by_hand', 'first_swap_auto',
+  'first_swap_cancelled', 'first_swap_open', 'families_14d_done', 'active_week2',
+  'families_28d_done', 'active_week4',
 };
 
 Set<String> _keysOf(Object? node) => switch (node) {

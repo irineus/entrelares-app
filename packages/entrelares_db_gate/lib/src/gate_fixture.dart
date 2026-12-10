@@ -330,6 +330,30 @@ class GateFixture {
   /// F-108: GoTrue's confirmation of [userId]'s address.
   Future<void> confirmUser(String userId) => _admin.confirmUser(userId);
 
+  /// T-119: a founder who signed up with an e-mail and has NOT confirmed it —
+  /// the family exists all the same (`handle_new_user`'s founder branch does
+  /// not wait for the confirmation link). Returns the auth uid and the family
+  /// id; both are tracked for teardown. [confirmUser] plays the link.
+  Future<({String userId, int familyId})> createUnconfirmedFounder(String tag,
+      {Map<String, dynamic> founderMetadata = const {}}) async {
+    final uid =
+        await _admin.createUnconfirmedUser(testEmail('$tag-unc'), password, {
+      'full_name': 'E2E $tag Unc',
+      'role': 'mother',
+      'family_name': '${TestEnv.e2eFamilyPrefix}$runId-$tag-unc',
+      'policy_version': PolicyVersions.current,
+      ...founderMetadata,
+    });
+    _userIds.add(uid);
+    final familyId = (await service
+            .from('profiles')
+            .select('family_id')
+            .eq('user_id', uid))
+        .single['family_id'] as int;
+    _extraFamilyIds.add(familyId);
+    return (userId: uid, familyId: familyId);
+  }
+
   /// F-57: a user with NO metadata at all — the shape a password sign-up
   /// straight at the GoTrue API (never our forms) produces. Since the
   /// deferred branch keys on the metadata's absence, this defers exactly like
