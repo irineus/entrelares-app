@@ -2944,7 +2944,9 @@ cover. Three things it is shaped around:
 
 Its red fails `deploy-web` after the channel DID publish, so `deploy-web` exports
 `published=true` from the proof and `ops-alert` branches on it: the summary, the Sentry title and
-the issue say *"publicou, mas serve script que a CSP recusa"* instead of *"não publicou"*, which
+the issue say *"publicou, mas o que serve falhou numa checagem de borda"* (since T-117, which put a
+second check after the proof — §14.9; until then *"publicou, mas serve script que a CSP recusa"*)
+instead of *"não publicou"*, which
 would send the reader to the wrong console.
 
 **Validated per T-58** (14/09/2026): against production while the beacon was still on, **RED** on
@@ -2983,6 +2985,56 @@ the deployment's `commit_hash`/`branch` metadata nor `build-id.txt`: a rogue dep
   Environment and the two names it matches on — rename the job or the step and every legitimate
   publish reads as rogue.
 - **If the repo goes private:** hourly ≈ 730 billed min/month of 2,000; move the cron to every 3 h.
+
+### 14.9 T-117 — what the edge tells the browser to keep
+
+§14.4 proves the edge SERVES the new commit. That was true on 05/12/2026 while the owner's phone ran
+the previous build until the site data was cleared: `main.dart.js` is not content-hashed, and it
+reached the browser with `cache-control: public, max-age=14400, must-revalidate`.
+
+Measured 10/12/2026 (`curl -I`):
+
+| Served from | `main.dart.js`, `flutter.js`, `canvaskit/*.js` | `canvaskit.wasm`, `*.json`, `build-id.txt` | `index.html`, `flutter_bootstrap.js`, the workers |
+|---|---|---|---|
+| `web.` / `qa.entrelares.app` | `max-age=14400` (cf-cache-status MISS/REVALIDATED) | `max-age=0` (DYNAMIC) | `no-cache, no-store` (BYPASS) |
+| `entrelares-web.pages.dev` | `max-age=0` | `max-age=0` | `no-cache, no-store` |
+| The landing (`entrelares.app`, Worker) | `max-age=0` (HIT) — not affected | | |
+
+The 14400 is the zone's **Browser Cache TTL**, whose default is 4 h. Cloudflare's docs say it
+overrides any origin `max-age` LOWER than itself, and the Pages default is 0. It hits only the
+extensions the edge caches by default (`.js`, `.png`). `no-store` and `no-cache` are left alone, and
+so are the types the edge does not cache (`.wasm`, `.json`, `.txt`). That split is a second defect
+the card did not name: across a Flutter upgrade, a 4-hour-old `canvaskit.js` meets a fresh
+`canvaskit.wasm`, and the web app may not boot.
+
+**The fix is at the edge, the guard is here (owner, 10/12/2026).** A Cache Rule on the zone
+`entrelares.app`, with hostname in {`web.entrelares.app`, `qa.entrelares.app`} and **Browser TTL =
+Respect origin**. Nothing else is touched: the zone-wide setting would also reach the landing,
+`preview.` and `api.`. Nor is a header in `_headers`: a `max-age` written there is overridden the
+same way.
+
+`deploy-web` runs `.github/smoke_web_cache.sh` after the T-73 check. It is shaped around three
+things:
+
+- **It reads the header on the wire**, never `_headers`. The source said `max-age=0` the whole time.
+- **It takes the file list from the build it checks**: every `.js`, `.mjs` and `.wasm` under
+  `app/build/web` except `firebasejs/`, whose URL carries the SDK version and is `immutable` on
+  purpose (T-62). A file Flutter adds in a later version is checked the day it ships.
+- **It has to prove it looked (T-58).** A code path answered as `text/html` is the `_redirects`
+  fallback (§14.4), so the file was NOT read, and the check goes RED. So does a run that read
+  nothing or never read `main.dart.js`.
+
+The threshold is `max-age=0` exactly (owner), and `no-cache`/`no-store` also pass. A red here comes
+AFTER the proof, so `ops-alert` says *"publicou, mas o que serve falhou numa checagem de borda"*,
+and the issue names both possible steps. `qa-web` runs the same script against `qa.entrelares.app`
+as a warning, like its domain check. Its judgement is proven on every PR by
+`.github/smoke_web_cache_test.sh`, a set of fixtures with `curl` stubbed, run in `verify` next to
+the S-24 ones.
+
+**Validated per T-58** (10/12/2026): RED against production before the rule, naming the four
+`.js`; green against `entrelares-web.pages.dev` (8 files); RED for a path the build names but the
+host does not serve (the HTML fallback). The fixtures were watched failing under two mutations: a
+parser that accepts any `max-age`, and a guard blind to `text/html`.
 
 ## 15. T-58 — the web flow gate has to prove it ran
 
