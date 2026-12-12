@@ -291,6 +291,10 @@ void weeklyBulletinTests(GateFixture fx) {
             contains('resource_id=sc-domain%3aentrelares.app'),
             contains('websites/6fdd6c5a-4bce-449f-8188-3b7399a859d8'),
           ));
+      // T-120: a dry run never calls Asaas — its line says so, and the
+      // answer carries no key state.
+      expect(html, contains('chave da api asaas: não verificada nesta prévia'));
+      expect(body.containsKey('asaas_key'), isFalse, reason: '$body');
       // A dry run sends and stamps nothing.
       expect(await ledgerRow(b['week_start'] as String), isEmpty);
     });
@@ -388,15 +392,19 @@ void weeklyBulletinTests(GateFixture fx) {
       }
     });
 
-    test('the kill switch stops a real run before anything is built',
-        () async {
+    test(
+        'the kill switch stops a real run before anything is built — '
+        'the Asaas key is still read (T-120)', () async {
       const key = 'ops.weekly_bulletin.enabled';
       final before = await readFlag(fx, key);
       await writeFlag(fx, key, 'false');
       try {
         final (status, body) = await callFunction(const {});
         expect(status, 200, reason: '$body');
-        expect(body, {'skipped': 'disabled'});
+        // The key is read BEFORE the switch, so a bulletin switched off cannot
+        // let it expire. The local stack has no ASAAS_API_KEY: nothing is
+        // called, no alert is due, and the state says so.
+        expect(body, {'skipped': 'disabled', 'asaas_key': 'not_configured'});
       } finally {
         await writeFlag(fx, key, before);
       }
@@ -413,7 +421,11 @@ void weeklyBulletinTests(GateFixture fx) {
       try {
         final (status, body) = await callFunction(const {});
         expect(status, 200, reason: '$body');
-        expect(body, {'skipped': 'already_sent', 'week_start': week});
+        expect(body, {
+          'skipped': 'already_sent',
+          'week_start': week,
+          'asaas_key': 'not_configured',
+        });
       } finally {
         await fx.service
             .from('weekly_bulletin_sends')

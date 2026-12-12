@@ -26,13 +26,21 @@
 // send and released if Resend refuses, so a re-run of the same week sends
 // nothing. The kill switch `ops.weekly_bulletin.enabled` (operator console)
 // makes a real run exit quietly; a dry run ignores it.
+//
+// THE ASAAS KEY (T-120, 12/12/2026). Every REAL run first reads the account's
+// registration status with `ASAAS_API_KEY` (`asaas_key.ts`): the read keeps the
+// key from being disabled for lack of use, and its answer is a line of the
+// bulletin. It runs BEFORE the kill switch, so a bulletin switched off cannot
+// bring the expiry back — and then a refused key still reaches the operator in
+// a short alert of its own. A dry run never calls Asaas.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { secretKey } from "../_shared/keys.ts";
 import { isSecretKeyCaller } from "../_shared/auth.ts";
 import { isTestRecipient } from "../_shared/mail.ts";
-import { emailDocument, heading, list, paragraph, small, smallLink } from "../_shared/email_layout.ts";
+import { banner, emailDocument, heading, list, paragraph, small, smallLink } from "../_shared/email_layout.ts";
+import { alertSubjectOf, type AsaasKeyCheck, asaasKeyLine, checkAsaasKey, needsAlert } from "./asaas_key.ts";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 const OPERATOR_INBOX = "contato@entrelares.app";
@@ -236,6 +244,27 @@ export function cohortHtml(r: RealCohort | undefined): string {
       ${list([cohortItem(cohortLine(r.test_cohort), r.test_cohort)])}`;
 }
 
+/** One message to the operator through Resend; false (and a log line) when it did not leave. */
+async function sendToOperator(to: string, subject: string, html: string): Promise<boolean> {
+  if (isTestRecipient(to)) return true;
+  try {
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    if (!resendKey) throw new Error("RESEND_API_KEY secret is not configured.");
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") ?? "noreply@entrelares.app";
+    const fromName = Deno.env.get("RESEND_FROM_NAME") ?? "Entrelares";
+    const res = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: `${fromName} <${fromEmail}>`, to: [to], subject, html }),
+    });
+    if (!res.ok) throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+    return true;
+  } catch (err) {
+    console.error(`[weekly-bulletin] send failed — ${err instanceof Error ? err.message : err}`);
+    return false;
+  }
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -260,11 +289,28 @@ function vs(now: number, before: number): string {
   return `<strong>${now}</strong> (semana anterior: ${before})`;
 }
 
-export function subjectOf(b: Bulletin, envPrefix: string): string {
-  return `${envPrefix}Boletim semanal — semana de ${ddmm(b.week_start)} a ${ddmm(b.week_end)}`;
+export function subjectOf(b: Bulletin, envPrefix: string, asaas?: AsaasKeyCheck): string {
+  const alert = needsAlert(asaas) ? " · atenção: chave da API Asaas" : "";
+  return `${envPrefix}Boletim semanal — semana de ${ddmm(b.week_start)} a ${ddmm(b.week_end)}${alert}`;
 }
 
-export function htmlOf(b: Bulletin): string {
+/** T-120: the alert sent INSTEAD of the bulletin when the bulletin is switched off. */
+export function alertHtmlOf(asaas: AsaasKeyCheck): string {
+  return emailDocument({
+    htmlLang: "pt-BR",
+    title: "Alerta — chave da API Asaas",
+    body: `${heading("Chave da API Asaas", "danger")}
+      ${paragraph(asaasKeyLine(asaas))}
+      ${small("Este alerta sai mesmo com o boletim semanal desligado: a consulta semanal à Asaas é o que" +
+        " mantém a chave em uso, e uma chave parada deixa a família sem conseguir assinar pela web.", true)}`,
+    footer: [
+      "Enviado às segundas-feiras ao operador do Entrelares, só quando a chave não responde.",
+      `O boletim está desligado pela chave ${SWITCH_KEY} no console de operação.`,
+    ],
+  });
+}
+
+export function htmlOf(b: Bulletin, asaas?: AsaasKeyCheck): string {
   const w = b.this_week;
   const p = b.previous_week;
   const s = b.snapshot;
@@ -293,6 +339,8 @@ export function htmlOf(b: Bulletin): string {
       ` · Pix avulso ${w.conversions.by_cycle.single} · sem ciclo ${w.conversions.by_cycle.unknown}`,
     `Cancelamentos: ${vs(w.cancellations, p.cancellations)}`,
     `Entraram em atraso: ${vs(w.overdue_started, p.overdue_started)} · em atraso agora: <strong>${s.dunning}</strong>`,
+    // T-120: the weekly read that keeps the key alive, and its answer.
+    asaasKeyLine(asaas),
   ]);
 
   const nudges = list([
@@ -319,6 +367,7 @@ export function htmlOf(b: Bulletin): string {
     htmlLang: "pt-BR",
     title: "Boletim semanal",
     body: `${heading("Boletim semanal")}
+      ${needsAlert(asaas) ? banner(asaasKeyLine(asaas), "danger") : ""}
       ${paragraph(
         `Semana de segunda ${ddmmyyyy(b.week_start)} a domingo ${ddmmyyyy(b.week_end)}, no horário de Brasília,` +
           " comparada à semana anterior. Só contagens: nenhum nome, e-mail ou identificador de família.",
@@ -367,6 +416,16 @@ serve(async (req: Request) => {
       ? body.week_start
       : null;
 
+    // T-120: before the kill switch, never on a dry run. The key never leaves
+    // this call; the log carries the state and the status code only.
+    const asaas = dryRun ? undefined : await checkAsaasKey((name) => Deno.env.get(name));
+    if (asaas) {
+      console.log(`[weekly-bulletin] asaas key: ${asaas.state}${asaas.status ? ` (${asaas.status})` : ""}`);
+    }
+    const envName = Deno.env.get("APP_ENVIRONMENT") ?? "Production";
+    const envPrefix = envName.toLowerCase() === "production" ? "" : "[Dev] ";
+    const to = Deno.env.get("OPERATOR_INBOX") ?? OPERATOR_INBOX;
+
     if (!dryRun) {
       const { data: enabled, error } = await admin.rpc("setting_bool", {
         p_key: SWITCH_KEY,
@@ -374,8 +433,14 @@ serve(async (req: Request) => {
       });
       if (error) throw new Error(`setting_bool failed: ${error.message}`);
       if (enabled === false) {
+        if (asaas && needsAlert(asaas)) {
+          // The bulletin is off, the key is not: the alert goes on its own.
+          const alerted = await sendToOperator(to, alertSubjectOf(asaas, envPrefix), alertHtmlOf(asaas));
+          console.log(`[weekly-bulletin] switched off — asaas key alert ${alerted ? "sent" : "NOT sent"}`);
+          return json({ skipped: "disabled", asaas_key: asaas.state, alert_sent: alerted });
+        }
         console.log("[weekly-bulletin] switched off — nothing sent");
-        return json({ skipped: "disabled" });
+        return json({ skipped: "disabled", asaas_key: asaas?.state });
       }
     }
 
@@ -386,10 +451,8 @@ serve(async (req: Request) => {
     }
     const bulletin = data as Bulletin;
 
-    const envName = Deno.env.get("APP_ENVIRONMENT") ?? "Production";
-    const envPrefix = envName.toLowerCase() === "production" ? "" : "[Dev] ";
-    const subject = subjectOf(bulletin, envPrefix);
-    const html = htmlOf(bulletin);
+    const subject = subjectOf(bulletin, envPrefix, asaas);
+    const html = htmlOf(bulletin, asaas);
 
     if (dryRun) return json({ dry_run: true, week_start: bulletin.week_start, subject, html });
 
@@ -400,31 +463,18 @@ serve(async (req: Request) => {
     if (claimError) {
       if (claimError.code === "23505") {
         console.log(`[weekly-bulletin] week ${bulletin.week_start} already sent`);
-        return json({ skipped: "already_sent", week_start: bulletin.week_start });
+        return json({ skipped: "already_sent", week_start: bulletin.week_start, asaas_key: asaas?.state });
       }
       throw new Error(`claim failed: ${claimError.message}`);
     }
 
-    const to = Deno.env.get("OPERATOR_INBOX") ?? OPERATOR_INBOX;
     if (isTestRecipient(to)) {
       console.log(`[weekly-bulletin] week ${bulletin.week_start} test recipient — Resend call suppressed`);
-      return json({ sent: true, week_start: bulletin.week_start });
+      return json({ sent: true, week_start: bulletin.week_start, asaas_key: asaas?.state });
     }
 
-    try {
-      const resendKey = Deno.env.get("RESEND_API_KEY");
-      if (!resendKey) throw new Error("RESEND_API_KEY secret is not configured.");
-      const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") ?? "noreply@entrelares.app";
-      const fromName = Deno.env.get("RESEND_FROM_NAME") ?? "Entrelares";
-      const res = await fetch(RESEND_API_URL, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: `${fromName} <${fromEmail}>`, to: [to], subject, html }),
-      });
-      if (!res.ok) throw new Error(`Resend error ${res.status}: ${await res.text()}`);
-    } catch (err) {
+    if (!(await sendToOperator(to, subject, html))) {
       await admin.from("weekly_bulletin_sends").delete().eq("week_start", bulletin.week_start);
-      console.error(`[weekly-bulletin] send failed — ${err instanceof Error ? err.message : err}`);
       return json({ error: "send_failed" }, 502);
     }
 
@@ -432,7 +482,7 @@ serve(async (req: Request) => {
     console.log(
       `[weekly-bulletin] week ${bulletin.week_start} sent (families_created=${bulletin.this_week.families_created})`,
     );
-    return json({ sent: true, week_start: bulletin.week_start });
+    return json({ sent: true, week_start: bulletin.week_start, asaas_key: asaas?.state });
   } catch (err) {
     console.error("[weekly-bulletin] unhandled error:", err);
     return json({ error: String(err) }, 500);

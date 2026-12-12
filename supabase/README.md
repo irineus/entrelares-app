@@ -202,7 +202,7 @@ npx supabase functions deploy billing-checkout     --project-ref <project-ref>
 | `purge-deleted` | S-11 cron worker: hard-deletes accounts (and families) past their 30-day grace. Also carries the retention/notice duties added since: `purge_old_notifications` (S-13, read notices > 6 months), **`purge_stale_invitations`** (S-15/A-4, never-accepted invitations > 30 days — what makes the invite e-mail's purge promise true) and **`billing_grace_warnings_due`** (S-15/B-3, warns admins by e-mail before the Premium grace expires; the RPC writes the in-app notice, the e-mail here is the best-effort twin), `purge_old_support_requests` (F-68, 12 months) and **`purge_old_member_activity`** (T-78, `member_activity_days` older than 400 days plus any removed account's rows — the period §11 of the policy promises) |
 | `send-push-notification` | F-09: the push dispatcher. Fired by an AFTER INSERT trigger on `notifications` (pg_net, hence `--no-verify-jwt` and the secret key on `apikey`), so push and in-app are two renderings of ONE event (e-mail is a third only where F-59 kept it). Pushes the types in `PUSH_TYPES` only — since F-59 also the membership notices, by `kind` — and the rule is "push only what the recipient did not just do" — renders the copy per recipient from `_shared/push.ts` in that reader's language, and deletes the tokens FCM retires. **Fails closed and quiet on every branch**: no `FCM_SERVICE_ACCOUNT`, no device, or an unrenderable payload each answer 200 with a reason (arming: section 11) |
 | `send-account-email` | S-11 account-lifecycle e-mails. Since F-59 (02/10/2026): the leaver's OWN confirmation, the family-deletion request (requester + every other member) and its D-3 reminder, and the post-purge farewell. Someone joining, coming back or leaving (to the others), a deletion refused or withdrawn, and F-70's plan end are push + in-app; their types answer 200 `{skipped: "push_only"}` for the builds that still ask. S-15/B-3 added `premium_grace_ending` — the only type that e-mails ONLY the subject (a family admin), since billing is admin-only. S-21 added `elevation_code`, the odd one out: keyed by `userId` (the subject may have no profile yet), secret-key callers only (`elevate`), and the destination address is read from `auth.users` instead of trusted from the payload |
-| `weekly-bulletin` | T-99 cron worker (Mondays 12:00 UTC): e-mails the operator (`contato@`) the weekly sales bulletin from `admin_weekly_sales_bulletin()` — counts only. Secret key on `apikey` (hence `--no-verify-jwt`); `{"dry_run": true}` returns the subject and HTML without sending (the DB gate uses it); kill switch `ops.weekly_bulletin.enabled` |
+| `weekly-bulletin` | T-99 cron worker (Mondays 12:00 UTC): e-mails the operator (`contato@`) the weekly sales bulletin from `admin_weekly_sales_bulletin()` — counts only. Secret key on `apikey` (hence `--no-verify-jwt`); `{"dry_run": true}` returns the subject and HTML without sending (the DB gate uses it); kill switch `ops.weekly_bulletin.enabled`. T-120: every real run first reads Asaas' `GET /myAccount/status/` with `ASAAS_API_KEY` (before the kill switch, never on a dry run) — keeps the key from being disabled for lack of use and reports it in the bulletin, or in an alert of its own when the bulletin is off (§9.3-bis) |
 | `_shared/sale_alert.ts` | T-111 (not a function): the e-mail to the operator per sale event, called by `billing-webhook`, `billing-store-webhook` and `billing-store-verify` after the event is applied — once per key (`claim_sale_alert`), never throws; kill switch `ops.sale_alert.enabled` (section 4.6-quater-bis) |
 
 | `billing-webhook` | T-39: receives Asaas events (auth = the `ASAAS_WEBHOOK_TOKEN` shared secret in `asaas-access-token`, hence `--no-verify-jwt`). **Idempotent by the provider's event id** — a redelivery is recorded and ignored — and applies every effect through `set_family_plan`, adopting the subscription created by the payment link (`externalReference family:<id>`, link-id fallback) |
@@ -458,7 +458,9 @@ never a name, an e-mail or a family id) and e-mails it to
 `contato@entrelares.app` (`OPERATOR_INBOX` overrides), subject `Boletim semanal —
 semana de DD/MM a DD/MM` (`[Dev] ` outside production). One send per week: the
 week is claimed in `weekly_bulletin_sends` before the send and released if Resend
-refuses. Kill switch: `ops.weekly_bulletin.enabled` (operator console). On the
+refuses. Kill switch: `ops.weekly_bulletin.enabled` (operator console). Since
+**T-120** (12/12/2026) every real run first reads the Asaas API key — even with the
+switch off — so the key is never disabled for lack of use (§9.3-bis). On the
 dev project the numbers include the E2E families — switch it off there if the
 `[Dev]` copy is noise. Since **T-101** (04/10/2026) the bulletin opens with the
 `real_cohort` block: every family created on or after `acquisition.real_cohort_start`
@@ -1198,6 +1200,27 @@ secret below.
 - `APP_URL` — should already be `https://web.entrelares.app` (F-54); confirm.
 
 Secret changes need **no redeploy** — they apply to subsequent invocations.
+
+**9.3-bis The key is kept alive by the weekly bulletin (T-120, 12/12/2026)** —
+Asaas **disables a key unused for 3 months** (it then answers `401`) and
+**expires it for good at 6** (docs.asaas.com/docs/api-keys). `billing-checkout`
+only uses the key when a family subscribes or cancels on the web, so on
+06/12/2026 — three months after the last checkout — the production key was
+disabled, and the owner re-enabled it on 07/12. Since T-120 every REAL run of
+`weekly-bulletin` (§4.6-quater, Mondays 09:00 BRT) first makes one read with
+`ASAAS_API_KEY` + `ASAAS_API_URL` — `GET /myAccount/status/`, the account's
+registration status: no money figure, nothing written, the body discarded —
+which keeps the key in use (on dev it keeps the SANDBOX key alive the same way).
+The answer is a line under *Vendas* in the bulletin: *ativa*, *RECUSADA (HTTP
+401/403)* (red banner on top and in the subject), *não confirmada* (any other
+status or no answer) or *não verificada* (no key in that environment). The read
+runs BEFORE the kill switch `ops.weekly_bulletin.enabled`, so switching the
+bulletin off cannot bring the expiry back, and with the bulletin off a refused or
+unconfirmed key still sends ONE short alert e-mail to the operator. A dry run
+never calls Asaas. **To fix a refused key:** Asaas → *Integrações → Chaves de
+API* → re-enable it; if it already expired (6 months), generate a new one (9.2)
+and replace the `ASAAS_API_KEY` secret (9.3). **Proof it ran:** Asaas →
+*Integrações → Logs de requisições* shows the Monday `GET`.
 
 **9.4 Register the webhook in the Asaas dashboard** (*Integrações → Webhooks* →
 new webhook):
