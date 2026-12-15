@@ -163,6 +163,10 @@ class CalendarScreen extends StatefulWidget {
   /// opens that day's sheet once the month has loaded.
   final ValueNotifier<DateTime?>? dayRequest;
 
+  /// U-74: a relato's notice — the same as [dayRequest], with the sheet
+  /// scrolled to the day's relatos once they have loaded.
+  final ValueNotifier<DateTime?>? dayAccountsRequest;
+
   /// F-115: "Ver no calendário como fica" (*Para você*, *Enviadas*) and the
   /// `/?preview=pending` address land here with the door they came from
   /// ([PendingPreviewRules.fromToken]). Consumed like [planRequest].
@@ -247,6 +251,7 @@ class CalendarScreen extends StatefulWidget {
       this.systemStripShowing,
       this.planRequest,
       this.dayRequest,
+      this.dayAccountsRequest,
       this.previewRequest,
       this.pendingSummary});
 
@@ -572,6 +577,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     if (widget.planRequest?.value != null) _onPlanRequest();
     widget.dayRequest?.addListener(_onDayRequest);
     if (widget.dayRequest?.value != null) _onDayRequest();
+    widget.dayAccountsRequest?.addListener(_onDayAccountsRequest);
+    if (widget.dayAccountsRequest?.value != null) _onDayAccountsRequest();
     widget.previewRequest?.addListener(_onPreviewRequest);
     if (widget.previewRequest?.value != null) _onPreviewRequest();
   }
@@ -591,6 +598,9 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// U-60: the queued day opens with the swap request armed (the ⋮ entry).
   bool _pendingAskSwap = false;
 
+  /// U-74: the queued day opens scrolled to its relatos (a relato's notice).
+  bool _pendingFocusAccounts = false;
+
   void _onDayRequest() {
     final day = widget.dayRequest?.value;
     if (day == null) return;
@@ -600,12 +610,22 @@ class _CalendarScreenState extends State<CalendarScreen>
     _queueDay(day);
   }
 
+  void _onDayAccountsRequest() {
+    final day = widget.dayAccountsRequest?.value;
+    if (day == null) return;
+    widget.dayAccountsRequest!.value = null;
+    _exitPreview();
+    _queueDay(day, focusAccounts: true);
+  }
+
   /// Puts [day]'s month on screen and opens the day once a load that started
   /// after this call has read it — the cited day's path (F-35), and since
   /// U-60 the ⋮ "Pedir troca de um dia".
-  void _queueDay(DateTime day, {bool askSwap = false}) {
+  void _queueDay(DateTime day,
+      {bool askSwap = false, bool focusAccounts = false}) {
     _pendingDay = DateTime(day.year, day.month, day.day);
     _pendingAskSwap = askSwap;
+    _pendingFocusAccounts = focusAccounts;
     _pendingDayAfter = _loadSeq;
     final month = DateTime(day.year, day.month);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -629,10 +649,14 @@ class _CalendarScreenState extends State<CalendarScreen>
     _pendingDay = null;
     final askSwap = _pendingAskSwap;
     _pendingAskSwap = false;
+    final focusAccounts = _pendingFocusAccounts;
+    _pendingFocusAccounts = false;
     // The same action a tap on the cell takes: a day with a pending request
     // opens the approval panel, anything else the day sheet.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _openDayAsTapped(day, askSwap: askSwap);
+      if (mounted) {
+        _openDayAsTapped(day, askSwap: askSwap, focusAccounts: focusAccounts);
+      }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -1206,6 +1230,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     widget.connectivity?.removeListener(_onConnectivityChanged);
     widget.planRequest?.removeListener(_onPlanRequest);
     widget.dayRequest?.removeListener(_onDayRequest);
+    widget.dayAccountsRequest?.removeListener(_onDayAccountsRequest);
     widget.previewRequest?.removeListener(_onPreviewRequest);
     _unwatch?.call();
     _unwatchWorkflow?.call();
@@ -2131,11 +2156,12 @@ class _CalendarScreenState extends State<CalendarScreen>
   }
 
   /// What a tap on [date]'s cell opens — also a day cited in the Conversa.
-  Future<void> _openDayAsTapped(DateTime date, {bool askSwap = false}) async {
+  Future<void> _openDayAsTapped(DateTime date,
+      {bool askSwap = false, bool focusAccounts = false}) async {
     if (!await _awaitServerGrid()) return;
     // F-07: in *Todas* the day is every child's — read it whole.
     if (_perChild && _lane == null) {
-      await _openAllChildrenDay(date);
+      await _openAllChildrenDay(date, focusAccounts: focusAccounts);
       return;
     }
     // Web parity (HandleDayClick): a day with a pending request opens the
@@ -2145,7 +2171,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       _openFrozenDay(frozen);
       return;
     }
-    _openDay(date, askSwap: askSwap);
+    _openDay(date, askSwap: askSwap, focusAccounts: focusAccounts);
   }
 
   /// U-60: "Pedir troca de um dia" — which day, then that day's sheet with
@@ -2825,7 +2851,8 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// block per child (who has them, the swap, the time, a pending request),
   /// every child's agenda and the day's relatos; "Editar o dia de `criança`"
   /// moves the calendar to that child and opens the day there.
-  Future<void> _openAllChildrenDay(DateTime date) async {
+  Future<void> _openAllChildrenDay(DateTime date,
+      {bool focusAccounts = false}) async {
     HapticFeedback.selectionClick();
     final iso = CareSchedule.isoDate(date);
     final lanes = [
@@ -2860,6 +2887,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       offline: _offline,
       childName: AppL10n.of(context).l[KApp.calLaneAll],
       allLanes: lanes,
+      focusAccounts: focusAccounts,
       onEditLane: _iAmViewer
           ? null
           : (childId) {
@@ -2869,7 +2897,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     );
   }
 
-  Future<void> _openDay(DateTime date, {bool askSwap = false}) async {
+  Future<void> _openDay(DateTime date,
+      {bool askSwap = false, bool focusAccounts = false}) async {
     HapticFeedback.selectionClick();
     final iso = CareSchedule.isoDate(date);
     final previousIso =
@@ -2906,6 +2935,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       childName: _perChild ? _childName(_lane) : null,
       siblings: _daySiblings(date),
       askSwap: askSwap,
+      focusAccounts: focusAccounts,
       onOpenHistory: widget.onOpenHistory,
       onCalendarStale: () => _load(silent: true),
       onSendNotice:

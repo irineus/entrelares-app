@@ -156,6 +156,9 @@ void notificationParamsTests(GateFixture fx) {
       // language from the person who joined, and a name is user data that passes
       // through untranslated in either one.
       expect(paramsOf(joined.single)['name'], family.memberProfile.fullName);
+      // U-74: and WHO, so the tap opens that member's profile — a name is
+      // neither unique nor stable.
+      expect(paramsOf(joined.single)['profile_id'], family.memberProfile.id);
 
       // The PT-BR fallback still stands for clients that predate the item.
       expect(joined.single.message, contains(family.memberProfile.fullName));

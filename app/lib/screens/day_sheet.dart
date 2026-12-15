@@ -144,6 +144,7 @@ Future<DaySheetOutcome?> showDaySheet({
   List<DaySheetLane> allLanes = const [],
   void Function(int childId)? onEditLane,
   bool askSwap = false,
+  bool focusAccounts = false,
   VoidCallback? onOpenHistory,
   VoidCallback? onCalendarStale,
   VoidCallback? onSendNotice,
@@ -179,6 +180,7 @@ Future<DaySheetOutcome?> showDaySheet({
       allLanes: allLanes,
       onEditLane: onEditLane,
       askSwap: askSwap,
+      focusAccounts: focusAccounts,
       onOpenHistory: onOpenHistory,
       onCalendarStale: onCalendarStale,
       onSendNotice: onSendNotice,
@@ -254,6 +256,11 @@ class _DaySheet extends StatefulWidget {
   /// been tapped.
   final bool askSwap;
 
+  /// U-74: opened from a relato's notice — once the relatos have loaded, the
+  /// sheet scrolls to them. Nothing else changes: the same summary, the same
+  /// doors.
+  final bool focusAccounts;
+
   /// F-95: Relatórios → Histórico, where a swap's whole record lives.
   final VoidCallback? onOpenHistory;
 
@@ -296,6 +303,7 @@ class _DaySheet extends StatefulWidget {
     this.allLanes = const [],
     this.onEditLane,
     this.askSwap = false,
+    this.focusAccounts = false,
     this.onOpenHistory,
     this.onSendNotice,
     this.onOpenChat,
@@ -739,6 +747,7 @@ class _DaySheetState extends State<_DaySheet> {
         _replies = replies;
         _accountsFailed = false;
       });
+      _focusAccountsOnce();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -746,6 +755,25 @@ class _DaySheetState extends State<_DaySheet> {
         _accountsFailed = true;
       });
     }
+  }
+
+  /// U-74: the relatos' header, which a relato's notice scrolls to.
+  final _accountsHeaderKey = GlobalKey();
+  bool _accountsFocused = false;
+
+  /// U-74: scrolls the sheet to the relatos the first time they are on
+  /// screen — and only then: a reload after writing one must not move the
+  /// reader again.
+  void _focusAccountsOnce() {
+    if (!widget.focusAccounts || _accountsFocused) return;
+    _accountsFocused = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _accountsHeaderKey.currentContext;
+      if (!mounted || target == null) return;
+      unawaited(Scrollable.ensureVisible(target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut));
+    });
   }
 
   Future<void> _startReport({DayAccount? correcting}) async {
@@ -1596,6 +1624,7 @@ class _DaySheetState extends State<_DaySheet> {
       if (accounts != null && (accounts.isNotEmpty || _accountsFailed)) ...[
         const SizedBox(height: Spacing.md),
         Text(l[KApp.dayAccountSection],
+            key: _accountsHeaderKey,
             style: textTheme.labelMedium?.copyWith(color: tokens.textMuted)),
         const SizedBox(height: Spacing.xs),
       ],

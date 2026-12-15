@@ -188,6 +188,15 @@ void accountDeletionTests(GateFixture fx) {
             n['recipient_profile_id'] == fam.adminProfile.id),
         isNotEmpty,
       );
+      // U-74: the notice names WHO joined, so its tap opens their profile.
+      expect(
+        joined
+            .where((n) =>
+                n['type'] == 'member_joined' &&
+                n['recipient_profile_id'] == fam.adminProfile.id)
+            .map((n) => (n['params'] as Map)['profile_id']),
+        everyElement(fam.memberProfile.id),
+      );
 
       await fx.elevate(fam.memberProfile);
       await fam.member.rpc<dynamic>('request_account_deletion');
@@ -200,6 +209,15 @@ void accountDeletionTests(GateFixture fx) {
             n['type'] == 'member_returned' &&
             n['recipient_profile_id'] == fam.adminProfile.id),
         isNotEmpty,
+      );
+      // U-74: and who came back.
+      expect(
+        returned
+            .where((n) =>
+                n['type'] == 'member_returned' &&
+                n['recipient_profile_id'] == fam.adminProfile.id)
+            .map((n) => (n['params'] as Map)['profile_id']),
+        everyElement(fam.memberProfile.id),
       );
     });
 

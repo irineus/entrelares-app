@@ -19,11 +19,11 @@ void main() {
           NotificationLanding.incoming);
     });
 
-    test('every receipt opens on "Todas"', () {
+    test('a swap or revert outcome opens the day it was about (U-74)', () {
       // These are about requests that are already closed. "Para você" lists
-      // OPEN requests, so it is empty for exactly these — the person taps a
-      // notice and arrives at "nada pendente", which reads as the app having
-      // lost what it just told them.
+      // OPEN requests, so it is empty for exactly these; and "Todas" only
+      // repeated the sentence that was just read — a dead end. The day shows
+      // what the outcome did to it (T-118's flow review, pattern 3).
       for (final type in [
         'swap_approved',
         'swap_rejected',
@@ -33,9 +33,23 @@ void main() {
         'revert_cancelled',
         'auto_approved',
       ]) {
-        expect(PushRouting.landingFor(type), NotificationLanding.history,
-            reason: '$type is a receipt, not a call to act');
+        expect(PushRouting.landingFor(type), NotificationLanding.day,
+            reason: '$type names a day');
+        expect(PushRouting.outcomeDayTypes, contains(type));
       }
+    });
+
+    test('someone joining or coming back opens their profile (U-74)', () {
+      expect(PushRouting.landingFor('member_joined'), NotificationLanding.member);
+      expect(
+          PushRouting.landingFor('member_returned'), NotificationLanding.member);
+    });
+
+    test("my own admin bit changing opens my own profile (U-74)", () {
+      expect(PushRouting.landingFor('admin_changed', kind: 'granted'),
+          NotificationLanding.ownProfile);
+      expect(PushRouting.landingFor('admin_changed', kind: 'revoked'),
+          NotificationLanding.ownProfile);
     });
 
     // F-52: one type, four wordings, two destinations. The first version
@@ -150,6 +164,60 @@ void main() {
       expect(PushRouting.agendaDayOf('agenda_notice', 'not json'), isNull);
       expect(PushRouting.agendaDayOf('swap_approved', '{"date":"2026-10-10"}'),
           isNull);
+    });
+
+    test("a row's day: agenda, outcome and relato, from params (U-74)", () {
+      for (final type in [
+        'agenda_reminder',
+        'swap_approved',
+        'auto_approved',
+        'revert_cancelled',
+        'day_account',
+        'day_account_reply',
+      ]) {
+        expect(PushRouting.dayOf(type, '{"date":"2026-12-01","kind":"new"}'),
+            DateTime(2026, 12, 1),
+            reason: type);
+      }
+      // F-118's batch approval names a range, never a day: no way in.
+      expect(
+          PushRouting.dayOf('swap_approved',
+              '{"kind":"batch","from":"2026-12-01","to":"2026-12-05","count":3}'),
+          isNull);
+      expect(PushRouting.dayOf('swap_approved', null), isNull);
+      expect(PushRouting.dayOf('swap_approved', '{"date":"ontem"}'), isNull);
+      expect(PushRouting.dayOf('member_joined', '{"date":"2026-12-01"}'),
+          isNull);
+      expect(PushRouting.dayAccountTypes,
+          unorderedEquals(['day_account', 'day_account_reply']));
+    });
+
+    test("a member row's profile id, from params (U-74)", () {
+      expect(
+          PushRouting.memberIdOf(
+              'member_joined', '{"name":"Ana","profile_id":42}'),
+          42);
+      expect(
+          PushRouting.memberIdOf(
+              'member_returned', '{"name":"Ana","profile_id":"7"}'),
+          7);
+      // A row written before U-74 carries the name alone: Família.
+      expect(PushRouting.memberIdOf('member_joined', '{"name":"Ana"}'), isNull);
+      expect(PushRouting.memberIdOf('member_joined', '{"profile_id":0}'),
+          isNull);
+      expect(PushRouting.memberIdOf('member_joined', '{"profile_id":"x1"}'),
+          isNull);
+      expect(PushRouting.memberIdOf('admin_changed', '{"profile_id":42}'),
+          isNull);
+    });
+
+    test('the push payload member id and the location it opens (U-74)', () {
+      expect(PushRouting.memberIdFromPayload('42'), 42);
+      for (final bad in [null, '', '0', '-3', '04', '4a', ' 4']) {
+        expect(PushRouting.memberIdFromPayload(bad), isNull, reason: '$bad');
+      }
+      expect(PushRouting.memberLocation(42), '/family/profile/42');
+      expect(PushRouting.memberLocation(null), '/family');
     });
 
     test('an unknown or missing type falls to "Todas"', () {

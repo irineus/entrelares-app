@@ -66,6 +66,9 @@ void main() {
   late List<String> adminChangeTrailKindsInJs;
   late List<String> expenseInJs;
   late List<String> agendaInJs;
+  late List<String> outcomeDayInJs;
+  late List<String> memberInJs;
+  late List<String> ownProfileInJs;
 
   setUp(() {
     worker = repoFile(_worker);
@@ -131,6 +134,23 @@ void main() {
       RegExp(r'const AGENDA_TYPES = \[([^\]]*)\]'),
       _worker,
     );
+    // U-74: a swap or revert outcome opens its day; a member notice the
+    // member's profile; the reader's own admin bit their own profile.
+    outcomeDayInJs = _stringList(
+      worker,
+      RegExp(r'const OUTCOME_DAY_TYPES = \[([^\]]*)\]'),
+      _worker,
+    );
+    memberInJs = _stringList(
+      worker,
+      RegExp(r'const MEMBER_TYPES = \[([^\]]*)\]'),
+      _worker,
+    );
+    ownProfileInJs = _stringList(
+      worker,
+      RegExp(r'const OWN_PROFILE_TYPES = \[([^\]]*)\]'),
+      _worker,
+    );
   });
 
   /// What the JS would decide for a payload, read from the worker's own lists.
@@ -139,8 +159,12 @@ void main() {
           ? NotificationLanding.chat
           : expenseInJs.contains(type)
           ? NotificationLanding.expenses
-          : agendaInJs.contains(type)
+          : agendaInJs.contains(type) || outcomeDayInJs.contains(type)
           ? NotificationLanding.day
+          : memberInJs.contains(type)
+          ? NotificationLanding.member
+          : ownProfileInJs.contains(type)
+          ? NotificationLanding.ownProfile
           : planInJs.contains(type)
           ? NotificationLanding.plan
           : familyInJs.contains(type)
@@ -280,6 +304,30 @@ void main() {
         adminChangeDayKindsInJs.toSet());
     expect(PushRouting.adminChangeTrailKinds.toSet(),
         adminChangeTrailKindsInJs.toSet());
+  });
+
+  // U-74: the addresses the worker opens for an outcome and a member notice
+  // are the ones the app's routes declare, and the payload carries what the
+  // member address needs.
+  test('U-74 · outcomes open the day, member notices the profile', () {
+    expect(PushRouting.outcomeDayTypes.toSet(), outcomeDayInJs.toSet());
+    expect(PushRouting.memberTypes.toSet(), memberInJs.toSet());
+    expect(PushRouting.ownProfileTypes.toSet(), ownProfileInJs.toSet());
+    // The outcome shares the agenda's guarded `/?day=` branch, so F-118's
+    // batch approval (no `date`) falls to "Todas" on the web too.
+    expect(worker,
+        contains('(AGENDA_TYPES.includes(data.type) || '
+            'OUTCOME_DAY_TYPES.includes(data.type))'));
+    expect(worker, contains(r'`/profile/${data.profile}`'));
+    expect(worker, contains("'/family/profile'"));
+    final main = repoFile('app/lib/main.dart');
+    expect(main, contains("path: 'profile'"));
+    expect(main, contains("path: ':id'"));
+    expect(PushRouting.memberLocation(5), '/family/profile/5');
+    expect(repoFile('supabase/functions/send-push-notification/index.ts'),
+        contains('profile: '),
+        reason: 'without the member id in the payload every member notice '
+            'opens Família on both channels, and nothing says so');
   });
 
   test('the click handler is installed before the SDK takes the event', () {
