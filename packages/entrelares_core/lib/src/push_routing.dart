@@ -62,6 +62,18 @@ enum NotificationLanding {
   /// the reader to confirm, and the answer lives on the Despesas tab, not on
   /// a row in "Todas" with a second "Abrir Despesas" to tap (T-103 audit).
   expenses,
+
+  /// U-74 — the profile of the member a notice is about
+  /// (`/family/profile/<id>`): someone joined or came back, and the next
+  /// thing to look at is who they are. The id rides in the payload
+  /// (`profile`, from `params.profile_id`); a row written before U-74 has
+  /// none, and the tap opens Família, where the roster holds them.
+  member,
+
+  /// U-74 — the reader's OWN profile (`/family/profile`): an admin granted or
+  /// removed the reader's admin bit, and the profile is where the reader sees
+  /// what they are now.
+  ownProfile,
 }
 
 abstract final class PushRouting {
@@ -104,8 +116,12 @@ abstract final class PushRouting {
           ? NotificationLanding.chat
           : expenseTypes.contains(type)
           ? NotificationLanding.expenses
-          : agendaTypes.contains(type)
+          : agendaTypes.contains(type) || outcomeDayTypes.contains(type)
           ? NotificationLanding.day
+          : memberTypes.contains(type)
+          ? NotificationLanding.member
+          : ownProfileTypes.contains(type)
+          ? NotificationLanding.ownProfile
           : _plan.contains(type)
               ? NotificationLanding.plan
               : familyTypes.contains(type)
@@ -163,18 +179,97 @@ abstract final class PushRouting {
   /// tap falls to "Todas", the same fallback F-81's single change takes.
   static const Set<String> agendaTypes = {'agenda_notice', 'agenda_reminder'};
 
+  /// U-74: the outcome of a swap or a revert — approved, refused, withdrawn
+  /// or approved by the deadline — opens the day it was about. The request
+  /// is closed, so "Todas" only repeated the sentence; the day shows what the
+  /// outcome did to it. Every writer stores `date` (`SwapNotifications`,
+  /// `auto_approve_expired`) and the push payload carries it. F-118's batch
+  /// approval (`kind: batch`) names a range, not a day: with no `date` the
+  /// tap falls to "Todas", the fallback every day landing takes.
+  static const Set<String> outcomeDayTypes = {
+    'swap_approved',
+    'swap_rejected',
+    'swap_cancelled',
+    'auto_approved',
+    'revert_approved',
+    'revert_rejected',
+    'revert_cancelled',
+  };
+
+  /// U-74: a relato about a past day, or a reply to one, opens that day with
+  /// its relatos brought into view. In-app only (F-67/F-75: no push), so no
+  /// worker mirror — the row's action is the only way in.
+  static const Set<String> dayAccountTypes = {
+    'day_account',
+    'day_account_reply',
+  };
+
+  /// U-74: someone joined the family or came back — their profile.
+  static const Set<String> memberTypes = {'member_joined', 'member_returned'};
+
+  /// U-74: the reader's own admin bit changed (F-103) — their own profile.
+  static const Set<String> ownProfileTypes = {'admin_changed'};
+
   /// U-65: an agenda row's day, read from its stored params — the same
   /// `date` the push payload carries. Null for any other type or a row
   /// whose params do not hold a real day: the row still renders, without
   /// the way in.
-  static DateTime? agendaDayOf(String type, String? paramsJson) {
-    if (!agendaTypes.contains(type) || paramsJson == null) return null;
+  static DateTime? agendaDayOf(String type, String? paramsJson) =>
+      agendaTypes.contains(type) ? _paramDay(paramsJson) : null;
+
+  /// U-74: the day a notice's row opens — an agenda item's (U-65), a swap or
+  /// revert outcome's, or a relato's. Null for any other type and for a row
+  /// whose params hold no real day (a batch approval, a row older than its
+  /// params): the row still renders, without the way in.
+  static DateTime? dayOf(String type, String? paramsJson) =>
+      agendaTypes.contains(type) ||
+              outcomeDayTypes.contains(type) ||
+              dayAccountTypes.contains(type)
+          ? _paramDay(paramsJson)
+          : null;
+
+  /// U-74: the member a `member_joined`/`member_returned` row is about, from
+  /// `params.profile_id` (stored since U-74; a positive integer, as JSON
+  /// number or string). Null for any other type or an older row — whose
+  /// way in is Família.
+  static int? memberIdOf(String type, String? paramsJson) =>
+      memberTypes.contains(type) ? _paramId(paramsJson, 'profile_id') : null;
+
+  /// U-74: the member id the PUSH payload carries (`profile`, always a
+  /// string on the wire). Null when absent or not a positive integer.
+  static int? memberIdFromPayload(String? raw) => _positiveInt(raw);
+
+  /// U-74: where a member notice lands — that member's profile, or Família
+  /// when the id is unknown. The same string the web worker builds.
+  static String memberLocation(int? profileId) =>
+      profileId == null ? '/family' : '/family/profile/$profileId';
+
+  static DateTime? _paramDay(String? paramsJson) {
+    if (paramsJson == null) return null;
     try {
       final p = jsonDecode(paramsJson);
       return p is Map ? AdminChangeRules.parseIsoDay(p['date']) : null;
     } catch (_) {
       return null;
     }
+  }
+
+  static int? _paramId(String? paramsJson, String key) {
+    if (paramsJson == null) return null;
+    try {
+      final p = jsonDecode(paramsJson);
+      return p is Map ? _positiveInt(p[key]) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int? _positiveInt(Object? v) {
+    if (v is int) return v > 0 ? v : null;
+    if (v is String && RegExp(r'^[1-9]\d*$').hasMatch(v)) {
+      return int.tryParse(v);
+    }
+    return null;
   }
 
   static NotificationLanding _landingForNotice(String? type, {String? kind}) =>

@@ -138,6 +138,13 @@ serve(async (req: Request) => {
           row.params?.["invitation_id"] === null
         ? ""
         : String(row.params["invitation_id"]),
+      // U-74: the member a `member_joined`/`member_returned` is about, so the
+      // tap opens THEIR profile (`/family/profile/<id>`). A row written before
+      // U-74 carries no id, and both channels open Família instead.
+      profile: row.params?.["profile_id"] === undefined ||
+          row.params?.["profile_id"] === null
+        ? ""
+        : String(row.params["profile_id"]),
     });
 
     // The only garbage collection this table gets: FCM is the authority on

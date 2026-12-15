@@ -593,6 +593,7 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                   systemStripShowing: _calendarStripShowing,
                   planRequest: _planRequest,
                   dayRequest: _dayRequest,
+                  dayAccountsRequest: _dayAccountsRequest,
                   previewRequest: _previewRequest);
               },
             ),
@@ -765,6 +766,14 @@ class _EntrelaresAppState extends State<EntrelaresApp>
                         // F-81: an admin's direct change — the day, or the
                         // Histórico when it was several.
                         onOpenDay: _openDay,
+                        // U-74: a relato's notice opens the day scrolled to
+                        // the relatos; a member's notice opens that member's
+                        // profile (the Família for an older row); an admin
+                        // change of my own role, my profile.
+                        onOpenDayAccounts: _openDayAccounts,
+                        onOpenMember: (id) =>
+                            _router.go(PushRouting.memberLocation(id)),
+                        onOpenOwnProfile: () => _router.go('/family/profile'),
                         // F-115: "Ver no calendário como fica".
                         onOpenPreview: _openPreview,
                         // F-117: "Enviar resumo para {nome}" in Enviadas.
@@ -895,6 +904,11 @@ class _EntrelaresAppState extends State<EntrelaresApp>
   /// F-35: a day a Conversa text cited — the calendar opens that day's sheet.
   final _dayRequest = ValueNotifier<DateTime?>(null);
 
+  /// U-74: the same, for a relato's notice — the sheet opens scrolled to the
+  /// day's relatos. A notifier of its own so [_dayRequest]'s readers keep
+  /// their type.
+  final _dayAccountsRequest = ValueNotifier<DateTime?>(null);
+
   /// T-65: the web→app offer, or null — which is the answer on every native
   /// build and on every browser that did not confirm the app is on this device.
   /// A notifier for the reason [_deletionBanner] gives.
@@ -957,6 +971,12 @@ class _EntrelaresAppState extends State<EntrelaresApp>
   /// F-81 — the calendar with [day]'s sheet open (the Conversa's door).
   void _openDay(DateTime day) {
     _dayRequest.value = DateTime(day.year, day.month, day.day);
+    _router.go('/');
+  }
+
+  /// U-74 — the calendar with [day]'s sheet open on its relatos.
+  void _openDayAccounts(DateTime day) {
+    _dayAccountsRequest.value = DateTime(day.year, day.month, day.day);
     _router.go('/');
   }
 
@@ -1148,10 +1168,10 @@ class _EntrelaresAppState extends State<EntrelaresApp>
     // a stub that answers "no" to everything, so there is no `kIsWeb` branch
     // here or in any screen.
     unawaited(_push.initialize());
-    // A tapped notification lands on the list it came from. Deliberately not
-    // the day itself: the payload names an event, and the swap it refers to
-    // may already have been answered from the other phone — Notificações is
-    // the one screen that is truthful whatever happened in between.
+    // A tapped REQUEST lands on the list it came from, not on the day: the
+    // swap it names may already have been answered from the other phone, and
+    // "Para você" is the screen that is truthful whatever happened in between.
+    // An OUTCOME is final, so it opens the day it changed (U-74).
     _push.onOpen = (data) {
       if (_phase != _AuthPhase.authed) return;
       // The tab is chosen from the notice's TYPE (PushRouting): a receipt lands
@@ -1210,6 +1230,18 @@ class _EntrelaresAppState extends State<EntrelaresApp>
         _openAuditTrail(data['notificationId'] ?? '');
         return;
       }
+      // U-74: somebody joined or came back — their profile (the Família when
+      // the payload carries no id, as an older row's push does); the admin
+      // changed MY role — my own profile, where the role is shown.
+      if (landing == NotificationLanding.member) {
+        _router.go(PushRouting.memberLocation(
+            PushRouting.memberIdFromPayload(data['profile'])));
+        return;
+      }
+      if (landing == NotificationLanding.ownProfile) {
+        _router.go('/family/profile');
+        return;
+      }
       final query = {
         'tab': switch (landing) {
           NotificationLanding.incoming => 'incoming',
@@ -1221,6 +1253,8 @@ class _EntrelaresAppState extends State<EntrelaresApp>
           NotificationLanding.auditTrail => 'history',
           NotificationLanding.family => 'history',
           NotificationLanding.expenses => 'history',
+          NotificationLanding.member => 'history',
+          NotificationLanding.ownProfile => 'history',
         },
         if ((data['notificationId'] ?? '').isNotEmpty)
           'n': data['notificationId']!,
@@ -1317,6 +1351,7 @@ class _EntrelaresAppState extends State<EntrelaresApp>
     _expensesTab.dispose();
     _chatTab.dispose();
     _dayRequest.dispose();
+    _dayAccountsRequest.dispose();
     _appHandoff.dispose();
     _playInvite.dispose();
     _installHint.dispose();

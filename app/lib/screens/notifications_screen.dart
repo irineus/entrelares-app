@@ -126,7 +126,25 @@ class NotificationsScreen extends StatefulWidget {
   static Key adminChangeActionKey(int id) => Key('notif-admin-change-$id');
 
   /// U-65: an agenda row's "Ver o dia" — through [onOpenDay].
+  /// U-74: a swap or revert outcome's row too, through the same door.
   static Key agendaActionKey(int id) => Key('notif-agenda-$id');
+
+  /// U-74: a relato (or a reply to one) about a past day — "Ver o relato"
+  /// opens that day with its relatos in view. Null falls back to
+  /// [onOpenDay].
+  final ValueChanged<DateTime>? onOpenDayAccounts;
+
+  static Key dayAccountActionKey(int id) => Key('notif-day-account-$id');
+
+  /// U-74: someone joined or came back — "Ver o perfil" opens that member's
+  /// profile; null id (a row from before U-74) is Família. Null hides it.
+  final ValueChanged<int?>? onOpenMember;
+
+  /// U-74: the reader's own admin bit changed — "Ver meu perfil". Null
+  /// hides it.
+  final VoidCallback? onOpenOwnProfile;
+
+  static Key profileActionKey(int id) => Key('notif-profile-$id');
 
   /// U-65: the Conversa's rows left "Todas"; while it has unread texts, one
   /// line at the top says how many and opens it. Null (no Conversa here)
@@ -178,6 +196,9 @@ class NotificationsScreen extends StatefulWidget {
       this.onOpenFamily,
       this.onOpenInviteHelp,
       this.onOpenDay,
+      this.onOpenDayAccounts,
+      this.onOpenMember,
+      this.onOpenOwnProfile,
       this.onOpenAuditTrail,
       this.onOpenChat,
       this.embedded = false,
@@ -357,6 +378,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       NotificationLanding.auditTrail => _Tab.history,
       NotificationLanding.family => _Tab.history,
       NotificationLanding.expenses => _Tab.history,
+      NotificationLanding.member => _Tab.history,
+      NotificationLanding.ownProfile => _Tab.history,
     };
   }
 
@@ -1386,7 +1409,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             _trialAction(notif, l) ??
             _familyAction(notif, l) ??
             _adminChangeAction(notif, l) ??
-            _agendaAction(notif, l),
+            _dayAction(notif, l) ??
+            _profileAction(notif, l),
       ),
     );
   }
@@ -1508,19 +1532,60 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /// U-65: an agenda notice or reminder opens its day — the payload already
   /// carried the date; the row did not use it (T-103 audit).
-  Widget? _agendaAction(AppNotification notif, Localization l) {
+  /// U-74: so does the outcome of a swap or a revert, and a relato or a reply
+  /// to one — the latter with the day's relatos brought into view. A row
+  /// whose params hold no real day (F-118's batch approval, an older row)
+  /// offers nothing and still renders.
+  Widget? _dayAction(AppNotification notif, Localization l) {
     final open = widget.onOpenDay;
-    final day = PushRouting.agendaDayOf(notif.type, notif.paramsJson);
+    final day = PushRouting.dayOf(notif.type, notif.paramsJson);
     if (open == null || day == null) return null;
+    final isAccount = PushRouting.dayAccountTypes.contains(notif.type);
+    final openAccounts = widget.onOpenDayAccounts ?? open;
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: TextButton.icon(
-        key: NotificationsScreen.agendaActionKey(notif.id),
-        icon: const Icon(Icons.event_outlined),
-        label: Text(l[KApp.notifAgendaSeeDay]),
+        key: isAccount
+            ? NotificationsScreen.dayAccountActionKey(notif.id)
+            : NotificationsScreen.agendaActionKey(notif.id),
+        icon: Icon(isAccount ? Icons.notes_outlined : Icons.event_outlined),
+        label: Text(
+            l[isAccount ? KApp.dayAccountNotifSee : KApp.notifAgendaSeeDay]),
         onPressed: () {
           _trackListOpen(notif.type);
-          open(day);
+          isAccount ? openAccounts(day) : open(day);
+        },
+      ),
+    );
+  }
+
+  /// U-74: a member who joined or came back opens their profile (Família
+  /// when the row predates the id); the reader's own admin bit changing
+  /// opens the reader's own profile.
+  Widget? _profileAction(AppNotification notif, Localization l) {
+    final VoidCallback? onPressed;
+    final String label;
+    if (PushRouting.memberTypes.contains(notif.type) &&
+        widget.onOpenMember != null) {
+      final id = PushRouting.memberIdOf(notif.type, notif.paramsJson);
+      onPressed = () => widget.onOpenMember!(id);
+      label = l[KApp.notifSeeMemberProfile];
+    } else if (PushRouting.ownProfileTypes.contains(notif.type) &&
+        widget.onOpenOwnProfile != null) {
+      onPressed = widget.onOpenOwnProfile;
+      label = l[KApp.notifSeeOwnProfile];
+    } else {
+      return null;
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        key: NotificationsScreen.profileActionKey(notif.id),
+        icon: const Icon(Icons.person_outline),
+        label: Text(label),
+        onPressed: () {
+          _trackListOpen(notif.type);
+          onPressed!();
         },
       ),
     );

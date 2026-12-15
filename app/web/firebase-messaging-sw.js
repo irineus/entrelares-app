@@ -148,6 +148,14 @@ const EXPENSE_TYPES = ['expense_changed', 'settlement_requested', 'settlement_re
 // U-65: the agenda's notice and reminder open the calendar on the item's day
 // (`/?day=YYYY-MM-DD`); without a real day they fall to "Todas".
 const AGENDA_TYPES = ['agenda_notice', 'agenda_reminder'];
+// U-74: a swap or revert outcome opens the day it was about (`/?day=`); F-118's
+// batch approval names no day and falls to "Todas", as on Android.
+const OUTCOME_DAY_TYPES = ['swap_approved', 'swap_rejected', 'swap_cancelled', 'auto_approved', 'revert_approved', 'revert_rejected', 'revert_cancelled'];
+// U-74: someone joined or came back — their profile (`/family/profile/<id>`,
+// the id from `profile`); a payload without one opens Família.
+const MEMBER_TYPES = ['member_joined', 'member_returned'];
+// U-74: the reader's own admin bit changed — their own profile.
+const OWN_PROFILE_TYPES = ['admin_changed'];
 
 /// Where a tapped notification lands — the same URL `main.dart` builds for the
 /// Android tap, which is what makes the two channels agree: the Notificações
@@ -167,9 +175,16 @@ function landingUrl(data) {
   if (EXPENSE_TYPES.includes(data.type)) {
     return new URL('/expenses', self.location.origin).href;
   }
-  if (AGENDA_TYPES.includes(data.type) &&
+  if ((AGENDA_TYPES.includes(data.type) || OUTCOME_DAY_TYPES.includes(data.type)) &&
       /^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) {
     return new URL(`/?day=${data.date}`, self.location.origin).href;
+  }
+  if (MEMBER_TYPES.includes(data.type)) {
+    const member = /^[1-9]\d*$/.test(data.profile || '') ? `/profile/${data.profile}` : '';
+    return new URL(`/family${member}`, self.location.origin).href;
+  }
+  if (OWN_PROFILE_TYPES.includes(data.type)) {
+    return new URL('/family/profile', self.location.origin).href;
   }
   if (data.type === 'plan_ending' && PLAN_FIRST_KINDS.includes(data.kind)) {
     return new URL('/?plan=first', self.location.origin).href;

@@ -963,6 +963,16 @@ abstract final class KApp {
   /// U-65: an agenda row's way into its day.
   static const String notifAgendaSeeDay = 'app.notif.agenda.seeDay';
 
+  /// U-74: a member notice's way into that member's profile, and an admin
+  /// change's way into the reader's own.
+  static const String notifSeeMemberProfile = 'app.notif.seeMemberProfile';
+  static const String notifSeeOwnProfile = 'app.notif.seeOwnProfile';
+
+  /// U-74: a relato row's way into its day, relatos in view. Under the
+  /// relato's own address (`vocabulary_test`: "relato" lives in
+  /// `app.dayAccount.*`).
+  static const String dayAccountNotifSee = 'app.dayAccount.notifSee';
+
   /// U-65: the Despesas tab's badge, read out — settle-ups waiting for me.
   static const String expenseNavPending = 'app.expense.navPending';
   static const String expenseFormerMember = 'app.expense.formerMember';
@@ -1987,6 +1997,9 @@ abstract final class KApp {
     notifChatUnreadMany,
     notifOpenChat,
     notifAgendaSeeDay,
+    notifSeeMemberProfile,
+    notifSeeOwnProfile,
+    dayAccountNotifSee,
     expenseNavPending,
     expenseFormerMember,
     expensePdfSection,
@@ -3141,6 +3154,9 @@ abstract final class StringsAppPtBr {
     KApp.notifChatUnreadMany: '{0} mensagens novas na Conversa',
     KApp.notifOpenChat: 'Abrir a Conversa',
     KApp.notifAgendaSeeDay: 'Ver o dia',
+    KApp.notifSeeMemberProfile: 'Ver o perfil',
+    KApp.notifSeeOwnProfile: 'Ver meu perfil',
+    KApp.dayAccountNotifSee: 'Ver o relato',
     KApp.expenseNavPending: '{0}, pagamentos para confirmar: {1}',
     KApp.expenseFormerMember: 'Ex-membro',
     KApp.expensePdfSection: '{0}. Despesas',
@@ -4288,6 +4304,9 @@ abstract final class StringsAppEn {
     KApp.notifChatUnreadMany: '{0} new messages in the Chat',
     KApp.notifOpenChat: 'Open the Chat',
     KApp.notifAgendaSeeDay: 'See the day',
+    KApp.notifSeeMemberProfile: 'See the profile',
+    KApp.notifSeeOwnProfile: 'See my profile',
+    KApp.dayAccountNotifSee: 'See the account',
     KApp.expenseNavPending: '{0}, payments to confirm: {1}',
     KApp.expenseFormerMember: 'Former member',
     KApp.expensePdfSection: '{0}. Expenses',
