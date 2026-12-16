@@ -67,6 +67,7 @@ void main() {
   late List<String> expenseInJs;
   late List<String> agendaInJs;
   late List<String> outcomeDayInJs;
+  late List<String> handoffInJs;
   late List<String> memberInJs;
   late List<String> ownProfileInJs;
 
@@ -141,6 +142,12 @@ void main() {
       RegExp(r'const OUTCOME_DAY_TYPES = \[([^\]]*)\]'),
       _worker,
     );
+    // F-122: the handoff reminder opens the day the child changes home.
+    handoffInJs = _stringList(
+      worker,
+      RegExp(r'const HANDOFF_TYPES = \[([^\]]*)\]'),
+      _worker,
+    );
     memberInJs = _stringList(
       worker,
       RegExp(r'const MEMBER_TYPES = \[([^\]]*)\]'),
@@ -159,7 +166,9 @@ void main() {
           ? NotificationLanding.chat
           : expenseInJs.contains(type)
           ? NotificationLanding.expenses
-          : agendaInJs.contains(type) || outcomeDayInJs.contains(type)
+          : agendaInJs.contains(type) ||
+                  outcomeDayInJs.contains(type) ||
+                  handoffInJs.contains(type)
           ? NotificationLanding.day
           : memberInJs.contains(type)
           ? NotificationLanding.member
@@ -311,13 +320,15 @@ void main() {
   // member address needs.
   test('U-74 · outcomes open the day, member notices the profile', () {
     expect(PushRouting.outcomeDayTypes.toSet(), outcomeDayInJs.toSet());
+    expect(PushRouting.handoffTypes.toSet(), handoffInJs.toSet());
     expect(PushRouting.memberTypes.toSet(), memberInJs.toSet());
     expect(PushRouting.ownProfileTypes.toSet(), ownProfileInJs.toSet());
     // The outcome shares the agenda's guarded `/?day=` branch, so F-118's
     // batch approval (no `date`) falls to "Todas" on the web too.
     expect(worker,
         contains('(AGENDA_TYPES.includes(data.type) || '
-            'OUTCOME_DAY_TYPES.includes(data.type))'));
+            'OUTCOME_DAY_TYPES.includes(data.type) ||\n'
+            '       HANDOFF_TYPES.includes(data.type))'));
     expect(worker, contains(r'`/profile/${data.profile}`'));
     expect(worker, contains("'/family/profile'"));
     final main = repoFile('app/lib/main.dart');

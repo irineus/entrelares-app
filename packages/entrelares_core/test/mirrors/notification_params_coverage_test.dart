@@ -121,6 +121,8 @@ void main() {
       'request_premium_from_admin',
       // F-103: the member whose admin bit changed.
       'set_member_admin',
+      // F-122: the two ends of a handoff, at the moment each one chose.
+      'handoff_reminders_due',
     ]) {
       expect(writers, contains(expected));
     }

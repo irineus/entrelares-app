@@ -474,6 +474,19 @@ void main() {
     ('agenda_reminder',
         '{"date":"2026-09-25","kind":"medicine","time":"14:00","child":"Bia"}',
         '14:00 · Remédio · Bia (25/09/2026).'),
+    // F-122: what handoff_reminders_due() stores, word for word.
+    ('handoff_reminder',
+        '{"kind":"receive","when":"today","date":"2026-12-18","time":"18:00","name":"Bruno","child_name":"Lia"}',
+        'Hoje às 18:00, Lia fica com você.'),
+    ('handoff_reminder',
+        '{"kind":"give","when":"today","date":"2026-12-18","time":"18:00","name":"Bruno","child_name":"Lia"}',
+        'Hoje às 18:00, Lia vai para Bruno.'),
+    ('handoff_reminder',
+        '{"kind":"receive","when":"tomorrow","date":"2026-12-18","name":"Bruno"}',
+        'Amanhã, você recebe de Bruno.'),
+    ('handoff_reminder',
+        '{"kind":"give","when":"tomorrow","date":"2026-12-18","time":"07:30","name":"Bruno"}',
+        'Amanhã às 07:30, você entrega para Bruno.'),
     // F-34: what expense_notify() / settlement_notify() store, word for word.
     ('expense_changed',
         '{"kind":"added","date":"2026-09-24","amount":"123456","category":"school","name":"Ana","msg":"mensalidade"}',
@@ -566,6 +579,10 @@ void main() {
       ('agenda_notice',
           '{"date":"2026-10-04","kind":"activity","name":"Ana","routine":"1"}'),
       ('agenda_reminder', '{"date":"2026-09-25","kind":"school","time":"07:30"}'),
+      ('handoff_reminder',
+          '{"kind":"receive","when":"today","date":"2026-12-18","time":"18:00","name":"Bruno"}'),
+      ('handoff_reminder',
+          '{"kind":"give","when":"tomorrow","date":"2026-12-18","name":"Bruno","child_name":"Lia"}'),
       ('expense_changed',
           '{"kind":"updated","date":"2026-09-24","amount":"123456","category":"health","name":"Ana","msg":"x"}'),
       ('settlement_answered',
@@ -586,6 +603,17 @@ void main() {
         }
       });
     }
+  });
+
+  test('F-122: the heading carries the day, in the reader\'s format', () {
+    const json = '{"kind":"give","when":"today","date":"2026-12-18",'
+        '"time":"18:00","name":"Bruno","child_name":"Lia"}';
+    expect(NotificationRenderer.title('handoff_reminder', json, sentinel, ptBr),
+        'Entrega de 18/12/2026');
+    expect(NotificationRenderer.title('handoff_reminder', json, sentinel, en),
+        'Handover on ${en.formatIsoDate('2026-12-18')}');
+    expect(NotificationRenderer.message('handoff_reminder', json, sentinel, en),
+        'Today at 6:00 PM, Lia goes to Bruno.');
   });
 
   group('discriminators: one type, several readers, several truths', () {
@@ -632,6 +660,10 @@ void main() {
       ('billing', '{"kind":"something_new","date":"12/08/2026"}'),
       ('plan_ending', '{"kind":"something_new","date":"2026-11-12"}'),
       ('plan_ending', '{"kind":"ending"}'),
+      ('handoff_reminder',
+          '{"kind":"something_new","when":"today","date":"2026-12-18","name":"Ana"}'),
+      ('handoff_reminder',
+          '{"kind":"give","when":"something_new","date":"2026-12-18","name":"Ana"}'),
     ];
     for (final (type, json) in unknown) {
       test('$type with unknown discriminator keeps the stored sentence', () {

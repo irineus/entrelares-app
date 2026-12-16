@@ -1637,6 +1637,22 @@ class FakeCustodyDataSource implements CustodyDataSource {
     chatPushMuted = muted;
   }
 
+  /// F-122: the handoff reminder's moment, every write in order, and a
+  /// failure to raise on the next write.
+  HandoffMoment? handoffMoment;
+  final handoffWrites = <HandoffMoment?>[];
+  Object? throwOnHandoffWrite;
+
+  @override
+  Future<HandoffMoment?> fetchHandoffMoment() async => handoffMoment;
+
+  @override
+  Future<void> setHandoffMoment(HandoffMoment? moment) async {
+    if (throwOnHandoffWrite case final error?) throw error;
+    handoffWrites.add(moment);
+    handoffMoment = moment;
+  }
+
   /// S-27: the Conversa push preview switch.
   bool chatPushPreview = false;
 

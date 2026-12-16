@@ -263,7 +263,8 @@ abstract final class AnalyticsCatalog {
   /// F-77 Premium trial's end (from 02/10/2026 — its opens are the first step
   /// of that item's funnel), the F-80 referral reward (counts once the module
   /// is on), the F-81 admin's direct change (from 03/10/2026), the F-112
-  /// invitation nudge (from 30/11/2026) and the three things a row in *Para
+  /// invitation nudge (from 30/11/2026), the F-122 handoff reminder (from
+  /// 16/12/2026) and the three things a row in *Para
   /// você* opens.
   static const notificationTypes = {
     'plan_ending',
@@ -276,6 +277,7 @@ abstract final class AnalyticsCatalog {
     'day_admin_change',
     'agenda_notice',
     'agenda_reminder',
+    'handoff_reminder',
     'expense_changed',
     'settlement_requested',
     'settlement_answered',
