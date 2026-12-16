@@ -331,6 +331,15 @@ abstract final class KApp {
   static const String famAttachHint = 'app.fam.attachHint';
   static const String famAttached = 'app.fam.attached';
   static const String inviteErrNameRequired = 'app.invite.errNameRequired';
+  // F-137: the solo family's one question.
+  static const String soloCarerLabel = 'app.solo.carer';
+  static const String soloCarerHint = 'app.solo.carerHint';
+  static const String soloMarkSwapped = 'app.solo.markSwapped';
+  static const String soloMarkSwappedHint = 'app.solo.markSwappedHint';
+  static const String soloBulkCarerLabel = 'app.solo.bulkCarer';
+  static const String soloBulkKeep = 'app.solo.bulkKeep';
+  static const String soloBulkMarkSwapped = 'app.solo.bulkMarkSwapped';
+  static const String soloBulkMarkSwappedHint = 'app.solo.bulkMarkSwappedHint';
   static const String sheetSwapUnavailablePending =
       'app.sheet.swapUnavailablePending';
   static const String calMemberPending = 'app.cal.memberPending';
@@ -1519,6 +1528,14 @@ abstract final class KApp {
     famAttachHint,
     famAttached,
     inviteErrNameRequired,
+    soloCarerLabel,
+    soloCarerHint,
+    soloMarkSwapped,
+    soloMarkSwappedHint,
+    soloBulkCarerLabel,
+    soloBulkKeep,
+    soloBulkMarkSwapped,
+    soloBulkMarkSwappedHint,
     sheetSwapUnavailablePending,
     calMemberPending,
     onbStepInviteHintPending,
@@ -2616,6 +2633,22 @@ abstract final class StringsAppPtBr {
         '{0} já aparece no calendário. O convite enviado continua valendo.',
     KApp.inviteErrNameRequired:
         'Informe o nome de quem você está adicionando.',
+    KApp.soloCarerLabel:
+        'Quem fica com este dia',
+    KApp.soloCarerHint:
+        'Você é a única pessoa com conta nesta família, então a mudança vale na hora, sem pedido. Quando outro responsável entrar, mudar quem fica com um dia volta a precisar da resposta dele.',
+    KApp.soloMarkSwapped:
+        'Marcar como dia trocado',
+    KApp.soloMarkSwappedHint:
+        'O plano continua com {0} e o calendário mostra a troca. Desmarcado, o plano do dia muda.',
+    KApp.soloBulkCarerLabel:
+        'Quem fica com estes dias',
+    KApp.soloBulkKeep:
+        'Manter como está',
+    KApp.soloBulkMarkSwapped:
+        'Marcar como dias trocados',
+    KApp.soloBulkMarkSwappedHint:
+        'O plano de cada dia continua guardado e o calendário mostra a troca. Desmarcado, o plano dos dias muda.',
     KApp.sheetSwapUnavailablePending:
         '{0} ainda não entrou no aplicativo. Você pode mudar o responsável '
             'planejado; a troca fica disponível quando a conta for criada.',
@@ -3802,6 +3835,22 @@ abstract final class StringsAppEn {
     KApp.famAttached:
         '{0} is on the calendar now. The invitation already sent still stands.',
     KApp.inviteErrNameRequired: 'Enter the name of the person you are adding.',
+    KApp.soloCarerLabel:
+        'Who has this day',
+    KApp.soloCarerHint:
+        'You are the only person with an account in this family, so the change takes effect at once, with no request. When another caregiver joins, changing who has a day will need their answer again.',
+    KApp.soloMarkSwapped:
+        'Mark as a swapped day',
+    KApp.soloMarkSwappedHint:
+        'The plan stays with {0} and the calendar shows the swap. Unmarked, the day\'s plan changes.',
+    KApp.soloBulkCarerLabel:
+        'Who has these days',
+    KApp.soloBulkKeep:
+        'Keep as it is',
+    KApp.soloBulkMarkSwapped:
+        'Mark as swapped days',
+    KApp.soloBulkMarkSwappedHint:
+        'The plan of each day is kept and the calendar shows the swap. Unmarked, the plan of the days changes.',
     KApp.sheetSwapUnavailablePending:
         '{0} has not joined the app yet. You can change the planned parent; '
             'swaps become available once the account is created.',

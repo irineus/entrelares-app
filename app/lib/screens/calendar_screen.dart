@@ -2018,6 +2018,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   List<Member> get _assignableMembers =>
       _members.where((m) => !m.hasLeft && !m.isViewer).toList();
 
+  /// F-137: one caregiver with an account — no request to send, answer or
+  /// undo, so the doors to the workflow stay out of the screen.
+  bool get _soloFamily => isSoloFamily(_memberViews);
+
   /// F-50: I am a Visualizador — the calendar reads, and offers nothing to
   /// write (the server refuses it anyway).
   bool get _iAmViewer => _ownProfile?.isViewer == true;
@@ -2341,6 +2345,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     for (final d in _selectedDays) {
       final row = _selDaysByIso[CareSchedule.isoDate(d)];
       if (row != null &&
+          !_soloFamily &&
           isRevertCandidate(
             scheduleDate: row.scheduleDate,
             scheduledParentId: row.scheduledParentId,
@@ -4135,7 +4140,10 @@ class _CalendarScreenState extends State<CalendarScreen>
               ),
               // U-60: the explicit way to ask — it lands on the day sheet's
               // own request, never around it.
-              if (!_iAmViewer && !_preview && _assignableMembers.length > 1)
+              if (!_iAmViewer &&
+                  !_preview &&
+                  !_soloFamily &&
+                  _assignableMembers.length > 1)
                 PopupMenuItem(
                   key: CalendarScreen.askSwapMenuKey,
                   value: _CalendarAction.askSwap,

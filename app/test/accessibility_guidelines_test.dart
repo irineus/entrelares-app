@@ -933,6 +933,40 @@ void main() {
       await _measure(tester, 'bulk sheet');
     });
 
+    // F-137: the solo family's one question, with the mark on screen, in the
+    // day sheet and over a selection.
+    _scene('solo family: day sheet and bulk sheet', (tester, dark) async {
+      const solo = Member(
+          id: 1,
+          fullName: 'Ana Souza',
+          colorSlot: 1,
+          userId: 'u1',
+          isAdmin: true);
+      const nameOnly =
+          Member(id: 5, fullName: 'Eva Pendente', colorSlot: 3, roleId: 2);
+      final ds = cal.FakeCustodyDataSource(members: [
+        solo,
+        nameOnly
+      ], days: [
+        cal.row(7, cal.dayOfMonth(cal.today.day), 1, actual: 5),
+      ]);
+      await tester.pumpWidget(_calendar(ds, dark: dark));
+      await tester.pumpAndSettle();
+      await cal.openDay(tester, cal.today.day);
+      expect(find.byKey(daySheetMarkSwappedKey), findsOneWidget);
+      await _measure(tester, 'solo day sheet');
+      await tester.tap(find.byTooltip(pt[K.commonClose]));
+      await tester.pumpAndSettle();
+      final f = find.text('${cal.today.day}').last;
+      await tester.ensureVisible(f);
+      await tester.longPress(f);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(pt.format(K.selectionEdit, [1])));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bulkMarkSwapped')), findsOneWidget);
+      await _measure(tester, 'solo bulk sheet');
+    });
+
     _scene('shell around the calendar', (tester, dark) async {
       final ds = _calendarSource();
       final router = GoRouter(

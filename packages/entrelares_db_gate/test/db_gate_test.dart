@@ -99,6 +99,7 @@ import 'suites/swap_eve_reminder.dart';
 import 'suites/handoff_reminder.dart';
 import 'suites/revert_party.dart';
 import 'suites/handoff_party.dart';
+import 'suites/solo_family.dart';
 import 'suites/test_recipient_suppression.dart';
 
 /// **The single entrypoint of the database gate, and why it is single.**
@@ -187,6 +188,7 @@ void main() {
   oauthOnboardingTests(fx);
   claimInvitationTests(fx);
   pendingMemberTests(fx);
+  soloFamilyTests(fx);
   authorshipContextTests(fx);
   adminRpcTests(fx);
   adminOverrideTierTests(fx);

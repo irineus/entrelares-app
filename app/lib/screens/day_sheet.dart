@@ -41,6 +41,10 @@ const daySheetCorrectPlanKey = Key('day-sheet-correct-plan');
 /// around the workflow).
 const daySheetAskSwapKey = Key('day-sheet-ask-swap');
 
+/// F-137: "Marcar como dia trocado" — the solo family keeps the plan and
+/// marks the day, instead of rewriting the plan (the default).
+const daySheetMarkSwappedKey = Key('day-sheet-mark-swapped');
+
 /// F-67 Part A: the relato's text field, and the "Corrigir" of one relato
 /// (suffixed with its id).
 const daySheetReportFieldKey = Key('day-sheet-report-field');
@@ -340,6 +344,9 @@ class _DaySheetState extends State<_DaySheet> {
   bool _showAdminConfirm = false;
   bool _adminConfirmed = false;
 
+  /// F-137: the solo caregiver asked for the swap mark instead of a new plan.
+  bool _markSwapped = false;
+
   /// U-60 (T-103 D10): "Limpar dia" asks first — it deleted at once.
   bool _confirmingClear = false;
 
@@ -523,12 +530,45 @@ class _DaySheetState extends State<_DaySheet> {
       _day != null && _day!.scheduledParentId != 0 &&
       !_bypass;
 
+  /// F-137: I am the family's only caregiver with an account, and the day is
+  /// today or ahead — who has it is one direct question, with no request and
+  /// no admin mode. The database decides the same way at write time.
+  bool get _soloDay =>
+      !_isPast &&
+      widget.myProfile?.isAdmin == true &&
+      widget.myProfile?.isViewer != true &&
+      isSoloFamily(widget.memberViews);
+
+  /// F-137: the one carer the solo question shows as chosen.
+  int? get _soloCarer =>
+      _actualParentId != 0 ? _actualParentId : _scheduledParentId;
+
+  bool get _canMarkSwapped => canMarkSoloSwap(
+      storedScheduledParentId: _day?.scheduledParentId, carerId: _soloCarer);
+
+  /// F-137: the draft's two ids out of the one answer and the mark.
+  void _answerSolo({int? carerId, bool? markSwapped}) {
+    final carer = carerId ?? _soloCarer;
+    if (carer == null) return;
+    setState(() {
+      _markSwapped = markSwapped ?? _markSwapped;
+      final write = soloDayAssignment(
+        storedScheduledParentId: _day?.scheduledParentId,
+        carerId: carer,
+        markSwapped: _markSwapped,
+      );
+      _scheduledParentId = write.scheduledParentId;
+      _actualParentId = write.actualParentId ?? 0;
+    });
+  }
+
   /// F-44: mirrors the save's workflow detection so the message field only
   /// appears when saving will open a swap or revert request (mirror of
   /// `EditorWillOpenWorkflow`).
   bool get _willOpenWorkflow {
     final scheduled = _scheduledParentId;
     if (scheduled == null || scheduled == 0 || _saveBlocked) return false;
+    if (_soloDay) return false; // F-137: nobody to ask
     // F-56: no counterpart, no workflow — the actual-parent controls are not
     // even rendered on that day.
     if (_swapUnavailableForPending) return false;
@@ -611,6 +651,7 @@ class _DaySheetState extends State<_DaySheet> {
     _scheduledParentId =
         (day != null && day.scheduledParentId != 0) ? day.scheduledParentId : null;
     _actualParentId = day?.actualParentId ?? 0;
+    _markSwapped = isApprovedSwapDay(_assignment);
     _notes.text = day?.notes ?? '';
     _swapMessage.clear();
     final handoff = parseTimeOfDay(day?.handoffTime);
@@ -1038,8 +1079,10 @@ class _DaySheetState extends State<_DaySheet> {
       return;
     }
 
-    // S-09: rewriting the planned parent of an assigned day asks first.
-    if (needsAdminScheduleChangeConfirm(
+    // S-09: rewriting the planned parent of an assigned day asks first —
+    // except in a solo family (F-137), where only a deletion does.
+    final solo = _soloDay;
+    if (!solo && needsAdminScheduleChangeConfirm(
       existingScheduledParentId: _day?.scheduledParentId,
       editingScheduledParentId: scheduled,
       alreadyConfirmed: _adminConfirmed,
@@ -1076,7 +1119,8 @@ class _DaySheetState extends State<_DaySheet> {
       final proposed = _actualParentId == 0 ? null : _actualParentId;
 
       // ── Revert branch: undoing an approved swap goes through approval ──
-      if (shouldRequestRevert(
+      // F-137: neither branch exists in a solo family; both write directly.
+      if (!solo && shouldRequestRevert(
         scheduleDate: widget.date,
         currentActualParentId: currentActual,
         newActualParentId: proposed,
@@ -1111,7 +1155,8 @@ class _DaySheetState extends State<_DaySheet> {
       }
 
       // ── Swap branch: an actual-parent change that needs approval ──
-      if (proposed != null &&
+      if (!solo &&
+          proposed != null &&
           shouldTriggerWorkflow(
             scheduleDate: widget.date,
             currentActualParentId: currentActual,
@@ -1366,6 +1411,7 @@ class _DaySheetState extends State<_DaySheet> {
   /// already swapped, with a counterpart who has an account.
   bool get _canAskSwap =>
       !_readOnly &&
+      !_soloDay && // F-137: nobody to ask
       !_isPast &&
       !_isFrozen &&
       _scheduledParentId != null &&
@@ -2095,7 +2141,7 @@ class _DaySheetState extends State<_DaySheet> {
       widgets.add(_banner(l[KApp.offlineWriteBlocked],
           icon: Icons.cloud_off_outlined));
     }
-    if (_bypass && (_isPast || isApprovedSwapDay(assignment))) {
+    if (_bypass && (_isPast || (isApprovedSwapDay(assignment) && !_soloDay))) {
       widgets.add(_banner(l[K.editorAdminOverride],
           icon: Icons.shield_outlined, tone: context.tokens.danger));
       if (_beyondRetroReach) {
@@ -2160,6 +2206,7 @@ class _DaySheetState extends State<_DaySheet> {
       // Owner's validation, 25/09/2026: the cards became the input's frame,
       // title on the border — the same question in less than half the height,
       // so the agenda under the form starts on the first screen.
+      if (_soloDay) ..._soloCarerField(l) else ...[
       if (_showPlannedField) ...[
       AppFieldGroup(
         // U-29: the "(Planejado)" explainer left the label for the ⓘ, as the
@@ -2257,6 +2304,7 @@ class _DaySheetState extends State<_DaySheet> {
         ],
       ),
       ),
+      ],
       const SizedBox(height: Spacing.md),
 
       // ── Day note ──
@@ -2403,6 +2451,45 @@ class _DaySheetState extends State<_DaySheet> {
         ),
       ],
 
+    ];
+  }
+
+  /// F-137: a solo family answers ONE question about a day, and the answer
+  /// rewrites the plan. The mark appears only where there is a plan to keep.
+  List<Widget> _soloCarerField(Localization l) {
+    final ghost = _inactiveViewFor(_soloCarer);
+    return [
+      AppFieldGroup(
+        label: l[KApp.soloCarerLabel],
+        info: l[KApp.soloCarerHint],
+        child: Wrap(
+          key: const ValueKey('solo-carer'),
+          spacing: 8,
+          children: [
+            if (ghost != null)
+              _memberChip(ghost.id,
+                  '${ghost.fullName.split(' ').first} ${l[K.calMemberLeft]}',
+                  selected: true, onSelected: null),
+            for (final m in widget.members)
+              _memberChip(m.id, _chipLabel(m, l),
+                  selected: _soloCarer == m.id,
+                  onSelected: (id) => _answerSolo(carerId: id)),
+          ],
+        ),
+      ),
+      if (_canMarkSwapped)
+        CheckboxListTile(
+          key: daySheetMarkSwappedKey,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _markSwapped,
+          title: Text(l[KApp.soloMarkSwapped]),
+          subtitle: Text(l.format(
+              KApp.soloMarkSwappedHint, [_nameOf(_day?.scheduledParentId)])),
+          onChanged: _saving
+              ? null
+              : (v) => _answerSolo(markSwapped: v ?? false),
+        ),
     ];
   }
 
