@@ -414,7 +414,7 @@ select count(*)                                          as nudged,
 
 ### 4.6-bis-bis The `handoff-reminders` cron (F-122) — nothing to do by hand
 
-Created by `20261216120000_f122_handoff_reminder.sql`: **`handoff-reminders-5min`**,
+Created by `20261216190000_f122_handoff_reminder.sql`: **`handoff-reminders-5min`**,
 `*/5 * * * *`, the job being `SELECT public.handoff_reminders_due();`. Free, and
 OFF until the member chooses ONE moment (`set_handoff_reminder`, kept in
 `notification_prefs.handoff_moment`): the eve at 19:00, the day at 08:00, or
