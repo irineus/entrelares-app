@@ -236,6 +236,33 @@ void main() {
       expect(result.skipped, 0);
     });
 
+    test('F-137: a solo family skips only the past beyond its window', () {
+      final result = bulkEligibleDays(
+        selectedDates: [DateTime(2026, 8, 1), DateTime(2026, 8, 17)],
+        today: _today,
+        adminBypass: true,
+        frozenDates: const [],
+        existingFor: lookup,
+        clearScheduledParent: false,
+        pastReach: (d) => !d.isBefore(DateTime(2026, 8, 10)),
+      );
+      expect(result.eligible, [DateTime(2026, 8, 17)]);
+      expect(result.skipped, 1);
+    });
+
+    test('F-137: a solo family clears its own swap mark', () {
+      final result = bulkEligibleDays(
+        selectedDates: [DateTime(2026, 8, 20)],
+        today: _today,
+        adminBypass: true,
+        frozenDates: const [],
+        existingFor: lookup,
+        clearScheduledParent: true,
+        spareSwapped: false,
+      );
+      expect(result.eligible, [DateTime(2026, 8, 20)]);
+    });
+
     test('frozen days are never eligible — even for admins', () {
       final result = bulkEligibleDays(
         selectedDates: [DateTime(2026, 8, 21)],

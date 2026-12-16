@@ -134,6 +134,10 @@ BulkPrefill bulkPrefill(List<BulkDayFields> selected) {
 /// and when [clearScheduledParent] is on, days holding an approved swap are
 /// also dropped (deleting the row would erase the swap). Every drop counts as
 /// skipped — the summary reports them, never silently.
+///
+/// F-137: a solo family passes [spareSwapped] false (its swap mark is nobody's
+/// deal) and [pastReach], the F-40 window: it has no mode to switch on, so a
+/// past day beyond the window is skipped instead of refused halfway.
 ({List<DateTime> eligible, int skipped}) bulkEligibleDays({
   required Iterable<DateTime> selectedDates,
   required DateTime today,
@@ -141,6 +145,8 @@ BulkPrefill bulkPrefill(List<BulkDayFields> selected) {
   required Iterable<DateTime> frozenDates,
   required BulkDayFields? Function(DateTime) existingFor,
   required bool clearScheduledParent,
+  bool spareSwapped = true,
+  bool Function(DateTime)? pastReach,
 }) {
   final t = DateTime(today.year, today.month, today.day);
   final frozen = {
@@ -150,7 +156,8 @@ BulkPrefill bulkPrefill(List<BulkDayFields> selected) {
   var skipped = 0;
   for (final raw in selectedDates) {
     final date = DateTime(raw.year, raw.month, raw.day);
-    if (!adminBypass && date.isBefore(t)) {
+    if (date.isBefore(t) &&
+        (!adminBypass || !(pastReach?.call(date) ?? true))) {
       skipped++;
       continue;
     }
@@ -160,6 +167,7 @@ BulkPrefill bulkPrefill(List<BulkDayFields> selected) {
     }
     final existing = existingFor(date);
     if (clearScheduledParent &&
+        spareSwapped &&
         existing != null &&
         existing.actualParentId != null &&
         existing.actualParentId != existing.scheduledParentId) {

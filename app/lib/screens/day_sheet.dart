@@ -354,7 +354,11 @@ class _DaySheetState extends State<_DaySheet> {
   /// opened, turned true when the admin accepts the F-67 offer here — the
   /// sheet stays open and carries the action through instead of making the
   /// reader close it, find the shield and come back.
-  late bool _bypass = widget.adminBypass;
+  ///
+  /// F-137: a solo family has no mode to switch on. From today on it is
+  /// simply allowed; a past day opens in its summary, and "Corrigir o
+  /// planejamento" lets it through within the F-40 window.
+  late bool _bypass = _soloDay ? !_isPast : widget.adminBypass;
 
   /// F-67 Part B: the question on screen, and what to do on "Ativar".
   AdminModeAction? _offering;
@@ -530,11 +534,10 @@ class _DaySheetState extends State<_DaySheet> {
       _day != null && _day!.scheduledParentId != 0 &&
       !_bypass;
 
-  /// F-137: I am the family's only caregiver with an account, and the day is
-  /// today or ahead — who has it is one direct question, with no request and
-  /// no admin mode. The database decides the same way at write time.
+  /// F-137: I am the family's only caregiver with an account — who has a day
+  /// is one direct question, with no request and no admin mode. The database
+  /// decides the same way at write time.
   bool get _soloDay =>
-      !_isPast &&
       widget.myProfile?.isAdmin == true &&
       widget.myProfile?.isViewer != true &&
       isSoloFamily(widget.memberViews);
@@ -1903,10 +1906,15 @@ class _DaySheetState extends State<_DaySheet> {
     if (!_readOnly || _pastDayOffer != AdminModeOfferKind.offer) return null;
     return OutlinedButton.icon(
       key: daySheetCorrectPlanKey,
-      icon: const Icon(Icons.shield_outlined),
+      icon: Icon(_soloDay ? Icons.edit_outlined : Icons.shield_outlined),
       label: Text(l[KApp.adminOfferCorrectPlan]),
-      onPressed: () => _ask(
-          AdminModeAction.editPastDay, () => setState(() => _editing = true)),
+      onPressed: _soloDay
+          ? () => setState(() {
+                _bypass = true;
+                _editing = true;
+              })
+          : () => _ask(AdminModeAction.editPastDay,
+              () => setState(() => _editing = true)),
     );
   }
 
@@ -2141,7 +2149,9 @@ class _DaySheetState extends State<_DaySheet> {
       widgets.add(_banner(l[KApp.offlineWriteBlocked],
           icon: Icons.cloud_off_outlined));
     }
-    if (_bypass && (_isPast || (isApprovedSwapDay(assignment) && !_soloDay))) {
+    if (_bypass && _soloDay) {
+      // F-137: no mode was switched on, so there is none to announce.
+    } else if (_bypass && (_isPast || isApprovedSwapDay(assignment))) {
       widgets.add(_banner(l[K.editorAdminOverride],
           icon: Icons.shield_outlined, tone: context.tokens.danger));
       if (_beyondRetroReach) {

@@ -160,6 +160,56 @@ void soloFamilyTests(GateFixture fx) {
       }
     });
 
+    test('clearing and replacing a range take the marked day too; with two '
+        'live caregivers a swapped day is still spared', () async {
+      final solo = await fx.createSoloFounder('f137c');
+      final other = await addPending(solo.client, 'E2E F137 Limpa');
+      final date = fx.nextFutureDate();
+      final iso = isoDate(date);
+      final day = await seedDay(solo.client, date, solo.profile.id);
+      await mark(solo.client, day.id, other);
+
+      final replaced =
+          await solo.client.rpc<dynamic>('replace_schedule_range', params: {
+        'p_from': iso,
+        'p_to': iso,
+        'p_days': [
+          {'schedule_date': iso, 'scheduled_parent_id': other}
+        ],
+      }) as Map;
+      expect((replaced['deleted'], replaced['kept_swap'], replaced['inserted']),
+          (1, 0, 1));
+      final rows = await solo.client
+          .from('care_schedules')
+          .select()
+          .eq('schedule_date', iso);
+      final fresh = CareSchedule.fromJson(rows.single);
+      expect(fresh.scheduledParentId, other);
+      expect(fresh.actualParentId, isNull);
+
+      await mark(solo.client, fresh.id, solo.profile.id);
+      final cleared = await solo.client.rpc<dynamic>('clear_schedule_range',
+          params: {'p_from': iso, 'p_to': iso}) as Map;
+      expect((cleared['deleted'], cleared['kept_swap']), (1, 0));
+
+      // The control: the same day in a two-caregiver family is a deal.
+      final fam = await fx.createFamily('f137-kept');
+      final agreed = CareSchedule.fromJson((await fx.service
+              .from('care_schedules')
+              .insert({
+            'schedule_date': iso,
+            'scheduled_parent_id': fam.adminProfile.id,
+            'actual_parent_id': fam.memberProfile.id,
+            'family_id': fam.adminProfile.familyId,
+          }).select())
+          .single);
+      final kept = await fam.admin.rpc<dynamic>('clear_schedule_range',
+          params: {'p_from': iso, 'p_to': iso}) as Map;
+      expect((kept['deleted'], kept['kept_swap']), (0, 1));
+      expect((await readDayById(fam.admin, agreed.id)).actualParentId,
+          fam.memberProfile.id);
+    });
+
     test('two live caregivers keep the workflow; a departure leaves the one '
         'who stayed solo, and the one who left writes nothing', () async {
       final fam = await fx.createFamily('f137-two');

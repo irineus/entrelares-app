@@ -1165,7 +1165,11 @@ class _FamilyScreenState extends State<FamilyScreen> with RouteAware {
             const SizedBox(height: 24),
             if (_children != null) _childrenRow(l, _children!),
             if (widget.onOpenPlan != null) _planRow(l),
-            if (_isAdmin && widget.onOpenAdminMode != null) _adminModeRow(l),
+            // F-137: a solo family has nothing the mode would unlock.
+            if (_isAdmin &&
+                widget.onOpenAdminMode != null &&
+                !isSoloFamily(_members.map((m) => m.toView())))
+              _adminModeRow(l),
             if (_deletion == null &&
                 widget.onOpenDeletion != null &&
                 FamilyLifecycleRules.canRequestFamilyDeletion(
