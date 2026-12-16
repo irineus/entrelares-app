@@ -136,6 +136,9 @@ class _BulkSheetState extends State<_BulkSheet> {
   bool _clearHandoff = false;
   bool _clearActual = false;
 
+  /// F-137: solo family — keep each day's plan and mark it as swapped.
+  bool _markSwapped = false;
+
   bool _saving = false;
   bool _showDeleteAllConfirm = false;
 
@@ -158,6 +161,38 @@ class _BulkSheetState extends State<_BulkSheet> {
     final row = _existingRow(date);
     return row == null ? null : _fields(row);
   }
+
+  /// F-137: I am the family's only caregiver with an account: the batch asks
+  /// one question ("who has these days?", held in [_scheduledParentId], 0 =
+  /// keep each day as it is) and writes it directly.
+  late final bool _solo = widget.myProfile?.isAdmin == true &&
+      widget.myProfile?.isViewer != true &&
+      isSoloFamily([for (final m in widget.allProfiles) m.toView()]);
+
+  /// F-137: what the solo answer writes on one day; null when the answer is
+  /// "keep" and the day has nothing to keep.
+  ({int scheduledParentId, int? actualParentId})? _soloAssignment(
+      BulkDayFields? existing) {
+    if (_scheduledParentId != 0) {
+      return soloDayAssignment(
+        storedScheduledParentId: existing?.scheduledParentId,
+        carerId: _scheduledParentId,
+        markSwapped: _markSwapped,
+      );
+    }
+    if (existing == null || existing.scheduledParentId == 0) return null;
+    return (
+      scheduledParentId: existing.scheduledParentId,
+      actualParentId: existing.actualParentId,
+    );
+  }
+
+  /// F-137: some selected day, today or ahead, has a plan the mark would keep.
+  bool get _canMarkSwapped => widget.selectedDays.any((d) =>
+      !isDayInPast(d, widget.today) &&
+      canMarkSoloSwap(
+          storedScheduledParentId: _existingFor(d)?.scheduledParentId,
+          carerId: _scheduledParentId));
 
   /// S-09: assigned days in the selection — the bulk choice will not touch
   /// their planned parent for non-admins (the lock hint).
@@ -196,6 +231,7 @@ class _BulkSheetState extends State<_BulkSheet> {
       return true;
     }
     return widget.selectedDays.any((d) =>
+        !_solo && // F-137: a solo family needs no mode from today on
         !isDayInPast(d, widget.today) &&
         (_existingFor(d)?.scheduledParentId ?? 0) != 0);
   }
@@ -236,8 +272,28 @@ class _BulkSheetState extends State<_BulkSheet> {
       for (final d in widget.selectedDays)
         if (_existingFor(d) != null) _existingFor(d)!,
     ]);
-    _scheduledParentId = prefill.scheduledParentId;
-    _actualParentId = prefill.actualParentId;
+    if (_solo) {
+      // F-137: whoever has EVERY planned day of the selection, in the same
+      // way (as planned, or marked as swapped). A mixed selection starts at
+      // "keep", so a save that only touches the time rewrites no plan.
+      final states = {
+        for (final d in widget.selectedDays)
+          if (_existingFor(d) case final BulkDayFields f
+              when f.scheduledParentId != 0)
+            (
+              carer: f.actualParentId ?? f.scheduledParentId,
+              swapped: f.actualParentId != null &&
+                  f.actualParentId != f.scheduledParentId,
+            ),
+      };
+      if (states.length == 1) {
+        _scheduledParentId = states.single.carer;
+        _markSwapped = states.single.swapped;
+      }
+    } else {
+      _scheduledParentId = prefill.scheduledParentId;
+      _actualParentId = prefill.actualParentId;
+    }
     _notes = TextEditingController(text: prefill.notes ?? '');
     _swapMessage = TextEditingController();
     _handoff = prefill.handoffHour < 0
@@ -270,6 +326,10 @@ class _BulkSheetState extends State<_BulkSheet> {
   /// lands — used for transitions when the previous day is in the selection.
   int _effectiveAfterBulk(DateTime d) {
     final existing = _existingFor(d);
+    if (_solo) {
+      final write = _soloAssignment(existing);
+      return write?.actualParentId ?? write?.scheduledParentId ?? 0;
+    }
     final actual = bulkProposedActual(
       bulkActualParentId: _actualParentId,
       clearActual: _clearActual,
@@ -370,7 +430,9 @@ class _BulkSheetState extends State<_BulkSheet> {
         return;
       }
 
-      if (_scheduledParentId == 0) {
+      if (_scheduledParentId == 0 &&
+          (!_solo ||
+              finalDays.every((d) => _soloAssignment(_existingFor(d)) == null))) {
         setState(() {
           _saving = false;
           _error = l[K.bulkErrPickScheduled];
@@ -380,7 +442,8 @@ class _BulkSheetState extends State<_BulkSheet> {
 
       // S-09: only admin mode may rewrite the planned parent of assigned
       // days, and only after an explicit confirmation.
-      final overwriteCount = bulkOverwriteCount(
+      // F-137: a solo family is asked only before a deletion.
+      final overwriteCount = _solo ? 0 : bulkOverwriteCount(
         days: finalDays,
         existingFor: _existingFor,
         bulkScheduledParentId: _scheduledParentId,
@@ -419,19 +482,27 @@ class _BulkSheetState extends State<_BulkSheet> {
         final existingRow = _existingRow(date);
         final existing = existingRow == null ? null : _fields(existingRow);
 
-        final dayScheduled = bulkDayScheduled(
-          overwriteScheduled: _bypass,
-          existing: existing,
-          bulkScheduledParentId: _scheduledParentId,
-        );
-        if (dayScheduled != _scheduledParentId) scheduledKept++;
+        final soloWrite = _solo ? _soloAssignment(existing) : null;
+        if (_solo && soloWrite == null) {
+          skipped++; // "keep as it is" over a day with no plan
+          continue;
+        }
+        final dayScheduled = soloWrite?.scheduledParentId ??
+            bulkDayScheduled(
+              overwriteScheduled: _bypass,
+              existing: existing,
+              bulkScheduledParentId: _scheduledParentId,
+            );
+        if (!_solo && dayScheduled != _scheduledParentId) scheduledKept++;
 
         // The actual parent this bulk edit would end up applying to the day.
-        final proposedActual = bulkProposedActual(
-          bulkActualParentId: _actualParentId,
-          clearActual: _clearActual,
-          existingActualParentId: existing?.actualParentId,
-        );
+        final proposedActual = soloWrite != null
+            ? soloWrite.actualParentId
+            : bulkProposedActual(
+                bulkActualParentId: _actualParentId,
+                clearActual: _clearActual,
+                existingActualParentId: existing?.actualParentId,
+              );
 
         // T-27: like the wizard, a bulk-set handoff lands only on TRANSITION
         // days; the others get null (and the summary says where it landed).
@@ -464,7 +535,9 @@ class _BulkSheetState extends State<_BulkSheet> {
         // ── Case 1 — an actual-parent change that needs approval: write the
         //    base schedule (scheduled + notes) and defer the actual change to
         //    a pending swap request, mirroring the single-day editor ──
-        if (_actualParentId != 0 &&
+        // F-137: a solo family has neither case; everything is Case 3.
+        if (!_solo &&
+            _actualParentId != 0 &&
             shouldTriggerWorkflow(
               scheduleDate: date,
               currentActualParentId: existing?.actualParentId,
@@ -532,7 +605,7 @@ class _BulkSheetState extends State<_BulkSheet> {
 
         // ── Case 2 — undoing an already-approved swap needs the revert
         //    workflow (F-47: a batch keeps every day's current observation) ──
-        if (shouldRequestRevert(
+        if (!_solo && shouldRequestRevert(
           scheduleDate: date,
           currentActualParentId: existing?.actualParentId,
           newActualParentId: proposedActual,
@@ -576,8 +649,9 @@ class _BulkSheetState extends State<_BulkSheet> {
         final proposed = bulkComposeDay(
           existing: existing,
           dayScheduled: dayScheduled,
-          bulkActualParentId: _actualParentId,
-          clearActual: _clearActual,
+          bulkActualParentId:
+              _solo ? (proposedActual ?? 0) : _actualParentId,
+          clearActual: _solo ? proposedActual == null : _clearActual,
           bulkNotes: notesText.isEmpty ? null : notesText,
           clearNotes: _clearNotes && !widget.settings.childAgendaEnabled,
           bulkHour: _handoff?.hour ?? -1,
@@ -664,7 +738,7 @@ class _BulkSheetState extends State<_BulkSheet> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context).l;
     final count = widget.selectedDays.length;
-    final fieldsEnabled = _scheduledParentId != 0 && !_saving;
+    final fieldsEnabled = (_solo || _scheduledParentId != 0) && !_saving;
     // U-28 QA: same frame as every other sheet — capped height so a strip of
     // calendar stays visible and tappable, and the action row pinned rather
     // than sitting at the end of a long form.
@@ -682,7 +756,7 @@ class _BulkSheetState extends State<_BulkSheet> {
             )
           : _confirmation(l),
       primaryLabel: l[K.commonSave],
-      onPrimary: _scheduledParentId == 0 ? null : _save,
+      onPrimary: _scheduledParentId == 0 && !_solo ? null : _save,
       secondaryLabel: l[K.commonCancel],
       onSecondary: () => Navigator.of(context).pop(),
       busy: _saving,
@@ -731,6 +805,7 @@ class _BulkSheetState extends State<_BulkSheet> {
                 // and bordered form fields.
                 //
                 // ── Planned parent ──
+                if (_solo) _soloCarerCard(l) else ...[
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -828,6 +903,7 @@ class _BulkSheetState extends State<_BulkSheet> {
                     ],
                   ),
                 ),
+                ],
                 const SizedBox(height: Spacing.sm),
 
                 // ── Handoff time and the day note, one card (day-sheet
@@ -903,7 +979,7 @@ class _BulkSheetState extends State<_BulkSheet> {
 
                 // ── F-44: shown only when the batch can open swap/revert
                 //    requests; one message rides every request it creates ──
-                if (_actualParentId != 0 || _clearActual) ...[
+                if (!_solo && (_actualParentId != 0 || _clearActual)) ...[
                   const SizedBox(height: Spacing.sm),
                   AppCard(
                     child: AppTextField(
@@ -928,6 +1004,47 @@ class _BulkSheetState extends State<_BulkSheet> {
       ],
     );
   }
+
+  /// F-137: the solo family's one question over the selection, and the mark.
+  Widget _soloCarerCard(Localization l) => AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppFieldLabel(l[KApp.soloBulkCarerLabel],
+                info: l[KApp.soloCarerHint]),
+            DropdownButtonFormField<int>(
+              key: const Key('bulkSoloCarer'),
+              isExpanded: true,
+              decoration: const InputDecoration(),
+              initialValue: _scheduledParentId,
+              items: [
+                DropdownMenuItem(
+                    value: 0,
+                    child: Text(_assignedCount > 0
+                        ? l[KApp.soloBulkKeep]
+                        : l[K.editorSelectPlaceholder])),
+                for (final m in widget.activeMembers)
+                  DropdownMenuItem(value: m.id, child: Text(m.fullName)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (v) => setState(() => _scheduledParentId = v ?? 0),
+            ),
+            if (_canMarkSwapped)
+              CheckboxListTile(
+                key: const Key('bulkMarkSwapped'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _markSwapped,
+                title: Text(l[KApp.soloBulkMarkSwapped]),
+                subtitle: Text(l[KApp.soloBulkMarkSwappedHint]),
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _markSwapped = v ?? false),
+              ),
+          ],
+        ),
+      );
 
   /// U-38: the two questions this sheet asks before it writes — clearing the
   /// selected days, and overwriting planned parents (S-09).
