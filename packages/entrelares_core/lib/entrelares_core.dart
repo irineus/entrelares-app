@@ -69,6 +69,7 @@ export 'src/pending_preview_rules.dart';
 export 'src/pending_summary_rules.dart';
 export 'src/approve_all_rules.dart';
 export 'src/plan_end_rules.dart';
+export 'src/plan_hole_rules.dart';
 export 'src/policy_versions.dart';
 export 'src/push_enrollment.dart';
 export 'src/push_nudge_rules.dart';

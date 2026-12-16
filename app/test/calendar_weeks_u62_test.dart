@@ -142,11 +142,14 @@ void main() {
   });
 
   /// A plan with a transition and no handoff time on it (the handoff nudge's
-  /// case), today and the days around it.
+  /// case), today and the days around it. Contiguous on purpose: since U-76
+  /// an empty day between two planned ones is a hole with its own strip.
   List<CareSchedule> plan() => [
         row(1, today.subtract(const Duration(days: 1)), 1),
         row(2, today, 2),
         row(3, today.add(const Duration(days: 1)), 1),
+        row(5, today.add(const Duration(days: 2)), 1),
+        row(6, today.add(const Duration(days: 3)), 1),
         row(4, today.add(const Duration(days: 4)), 2),
       ];
 

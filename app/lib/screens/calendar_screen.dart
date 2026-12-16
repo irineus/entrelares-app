@@ -40,6 +40,7 @@ import 'frozen_day_sheet.dart';
 import 'quick_swap_sheet.dart';
 import 'resolve_sheet.dart';
 import '../services/handoff_nudge_prefs.dart';
+import '../services/plan_hole_prefs.dart';
 import '../services/onboarding_service.dart';
 import '../services/push_service.dart';
 import '../services/push_today_prefs.dart';
@@ -152,6 +153,10 @@ class CalendarScreen extends StatefulWidget {
   /// device. Null (tests, hosts without storage) keeps it for the session.
   final HandoffNudgePrefs? handoffNudgePrefs;
 
+  /// U-76: where the hole strip's dismissals are kept on this device. Null
+  /// (tests, hosts without storage) keeps the dismissal for the session.
+  final PlanHolePrefs? planHolePrefs;
+
   /// F-70: the plan-end notification's "Planejar os próximos meses" lands
   /// here with the day the wizard should open on. A notifier and not a route
   /// argument: this screen's State outlives the navigation inside the shell
@@ -197,6 +202,7 @@ class CalendarScreen extends StatefulWidget {
 
   /// F-70: the plan-end strip, for tests.
   static const planEndStripKey = Key('plan-end-strip');
+  static const planHoleStripKey = Key('plan-hole-strip');
 
   /// F-59: the *Ativar notificações* strip, for tests.
   static const pushTodayKey = Key('push-today');
@@ -245,6 +251,7 @@ class CalendarScreen extends StatefulWidget {
       this.onOpenChat,
       this.onOpenMember,
       this.handoffNudgePrefs,
+      this.planHolePrefs,
       this.push,
       this.installFacts,
       this.pushTodayPrefs,
@@ -293,6 +300,10 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// U-55: the strip was sent away in THIS session (the prefs keep it for
   /// good; this covers a host without them and the frame before the write).
   bool _handoffNudgeDismissed = false;
+
+  /// U-76: the hole strip was sent away in THIS session (the prefs keep the
+  /// U-54 rhythm across openings).
+  bool _planHoleDismissed = false;
 
   /// F-59: what the server said about this account's push, and the strip's
   /// dismissal in THIS session (the prefs keep the rhythm across openings).
@@ -1664,6 +1675,9 @@ class _CalendarScreenState extends State<CalendarScreen>
     if (_showPushToday) return _SystemStrip.pushToday;
     if (_showChecklist) return _SystemStrip.checklist;
     if (_showHandoffNudge) return _SystemStrip.handoffNudge;
+    // U-76: a hole in the middle of the plan. Before the plan's end: it has
+    // a ✕ (U-54's rhythm), and the plan-end strip has none.
+    if (_planHole != null) return _SystemStrip.planHole;
     // U-62: the plan's end is a STATE, but it is also a push + in-app notice
     // (F-70, D-30/D-7/ended), so it takes its turn in the one slot rather
     // than a second row over the month. LAST: it has no ✕ and stays until the
@@ -2454,6 +2468,97 @@ class _CalendarScreenState extends State<CalendarScreen>
     if (summary == null || !mounted) return;
     showAppSnack(context, summary);
     _load(silent: true);
+  }
+
+  // ── U-76: a hole in the middle of the plan ───────────────────────────────
+
+  /// The nearest hole (`PlanHoleRules.first`, core) over what the load already
+  /// holds — `[today, today + 91]` in every lane plus yesterday — so it costs
+  /// no query. Every caregiver sees it (any member may plan an empty day, as
+  /// with F-70's strip); never a viewer. Quiet on U-54's rhythm once the
+  /// reader sent it away (owner, 16/12/2026).
+  PlanHole? get _planHole {
+    final familyId = _ownProfile?.familyId;
+    if (familyId == null || _loading || _iAmViewer || _planHoleDismissed) {
+      return null;
+    }
+    final prefs = widget.planHolePrefs;
+    if (prefs != null &&
+        InstallHintRules.isQuiet(prefs.read(familyId), DateTime.now())) {
+      return null;
+    }
+    final perChild = _perChild;
+    final yesterday = perChild
+        ? _yesterdayRows
+        : [?_yesterdayRow];
+    return PlanHoleRules.first(
+      planned: [
+        for (final d in [...yesterday, ..._upcomingRows])
+          PlanHoleDay(date: d.scheduleDate, childId: d.childId),
+      ],
+      lanes: perChild ? [for (final c in _children) c.id] : const [null],
+      today: _today,
+      knownUntil: DateTime(
+          _today.year, _today.month, _today.day + nextHandoffWindowDays + 1),
+    );
+  }
+
+  Widget _planHoleStrip(Localization l, PlanHole hole) {
+    final sentence = hole.days == 1
+        ? l.format(KApp.calPlanHoleOne, [l.formatDateShort(hole.from)])
+        : l.format(KApp.calPlanHoleMany, [
+            '${hole.days}',
+            l.formatDateShort(hole.from),
+            l.formatDateShort(hole.to),
+          ]);
+    final child = _perChild ? _childName(hole.childId) : null;
+    return _oneRowStrip(
+      key: CalendarScreen.planHoleStripKey,
+      icon: Icons.event_busy_outlined,
+      message: child == null
+          ? sentence
+          : l.format(KApp.calPlanHoleChild, [child, sentence]),
+      actionLabel: l[KApp.calPlanEndAction],
+      onAction: () => _openPlanHole(hole),
+      onDismiss: _dismissPlanHole,
+      dismissTooltip: l[KApp.calPlanHoleDismiss],
+    );
+  }
+
+  void _dismissPlanHole() {
+    final familyId = _ownProfile?.familyId;
+    setState(() => _planHoleDismissed = true);
+    if (familyId != null) {
+      unawaited(widget.planHolePrefs?.dismiss(familyId, DateTime.now()));
+    }
+  }
+
+  /// Owner, 16/12/2026: the bulk editor with the hole's days already chosen
+  /// — whoever covers them is picked once, and the rhythm of the plan around
+  /// the hole is never touched (the wizard would plan months from there).
+  /// Every day of a hole is empty, so the editor writes them directly; in a
+  /// per-child plan the hole's lane is put on screen first.
+  Future<void> _openPlanHole(PlanHole hole) async {
+    if (_refuseWriteOffline()) return;
+    if (_perChild && hole.childId != _lane) _selectLane(hole.childId);
+    final summary = await showBulkSheet(
+      context: context,
+      selectedDays: hole.dates.toSet(),
+      daysByIso: const {},
+      activeMembers: _assignableMembers,
+      today: _today,
+      dataSource: widget.dataSource,
+      adminBypass: _adminBypass,
+      adminOffer: _adminOfferer,
+      isPremium: _isPremiumForGate,
+      settings: _settings,
+      myProfile: _ownProfile,
+      allProfiles: _members,
+      childId: _perChild ? hole.childId : null,
+    );
+    if (summary == null || !mounted) return;
+    _load(silent: true);
+    showAppSnack(context, summary);
   }
 
   // ── F-59: a device without push, now that most notices left e-mail ────────
@@ -4117,6 +4222,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           if (strip == _SystemStrip.pushToday) _pushToday(l),
           if (strip == _SystemStrip.handoffNudge) _handoffNudge(l),
           if (strip == _SystemStrip.planEnd) _planEndStrip(l, _planEndKind!),
+          if (strip == _SystemStrip.planHole) _planHoleStrip(l, _planHole!),
           // U-62: a viewer's standing note is ONE tinted row (the F-59 strip's
           // shape, no button) — the AppBanner took ~70 dp of a 360 dp phone
           // for a sentence the reader sees on every opening.
@@ -5510,7 +5616,7 @@ class _SplitColumns extends StatelessWidget {
 }
 
 /// Owner's QA of 3.1.10 — the system strips the calendar queues, in order.
-enum _SystemStrip { pushToday, checklist, planEnd, handoffNudge }
+enum _SystemStrip { pushToday, checklist, planEnd, handoffNudge, planHole }
 
 /// T-106: one month's own reads, as the cache keeps them.
 class _MonthData {
