@@ -637,6 +637,14 @@ abstract final class KApp {
   /// The plan-end strip's action (owner, 29/09/2026): one word, so the
   /// strip is one line above the month.
   static const String calPlanEndAction = 'app.cal.planEndAction';
+
+  /// U-76: a hole in the middle of the plan — `{0}` is the count, `{1}` and
+  /// `{2}` the first and last day (`formatDateShort`); the one-day sentence
+  /// takes only the day. With a per-child plan the child prefixes it.
+  static const String calPlanHoleMany = 'app.cal.planHoleMany';
+  static const String calPlanHoleOne = 'app.cal.planHoleOne';
+  static const String calPlanHoleChild = 'app.cal.planHoleChild';
+  static const String calPlanHoleDismiss = 'app.cal.planHoleDismiss';
   static const String calLanePickFirst = 'app.cal.lanePickFirst';
   static const String calLaneEditDay = 'app.cal.laneEditDay';
   static const String calLanePending = 'app.cal.lanePending';
@@ -1709,6 +1717,10 @@ abstract final class KApp {
     calLaneAll,
     calLaneAllShort,
     calPlanEndAction,
+    calPlanHoleMany,
+    calPlanHoleOne,
+    calPlanHoleChild,
+    calPlanHoleDismiss,
     calLanePickFirst,
     calLaneEditDay,
     calLanePending,
@@ -2865,6 +2877,10 @@ abstract final class StringsAppPtBr {
     KApp.calLaneAll: 'Todas as crianças',
     KApp.calLaneAllShort: 'Todas',
     KApp.calPlanEndAction: 'Planejar',
+    KApp.calPlanHoleMany: '{0} dias sem responsável entre {1} e {2}',
+    KApp.calPlanHoleOne: 'Dia {0} sem responsável',
+    KApp.calPlanHoleChild: '{0}: {1}',
+    KApp.calPlanHoleDismiss: 'Lembrar depois',
     KApp.calLanePickFirst: 'Escolha uma criança acima para editar.',
     KApp.calLaneEditDay: 'Editar o dia de {0}',
     KApp.calLanePending: 'Pedido de troca pendente neste dia.',
@@ -4015,6 +4031,10 @@ abstract final class StringsAppEn {
     KApp.calLaneAll: 'All children',
     KApp.calLaneAllShort: 'All',
     KApp.calPlanEndAction: 'Plan',
+    KApp.calPlanHoleMany: '{0} days with nobody between {1} and {2}',
+    KApp.calPlanHoleOne: 'Nobody on {0}',
+    KApp.calPlanHoleChild: '{0}: {1}',
+    KApp.calPlanHoleDismiss: 'Remind me later',
     KApp.calLanePickFirst: 'Choose a child above to edit.',
     KApp.calLaneEditDay: 'Edit {0}\'s day',
     KApp.calLanePending: 'A swap request is pending on this day.',
