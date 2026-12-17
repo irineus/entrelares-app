@@ -130,6 +130,11 @@ void viewerTests(GateFixture fx) {
           () => viewer.rpc<dynamic>('set_handoff_reminder',
               params: {'p_moment': 'eve'}),
           contains: 'é de quem cuida');
+      // F-134: but their phone is their own.
+      await viewer.rpc<dynamic>('set_push_category',
+          params: {'p_category': 'notices', 'p_on': true});
+      expect((await viewer.rpc<dynamic>('my_push_prefs') as Map)['quiet_on'],
+          isTrue);
     });
 
     test('a viewer is never on a day, and never a swap party', () async {

@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { secretKey } from "../_shared/keys.ts";
 import { isSecretKeyCaller } from "../_shared/auth.ts";
 import { resolveLang } from "../_shared/i18n.ts";
-import { PUSH_TYPES, type PushParams, renderPush } from "../_shared/push.ts";
+import { PUSH_TYPES, type PushParams, renderHeld, renderPush } from "../_shared/push.ts";
 import { fcmConfigured, type PushTarget, sendToTargets } from "../_shared/fcm.ts";
 
 // F-09 — the push dispatcher.
@@ -28,6 +28,10 @@ import { fcmConfigured, type PushTarget, sendToTargets } from "../_shared/fcm.ts
 
 interface Payload {
   notification_id?: number;
+  /// F-134: how many pushes waited for this reader's quiet hours to end. Above
+  /// one, the phone rings once with the count and `notification_id` is only the
+  /// newest of them — it says whose phone.
+  held?: number;
 }
 
 interface NotificationRow {
@@ -97,7 +101,8 @@ serve(async (req: Request) => {
       .maybeSingle<{ language_effective: string | null }>();
 
     const lang = resolveLang(profile?.language_effective);
-    const copy = renderPush(lang, row.type, row.params);
+    const held = Number.isInteger(payload.held) && payload.held! > 1 ? payload.held! : 0;
+    const copy = held > 0 ? renderHeld(lang, held) : renderPush(lang, row.type, row.params);
     if (copy === null) {
       console.warn(
         `[send-push-notification] unrenderable payload — notification ${row.id}, type ${row.type}`,
@@ -120,7 +125,9 @@ serve(async (req: Request) => {
     );
     if (targets.length === 0) return json({ skipped: "no registered device" });
 
-    const results = await sendToTargets(targets, copy, {
+    // F-134: a count is about no single row. A type the routing does not know
+    // opens "Todas" on both channels, where everything held is listed.
+    const results = await sendToTargets(targets, copy, held > 0 ? { type: "held" } : {
       // What the tap needs to land somewhere useful. Values only — the client
       // routes from these, it never renders them.
       notificationId: String(row.id),

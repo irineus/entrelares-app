@@ -119,7 +119,7 @@ chores that are not backlog items.
 ## Build & test
 ```
 cd packages/entrelares_core && fvm dart analyze --fatal-infos && fvm dart test
-# Nesse lane moram os quinze ESPELHOS (test/mirrors/, T-56 + F-09 + T-62 + S-21 + F-60 + F-68 + T-78 + F-76 + F-08 + T-109 + S-17 + F-122): rótulos
+# Nesse lane moram os dezesseis ESPELHOS (test/mirrors/, T-56 + F-09 + T-62 + S-21 + F-60 + F-68 + T-78 + F-76 + F-08 + T-109 + S-17 + F-122 + F-134): rótulos
 # de papel em inglês, formato de data dos e-mails, a chave `lang` do redirect de reset,
 # a cobertura de `params` de todo writer de notificação, o catálogo de push
 # (F-09: o texto do push é montado no servidor, então `_shared/push.ts` duplica de
@@ -166,12 +166,15 @@ cd packages/entrelares_core && fvm dart analyze --fatal-infos && fvm dart test
 # (F-122, 16/12/2026: os cinco valores do CHECK de `notification_prefs.handoff_moment`, as horas
 # — 19:00 na véspera, 08:00 no dia, o piso das 07:00 — e a regra de quando cada um vence moram
 # em `handoff_reminder_due_at`; `HandoffReminderRules` as repete porque a tela as PROMETE antes
-# de o servidor cumprir, e uma hora mudada num lado só vira promessa falsa sem erro nenhum).
+# de o servidor cumprir, e uma hora mudada num lado só vira promessa falsa sem erro nenhum),
+# e as categorias do push (F-134, 17/12/2026: `push_category` dá uma categoria a todo tipo que o
+# dispatcher empurra, e `PushCategory` é o interruptor de cada uma na tela; tipo novo fora do
+# CASE seria um push que ninguém consegue desligar — só `family_deletion` fica sem, de propósito).
 # Cinco leem
 # supabase/functions/_shared/i18n.ts e supabase/migrations — as duplicações que
 # existem de propósito porque Deno não chama Dart; o sexto lê um service worker, o
 # sétimo uma Edge Function, o oitavo um catálogo de e-mail ao lado de uma migração e o
-# nono uma Edge Function ao lado de uma migração, o décimo e o décimo primeiro uma migração só e o décimo segundo e o décimo terceiro uma migração ao lado de uma Edge Function, o décimo quarto um script de deploy ao lado da config da stack local e o décimo quinto uma migração só,
+# nono uma Edge Function ao lado de uma migração, o décimo e o décimo primeiro uma migração só e o décimo segundo e o décimo terceiro uma migração ao lado de uma Edge Function, o décimo quarto um script de deploy ao lado da config da stack local e o décimo quinto e o décimo sexto uma migração só,
 # pela mesma razão em outras linguagens. Um espelho que
 # ninguém confere apodrece calado, e é o lane mais barato do run.
 # Também no lane core, desde o T-78 (23/09/2026), analytics_catalog_test: todo evento que o

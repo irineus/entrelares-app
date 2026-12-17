@@ -67,6 +67,7 @@ import 'package:entrelares_app/screens/home_shell.dart';
 import 'package:entrelares_app/screens/login_screen.dart';
 import 'package:entrelares_app/screens/notifications_screen.dart';
 import 'package:entrelares_app/screens/profile_screen.dart';
+import 'package:entrelares_app/screens/push_prefs_sheet.dart';
 import 'package:entrelares_app/screens/register_screen.dart';
 import 'package:entrelares_app/screens/reports_audit_tab.dart';
 import 'package:entrelares_app/screens/reports_pdf_tab.dart';
@@ -1451,6 +1452,41 @@ void main() {
       await tester.scrollUntilVisible(find.text(pt[KApp.helpTitle]), 200.0);
       await tester.pumpAndSettle();
       await _measure(tester, 'profile, help row');
+    });
+
+    // F-134: the push preferences with every module on. The scene is taller
+    // than the phone so the whole sheet is measured at once: a switch cut by
+    // the edge of a scroll reads as a 16 dp target, which it is not.
+    _scene('push preferences', (tester, dark) async {
+      const tall = Size(360, 1800);
+      await tester.binding.setSurfaceSize(tall);
+      tester.view.physicalSize = tall;
+      final ds = prof.source()
+        ..publicSettings = const {
+          'feature.child_agenda': 'true',
+          'feature.expenses': 'true',
+          'feature.chat': 'true',
+        };
+      await tester.pumpWidget(_host(
+          Builder(
+              builder: (context) => Scaffold(
+                    body: Center(
+                      child: TextButton(
+                        onPressed: () => showPushPrefsSheet(
+                            context: context, dataSource: ds, isViewer: false),
+                        child: const Text('open'),
+                      ),
+                    ),
+                  )),
+          dark: dark));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('push-pref-quiet-to')).hitTestable(),
+          findsOneWidget);
+      await _measure(tester, 'push preferences sheet');
+      await tester.tap(find.byKey(const Key('push-pref-swaps')));
+      await tester.pumpAndSettle();
+      await _measure(tester, 'push preferences sheet, swaps off');
     });
 
     // F-68: "Ajuda e contato", signed out (the heavier variant: it has the

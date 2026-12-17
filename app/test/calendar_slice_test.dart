@@ -1653,6 +1653,40 @@ class FakeCustodyDataSource implements CustodyDataSource {
     handoffMoment = moment;
   }
 
+  /// F-134: the stored choices, every write as a readable line, and failures
+  /// to raise. The Conversa and the handoff come from their own fields above.
+  PushPrefs pushPrefs = const PushPrefs();
+  final pushPrefWrites = <String>[];
+  Object? throwOnPushPrefsRead;
+  Object? throwOnPushPrefsWrite;
+
+  @override
+  Future<PushPrefs> fetchPushPrefs() async {
+    if (throwOnPushPrefsRead case final error?) throw error;
+    return pushPrefs
+        .withChatMuted(chatPushMuted)
+        .withHandoffMoment(handoffMoment);
+  }
+
+  @override
+  Future<void> setPushCategory(PushCategory category,
+      {required bool on}) async {
+    if (throwOnPushPrefsWrite case final error?) throw error;
+    pushPrefWrites.add('${category.wire}:$on');
+    pushPrefs = pushPrefs.withCategory(category, on: on);
+  }
+
+  @override
+  Future<void> setQuietHours(
+      {required bool on,
+      required QuietTime from,
+      required QuietTime to}) async {
+    if (throwOnPushPrefsWrite case final error?) throw error;
+    pushPrefWrites.add('quiet:$on '
+        '${PushPrefs.wireTime(from)}-${PushPrefs.wireTime(to)}');
+    pushPrefs = pushPrefs.withQuiet(on: on, from: from, to: to);
+  }
+
   /// S-27: the Conversa push preview switch.
   bool chatPushPreview = false;
 

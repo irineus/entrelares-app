@@ -107,6 +107,9 @@ const _appHasItsOwnPhrase = <String>{
 const _pushOnly = <String>{
   // S-27: the Conversa push without the text — the in-app row keeps it.
   'K.notifRenderChatMessageHidden',
+  // F-134: the count that ends the quiet hours is never a row in the app.
+  'K.notifRenderTitleHeld',
+  'K.notifRenderHeld',
 };
 
 /// Honest debt: a sentence the web distinguishes and this app does not (yet).
