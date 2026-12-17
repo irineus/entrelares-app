@@ -125,6 +125,11 @@ void viewerTests(GateFixture fx) {
           contains: 'Visualizadores acompanham');
       await expectRejected(
           () => viewer.rpc<dynamic>('rename_family', params: {'p_name': 'x'}));
+      // F-122: never one of the two ends of a handoff, so no reminder of one.
+      await expectRejected(
+          () => viewer.rpc<dynamic>('set_handoff_reminder',
+              params: {'p_moment': 'eve'}),
+          contains: 'é de quem cuida');
     });
 
     test('a viewer is never on a day, and never a swap party', () async {

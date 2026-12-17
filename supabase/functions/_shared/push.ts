@@ -129,6 +129,11 @@ export const PUSH_TYPES: readonly string[] = [
 	// day, so it is rendered before the date guard. Lands on "Todas". Never
 	// e-mail (F-59).
 	"admin_changed",
+	// F-122. The child changes home: "Hoje às 18:00, Lia fica com você". To the
+	// two ends of the handoff, each at the moment they chose (the eve, the
+	// morning or hours before) and only if they turned it on. Once per person,
+	// day and lane. Lands on the day. Never e-mail (F-59).
+	"handoff_reminder",
 ];
 
 /// Catalog keys, spelled exactly as `K` spells them on the Dart side. The
@@ -236,6 +241,15 @@ const K = {
 	agendaKindFree: "notifRender.agendaKind.free",
 	agendaKindNote: "notifRender.agendaKind.note",
 	agendaKindOther: "notifRender.agendaKind.other",
+	titleHandoffReminder: "notifRender.title.handoffReminder",
+	handoffTodayAt: "notifRender.handoff.todayAt",
+	handoffToday: "notifRender.handoff.today",
+	handoffTomorrowAt: "notifRender.handoff.tomorrowAt",
+	handoffTomorrow: "notifRender.handoff.tomorrow",
+	handoffReceiveChild: "notifRender.handoff.receiveChild",
+	handoffReceive: "notifRender.handoff.receive",
+	handoffGiveChild: "notifRender.handoff.giveChild",
+	handoffGive: "notifRender.handoff.give",
 	planEnding: "notifRender.planEnding",
 	planEnded: "notifRender.planEnded",
 	trialEnding: "notifRender.trialEnding",
@@ -420,6 +434,15 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.agendaKind.free": "Livre",
 		"notifRender.agendaKind.note": "Nota",
 		"notifRender.agendaKind.other": "Outro",
+		"notifRender.title.handoffReminder": "Entrega de {0}",
+		"notifRender.handoff.todayAt": "Hoje às {0}",
+		"notifRender.handoff.today": "Hoje",
+		"notifRender.handoff.tomorrowAt": "Amanhã às {0}",
+		"notifRender.handoff.tomorrow": "Amanhã",
+		"notifRender.handoff.receiveChild": "{0}, {1} fica com você.",
+		"notifRender.handoff.receive": "{0}, você recebe de {1}.",
+		"notifRender.handoff.giveChild": "{0}, {1} vai para {2}.",
+		"notifRender.handoff.give": "{0}, você entrega para {1}.",
 		"notifRender.title.memberJoined": "Novo responsável na família",
 		"notifRender.title.invitationExpired": "O convite expirou",
 		"notifRender.title.memberReturned": "Responsável voltou à família",
@@ -568,6 +591,15 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.agendaKind.free": "Free time",
 		"notifRender.agendaKind.note": "Note",
 		"notifRender.agendaKind.other": "Other",
+		"notifRender.title.handoffReminder": "Handover on {0}",
+		"notifRender.handoff.todayAt": "Today at {0}",
+		"notifRender.handoff.today": "Today",
+		"notifRender.handoff.tomorrowAt": "Tomorrow at {0}",
+		"notifRender.handoff.tomorrow": "Tomorrow",
+		"notifRender.handoff.receiveChild": "{0}, {1} will be with you.",
+		"notifRender.handoff.receive": "{0}, handover from {1} to you.",
+		"notifRender.handoff.giveChild": "{0}, {1} goes to {2}.",
+		"notifRender.handoff.give": "{0}, handover from you to {1}.",
 		"notifRender.title.memberJoined": "New caregiver in the family",
 		"notifRender.title.invitationExpired": "The invitation expired",
 		"notifRender.title.memberReturned": "A caregiver is back",
@@ -1087,6 +1119,29 @@ export function renderPush(
 				body = fmt(lang, K.agendaReminder, [what, date, text]);
 			}
 			break;
+		}
+
+		// F-122. The heading carries the DATE (the row outlives the day it calls
+		// "Hoje"), so it is formatted here and not by the shared tail. An
+		// unknown `kind` or `when` is a future writer's — no push, never a guess.
+		case "handoff_reminder": {
+			const when = params["when"];
+			const time = params["time"] ? formatTimeIn(lang, params["time"]) : null;
+			const lead = when === "today"
+				? (time ? fmt(lang, K.handoffTodayAt, [time]) : fmt(lang, K.handoffToday))
+				: when === "tomorrow"
+				? (time ? fmt(lang, K.handoffTomorrowAt, [time]) : fmt(lang, K.handoffTomorrow))
+				: null;
+			if (lead === null || (kind !== "receive" && kind !== "give")) return null;
+			const who = name ?? otherCap();
+			const childName = (params["child_name"] ?? "").trim();
+			const receives = kind === "receive";
+			return {
+				title: fmt(lang, K.titleHandoffReminder, [date]),
+				body: childName === ""
+					? fmt(lang, receives ? K.handoffReceive : K.handoffGive, [lead, who])
+					: fmt(lang, receives ? K.handoffReceiveChild : K.handoffGiveChild, [lead, childName, who]),
+			};
 		}
 
 		// F-34. Money travels in cents and is printed in the reader's format —

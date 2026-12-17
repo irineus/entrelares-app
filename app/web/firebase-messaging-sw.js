@@ -151,6 +151,8 @@ const AGENDA_TYPES = ['agenda_notice', 'agenda_reminder'];
 // U-74: a swap or revert outcome opens the day it was about (`/?day=`); F-118's
 // batch approval names no day and falls to "Todas", as on Android.
 const OUTCOME_DAY_TYPES = ['swap_approved', 'swap_rejected', 'swap_cancelled', 'auto_approved', 'revert_approved', 'revert_rejected', 'revert_cancelled'];
+// F-122: the handoff reminder opens the day the child changes home.
+const HANDOFF_TYPES = ['handoff_reminder'];
 // U-74: someone joined or came back — their profile (`/family/profile/<id>`,
 // the id from `profile`); a payload without one opens Família.
 const MEMBER_TYPES = ['member_joined', 'member_returned'];
@@ -175,7 +177,8 @@ function landingUrl(data) {
   if (EXPENSE_TYPES.includes(data.type)) {
     return new URL('/expenses', self.location.origin).href;
   }
-  if ((AGENDA_TYPES.includes(data.type) || OUTCOME_DAY_TYPES.includes(data.type)) &&
+  if ((AGENDA_TYPES.includes(data.type) || OUTCOME_DAY_TYPES.includes(data.type) ||
+       HANDOFF_TYPES.includes(data.type)) &&
       /^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) {
     return new URL(`/?day=${data.date}`, self.location.origin).href;
   }

@@ -13,6 +13,7 @@ import 'package:entrelares_db_contracts/models/swap_request.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_status.dart';
 import '../services/custody_data_source.dart';
+import '../services/handoff_offer_prefs.dart';
 import '../services/notification_badge.dart';
 import '../services/push_service.dart';
 import '../widgets/account_button.dart';
@@ -22,6 +23,7 @@ import '../widgets/premium_mark.dart';
 import '../widgets/app_snack.dart';
 import '../widgets/approve_all_sheet.dart';
 import '../widgets/install_hint_sheet.dart';
+import 'handoff_reminder_sheet.dart';
 import 'notice_sheet.dart';
 import 'frozen_day_sheet.dart';
 
@@ -153,6 +155,10 @@ class NotificationsScreen extends StatefulWidget {
 
   static const Key chatPointerKey = Key('notif-chat-pointer');
 
+  /// F-122: the "Agora não" of the handoff reminder's offer, shared with the
+  /// calendar's strip. Null (an old host) keeps no memory of it.
+  final HandoffOfferPrefs? handoffOfferPrefs;
+
   /// F-115: the "Ver no calendário como fica" door of a tab.
   static Key previewEntryKey(String from) => Key('notif-preview-$from');
 
@@ -186,6 +192,7 @@ class NotificationsScreen extends StatefulWidget {
       this.connectivity,
       this.push,
       this.installFacts,
+      this.handoffOfferPrefs,
       this.analytics,
       this.onPlanFrom,
       this.onOpenPreview,
@@ -211,6 +218,9 @@ class NotificationsScreen extends StatefulWidget {
   /// line after the list (blocked / unsupported).
   static const pushStatusKey = Key('push-status');
   static const pushDisableKey = Key('push-disable');
+
+  /// F-122: the push sheet's way to the handoff reminder.
+  static const pushHandoffKey = Key('push-handoff-reminder');
   static const pushFooterKey = Key('push-footer');
 
   /// U-54: the iPhone-in-Safari step, above the list.
@@ -225,6 +235,9 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 enum _Tab { incoming, sent, history }
+
+/// What the push-ON sheet was asked for.
+enum _PushSheetAnswer { disable, handoffReminder }
 
 /// Mirror of `GetNotifIcon` — a vector icon per type since U-31, one family
 /// of outlined Material glyphs so the rail reads as one voice.
@@ -249,6 +262,7 @@ IconData notifIcon(String type) => switch (type) {
       'premium_trial' => Icons.workspace_premium_outlined,
       'referral_reward' => Icons.card_giftcard_outlined,
       'day_admin_change' => Icons.edit_calendar_outlined,
+      'handoff_reminder' => Icons.alarm,
       _ => Icons.notifications_none,
     };
 
@@ -725,7 +739,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /// U-43 — push is ON: the state and the way out, two taps from any tab.
   Future<void> _openPushSheet(Localization l) async {
-    final disable = await showAppSheet<bool>(
+    final answer = await showAppSheet<_PushSheetAnswer>(
       context: context,
       builder: (sheetContext) => AppSheetFrame(
         title: l[KApp.pushTitle],
@@ -733,14 +747,97 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         closeLabel: l[K.commonClose],
         extraAction: OutlinedButton.icon(
           key: NotificationsScreen.pushDisableKey,
-          onPressed: () => Navigator.of(sheetContext).pop(true),
+          onPressed: () =>
+              Navigator.of(sheetContext).pop(_PushSheetAnswer.disable),
           icon: const Icon(Icons.notifications_off_outlined),
           label: Text(l[KApp.pushDisable]),
         ),
-        children: [Text(l[KApp.pushHintOn])],
+        children: [
+          Text(l[KApp.pushHintOn]),
+          // F-122: a viewer is never one of the two ends of a handoff.
+          if (_ownProfile?.isViewer == false) ...[
+            const SizedBox(height: Spacing.sm),
+            ListTile(
+              key: NotificationsScreen.pushHandoffKey,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.alarm),
+              title: Text(l[KApp.handoffReminderTitle]),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(sheetContext)
+                  .pop(_PushSheetAnswer.handoffReminder),
+            ),
+          ],
+        ],
       ),
     );
-    if (disable == true && mounted) await _setPush(l, on: false);
+    if (!mounted) return;
+    switch (answer) {
+      case _PushSheetAnswer.disable:
+        await _setPush(l, on: false);
+      case _PushSheetAnswer.handoffReminder:
+        await _editHandoffReminder(l);
+      case null:
+    }
+  }
+
+  Future<void> _editHandoffReminder(Localization l) async {
+    final HandoffMoment? current;
+    try {
+      current = await widget.dataSource.fetchHandoffMoment();
+    } catch (_) {
+      if (!mounted) return;
+      showAppSnack(context, l[K.errSaveFailed], type: AppSnackType.error);
+      return;
+    }
+    if (!mounted) return;
+    await showHandoffReminderSheet(
+      context: context,
+      dataSource: widget.dataSource,
+      current: current,
+      analytics: widget.analytics,
+    );
+  }
+
+  /// F-122 (owner, 16/12/2026): the reminder is off by default and OFFERED the
+  /// moment this phone can ring — to somebody who has a handoff ahead, on
+  /// U-54's rhythm. Best-effort: an unanswered read offers nothing, and the
+  /// strip under the Hoje card asks later.
+  Future<void> _offerHandoffReminder() async {
+    final me = _ownProfile;
+    if (me == null || me.isViewer) return;
+    final prefs = widget.handoffOfferPrefs;
+    if (prefs != null &&
+        InstallHintRules.isQuiet(prefs.read(), DateTime.now())) {
+      return;
+    }
+    final today = dateOnly(FamilyTime.now());
+    try {
+      final (moment, rows) = await (
+        widget.dataSource.fetchHandoffMoment(),
+        widget.dataSource.fetchUpcoming(
+            DateTime(today.year, today.month, today.day - 1),
+            HandoffReminderRules.offerWindowDays + 1),
+      ).wait;
+      if (moment != null ||
+          !HandoffReminderRules.hasOwnHandoff(
+              me: me.id, days: handoffReminderDays(rows), today: today)) {
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final choice = await showHandoffReminderSheet(
+      context: context,
+      dataSource: widget.dataSource,
+      current: null,
+      offer: true,
+      analytics: widget.analytics,
+    );
+    if (choice == null) {
+      await prefs?.dismiss(DateTime.now());
+      handoffReminderSignal.tell(null);
+    }
   }
 
   /// U-43 — blocked / unsupported: the explanation, as the LAST item of
@@ -819,6 +916,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           type: result == PushState.on
               ? AppSnackType.success
               : AppSnackType.error);
+      if (result == PushState.on) await _offerHandoffReminder();
       return;
     }
 

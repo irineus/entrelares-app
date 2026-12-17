@@ -96,6 +96,7 @@ import 'suites/swap_message.dart';
 import 'suites/swap_answer.dart';
 import 'suites/swap_approve_batch.dart';
 import 'suites/swap_eve_reminder.dart';
+import 'suites/handoff_reminder.dart';
 import 'suites/revert_party.dart';
 import 'suites/handoff_party.dart';
 import 'suites/solo_family.dart';
@@ -162,6 +163,8 @@ void main() {
   swapApproveBatchTests(fx);
   // F-94: the eve reminder at 19:00 São Paulo, once per request.
   swapEveReminderTests(fx);
+  // F-122: the handoff reminder — one moment per person, both ends.
+  handoffReminderTests(fx);
   revertPartyTests(fx);
   // F-99: only the two ends of a handoff (or an admin) change its time.
   handoffPartyTests(fx);

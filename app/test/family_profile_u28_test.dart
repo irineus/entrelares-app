@@ -62,15 +62,16 @@ void main() {
   testWidgets('every settings section sits in its own card', (tester) async {
     await _pumpProfile(tester, family.source());
 
-    // Dados, Como você entra (U-30), E-mail, Senha, Idioma, Meus dados (LGPD),
-    // Primeiros passos.
-    expect(find.byType(AppCard), findsNWidgets(7));
+    // Dados, Como você entra (U-30), E-mail, Senha, Idioma, Notificações
+    // (F-122), Meus dados (LGPD), Primeiros passos.
+    expect(find.byType(AppCard), findsNWidgets(8));
     for (final title in [
       K.profSectionData,
       KApp.profLoginMethod,
       K.profSectionEmail,
       K.profSectionPassword,
       K.languageLabel,
+      KApp.profNotificationsTitle,
       K.profSectionLgpd,
     ]) {
       expect(find.text(_l[title]), findsOneWidget);

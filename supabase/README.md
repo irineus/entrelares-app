@@ -412,6 +412,27 @@ select count(*)                                          as nudged,
    and founder_nudged_at + interval '7 days' < now();
 ```
 
+### 4.6-bis-bis The `handoff-reminders` cron (F-122) — nothing to do by hand
+
+Created by `20261216190000_f122_handoff_reminder.sql`: **`handoff-reminders-5min`**,
+`*/5 * * * *`, the job being `SELECT public.handoff_reminders_due();`. Free, and
+OFF until the member chooses ONE moment (`set_handoff_reminder`, kept in
+`notification_prefs.handoff_moment`): the eve at 19:00, the day at 08:00, or
+1/2/3 hours before the handoff time. `handoff_reminder_due_at()` is the one place
+those hours live — a day with no time falls back to 08:00, and a handoff too
+early for the choice falls back to the eve; the Dart copy
+(`HandoffReminderRules`) is held to it by a mirror test. A handoff is a day whose
+effective carer differs from the day before in the same lane; both ends are told
+(push + in-app, no e-mail), never a viewer. A reminder fires in the 30 minutes
+after its instant and never later, so a paused cron does not send late ones. The
+ledger `handoff_reminders` purges itself after 7 days. Check the job, and who
+chose what:
+```sql
+select jobname, schedule, active from cron.job where jobname = 'handoff-reminders-5min';
+select handoff_moment, count(*) from public.notification_prefs group by 1;
+select * from public.handoff_reminders order by sent_at desc limit 20;
+```
+
 ### 4.6-ter-ter The invitee's "no" and the one reminder (F-113) — nothing to do by hand
 
 Created by `20261203120000_f113_invitation_decline_and_reminder.sql`:

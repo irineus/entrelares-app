@@ -658,6 +658,26 @@ abstract final class KApp {
   static const String calPlanHoleChild = 'app.cal.planHoleChild';
   static const String calPlanHoleDismiss = 'app.cal.planHoleDismiss';
   static const String calLanePickFirst = 'app.cal.lanePickFirst';
+
+  // ── F-122: the handoff reminder — one moment per person, off until chosen.
+  //    The hours are placeholders: `HandoffReminderRules` holds them. ──
+  static const String handoffReminderTitle = 'app.handoffReminder.title';
+  static const String handoffReminderIntro = 'app.handoffReminder.intro';
+  static const String handoffReminderOff = 'app.handoffReminder.off';
+  static const String handoffReminderEve = 'app.handoffReminder.eve';
+  static const String handoffReminderMorning = 'app.handoffReminder.morning';
+  static const String handoffReminderHoursOne = 'app.handoffReminder.hoursOne';
+  static const String handoffReminderHoursMany = 'app.handoffReminder.hoursMany';
+  static const String handoffReminderNoTime = 'app.handoffReminder.noTime';
+  static const String handoffReminderTurnOn = 'app.handoffReminder.turnOn';
+  static const String handoffReminderLater = 'app.handoffReminder.later';
+  static const String handoffReminderOnDone = 'app.handoffReminder.onDone';
+  static const String handoffReminderOffDone = 'app.handoffReminder.offDone';
+  static const String handoffReminderStrip = 'app.handoffReminder.strip';
+  static const String handoffReminderStripAction = 'app.handoffReminder.stripAction';
+  static const String profNotificationsTitle = 'app.handoffReminder.profileTitle';
+  static const String profNotificationsHint = 'app.handoffReminder.profileHint';
+
   static const String calLaneEditDay = 'app.cal.laneEditDay';
   static const String calLanePending = 'app.cal.lanePending';
   static const String calLaneWith = 'app.cal.laneWith';
@@ -1745,6 +1765,22 @@ abstract final class KApp {
     calPlanHoleChild,
     calPlanHoleDismiss,
     calLanePickFirst,
+    handoffReminderTitle,
+    handoffReminderIntro,
+    handoffReminderOff,
+    handoffReminderEve,
+    handoffReminderMorning,
+    handoffReminderHoursOne,
+    handoffReminderHoursMany,
+    handoffReminderNoTime,
+    handoffReminderTurnOn,
+    handoffReminderLater,
+    handoffReminderOnDone,
+    handoffReminderOffDone,
+    handoffReminderStrip,
+    handoffReminderStripAction,
+    profNotificationsTitle,
+    profNotificationsHint,
     calLaneEditDay,
     calLanePending,
     calLaneWith,
@@ -2926,6 +2962,38 @@ abstract final class StringsAppPtBr {
     KApp.calPlanHoleOne: 'Dia {0} sem responsável',
     KApp.calPlanHoleChild: '{0}: {1}',
     KApp.calPlanHoleDismiss: 'Lembrar depois',
+    KApp.handoffReminderTitle:
+        'Lembrete de entrega',
+    KApp.handoffReminderIntro:
+        'Uma notificação antes de a criança mudar de casa. Escolha quando ela chega.',
+    KApp.handoffReminderOff:
+        'Desligado',
+    KApp.handoffReminderEve:
+        'Na véspera, às {0}',
+    KApp.handoffReminderMorning:
+        'No dia, às {0}',
+    KApp.handoffReminderHoursOne:
+        '{0} hora antes',
+    KApp.handoffReminderHoursMany:
+        '{0} horas antes',
+    KApp.handoffReminderNoTime:
+        'Em dia sem horário de entrega, o lembrete por horas chega às {0}. Se a entrega for muito cedo, ele chega na véspera.',
+    KApp.handoffReminderTurnOn:
+        'Ativar lembrete',
+    KApp.handoffReminderLater:
+        'Agora não',
+    KApp.handoffReminderOnDone:
+        'Lembrete de entrega ativado.',
+    KApp.handoffReminderOffDone:
+        'Lembrete de entrega desligado.',
+    KApp.handoffReminderStrip:
+        'Quer um lembrete antes da entrega?',
+    KApp.handoffReminderStripAction:
+        'Escolher',
+    KApp.profNotificationsTitle:
+        'Notificações',
+    KApp.profNotificationsHint:
+        'Vale para a sua conta e chega aos aparelhos em que você ativou as notificações.',
     KApp.calLanePickFirst: 'Escolha uma criança acima para editar.',
     KApp.calLaneEditDay: 'Editar o dia de {0}',
     KApp.calLanePending: 'Pedido de troca pendente neste dia.',
@@ -4102,6 +4170,38 @@ abstract final class StringsAppEn {
     KApp.calPlanHoleOne: 'Nobody on {0}',
     KApp.calPlanHoleChild: '{0}: {1}',
     KApp.calPlanHoleDismiss: 'Remind me later',
+    KApp.handoffReminderTitle:
+        'Handover reminder',
+    KApp.handoffReminderIntro:
+        'One notification before the child changes homes. Choose when it arrives.',
+    KApp.handoffReminderOff:
+        'Off',
+    KApp.handoffReminderEve:
+        'The evening before, at {0}',
+    KApp.handoffReminderMorning:
+        'On the day, at {0}',
+    KApp.handoffReminderHoursOne:
+        '{0} hour before',
+    KApp.handoffReminderHoursMany:
+        '{0} hours before',
+    KApp.handoffReminderNoTime:
+        'On a day with no handover time, an hourly reminder arrives at {0}. If the handover is very early, it arrives the evening before.',
+    KApp.handoffReminderTurnOn:
+        'Turn on',
+    KApp.handoffReminderLater:
+        'Not now',
+    KApp.handoffReminderOnDone:
+        'Handover reminder is on.',
+    KApp.handoffReminderOffDone:
+        'Handover reminder is off.',
+    KApp.handoffReminderStrip:
+        'Want a reminder before the handover?',
+    KApp.handoffReminderStripAction:
+        'Choose',
+    KApp.profNotificationsTitle:
+        'Notifications',
+    KApp.profNotificationsHint:
+        'Applies to your account and reaches the devices where you turned notifications on.',
     KApp.calLanePickFirst: 'Choose a child above to edit.',
     KApp.calLaneEditDay: 'Edit {0}\'s day',
     KApp.calLanePending: 'A swap request is pending on this day.',

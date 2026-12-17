@@ -242,9 +242,9 @@ class _NoticeSheetState extends State<_NoticeSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final request in NoticeRequest.values)
-              _RequestOption(
+              AppRadioRow(
                 label: _requestLabel(l, request),
-                consequence: _consequence(l, request),
+                detail: _consequence(l, request),
                 selected: _request == request,
                 enabled: !_saving && _selectable(request),
                 onSelected: () => _choose(request),
@@ -279,7 +279,7 @@ class _NoticeSheetState extends State<_NoticeSheet> {
   ///   nothing the reader does on this sheet can change it;
   /// * an estimate is set — the tap will CLEAR it, so the row says that. It is
   ///   what the tap does, not why it is refused;
-  /// * otherwise — the full consequence: an already-approved swap, no second
+  /// * otherwise — the full detail: an already-approved swap, no second
   ///   confirmation, and where it will be readable afterwards.
   String _consequence(Localization l, NoticeRequest request) =>
       switch (request) {
@@ -386,91 +386,6 @@ class _CancelNoticeSheetState extends State<CancelNoticeSheet> {
       children: [
         Text(widget.sentence, style: Theme.of(context).textTheme.bodyMedium),
       ],
-    );
-  }
-}
-
-/// One request, its consequence under it, as a single tap target.
-///
-/// U-32: the row is ONE semantics node — the mark, the label and the sentence
-/// are one thing the eye reads, and three nodes would make a screen reader
-/// announce a control with no idea what it does. The consequence is part of
-/// that node, not decoration, because it is the part that carries the risk:
-/// "Alguém pode ficar com a criança hoje?" announced alone tells a blind
-/// reader nothing about the swap it can produce.
-///
-/// The mark is an `Icon`, not a `Radio`: `Radio.groupValue`/`onChanged` are
-/// deprecated in favour of a `RadioGroup` ancestor, and the app lane fails on
-/// an info. `inMutuallyExclusiveGroup` + `selected` is what carries the radio
-/// MEANING anyway — the widget only ever drew the dot.
-class _RequestOption extends StatelessWidget {
-  final String label;
-  final String consequence;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onSelected;
-
-  const _RequestOption({
-    required this.label,
-    required this.consequence,
-    required this.selected,
-    required this.enabled,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final theme = Theme.of(context);
-    final ink = enabled ? null : tokens.textMuted;
-    return MergeSemantics(
-      child: Semantics(
-        inMutuallyExclusiveGroup: true,
-        selected: selected,
-        enabled: enabled,
-        child: InkWell(
-          onTap: enabled ? onSelected : null,
-          borderRadius: BorderRadius.circular(Radii.md),
-          child: ConstrainedBox(
-            // U-32: a tap target is 48 dp even when its text is short.
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    size: 20,
-                    color: enabled
-                        ? (selected
-                            ? theme.colorScheme.primary
-                            : tokens.textMuted)
-                        : tokens.textMuted,
-                  ),
-                  const SizedBox(width: Spacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label,
-                            style:
-                                theme.textTheme.bodyMedium?.copyWith(color: ink)),
-                        const SizedBox(height: Spacing.xs / 2),
-                        Text(consequence,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: ink ?? tokens.textMuted)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -585,9 +500,9 @@ class _AnswerNoticeSheetState extends State<_AnswerNoticeSheet> {
           key: outcomeKey,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _RequestOption(
+            AppRadioRow(
               label: l[KApp.noticeAnswerHelping],
-              consequence: l[KApp.noticeAnswerHelpingWhat],
+              detail: l[KApp.noticeAnswerHelpingWhat],
               selected: _outcome == NoticeOutcome.helping,
               enabled: !_saving,
               onSelected: () =>
@@ -596,9 +511,9 @@ class _AnswerNoticeSheetState extends State<_AnswerNoticeSheet> {
             // Shown even when it is not on offer, disabled: hiding it would
             // leave the reader looking for an answer they were told exists.
             if (_canKeep)
-              _RequestOption(
+              AppRadioRow(
                 label: l[KApp.noticeAnswerKeeping],
-                consequence: l[KApp.noticeAnswerKeepingWhat],
+                detail: l[KApp.noticeAnswerKeepingWhat],
                 selected: _outcome == NoticeOutcome.keeping,
                 enabled: !_saving,
                 onSelected: () =>

@@ -420,3 +420,91 @@ class AppTimeField extends StatelessWidget {
     );
   }
 }
+
+/// One choice of a short list, its consequence under it when it has one, as a
+/// single tap target (F-52's sheets, the F-122 reminder).
+///
+/// U-32: the row is ONE semantics node — the mark, the label and the sentence
+/// are one thing the eye reads, and three nodes would make a screen reader
+/// announce a control with no idea what it does. The [detail] is part of that
+/// node, not decoration: "Alguém pode ficar com a criança hoje?" announced
+/// alone tells a blind reader nothing about the swap it can produce.
+///
+/// The mark is an `Icon`, not a `Radio`: `Radio.groupValue`/`onChanged` are
+/// deprecated in favour of a `RadioGroup` ancestor, and the app lane fails on
+/// an info. `inMutuallyExclusiveGroup` + `selected` is what carries the radio
+/// MEANING anyway — the widget only ever drew the dot.
+class AppRadioRow extends StatelessWidget {
+  final String label;
+  final String? detail;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onSelected;
+
+  const AppRadioRow({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.detail,
+    this.enabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final theme = Theme.of(context);
+    final ink = enabled ? null : tokens.textMuted;
+    return MergeSemantics(
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        selected: selected,
+        enabled: enabled,
+        child: InkWell(
+          onTap: enabled ? onSelected : null,
+          borderRadius: BorderRadius.circular(Radii.md),
+          child: ConstrainedBox(
+            // U-32: a tap target is 48 dp even when its text is short.
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+              child: Row(
+                crossAxisAlignment: detail == null
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                    color: enabled && selected
+                        ? theme.colorScheme.primary
+                        : tokens.textMuted,
+                  ),
+                  const SizedBox(width: Spacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: ink)),
+                        if (detail case final detail?) ...[
+                          const SizedBox(height: Spacing.xs / 2),
+                          Text(detail,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: ink ?? tokens.textMuted)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

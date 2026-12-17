@@ -4,6 +4,7 @@ import 'package:entrelares_core/entrelares_core.dart'
         AgendaNotify,
         ApproveAllResult,
         AppLanguage,
+        HandoffMoment,
         HandoffRangeResult,
         HandoffTime,
         PreEditNotes,
@@ -900,6 +901,12 @@ abstract class CustodyDataSource {
   Future<bool> fetchChatPushPreview();
 
   Future<void> setChatPushPreview(bool on);
+
+  /// F-122: when MY handoff reminder arrives; null is off (the default).
+  Future<HandoffMoment?> fetchHandoffMoment();
+
+  /// The server refuses a viewer — never one of the two ends of a handoff.
+  Future<void> setHandoffMoment(HandoffMoment? moment);
 
   /// How many texts of others arrived after the newest one [profileId] read
   /// (capped at 100 — the badge prints "99+" past that).

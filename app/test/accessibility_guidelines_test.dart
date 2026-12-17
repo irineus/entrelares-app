@@ -1436,6 +1436,17 @@ void main() {
       await tester.pumpAndSettle();
       await _measure(tester, 'profile, appearance');
 
+      // F-122: the Notificações card and the sheet with the six choices.
+      await tester.scrollUntilVisible(
+          find.byKey(ProfileScreen.handoffReminderKey), 200.0);
+      await tester.pumpAndSettle();
+      await _measure(tester, 'profile, notifications');
+      await tester.tap(find.byKey(ProfileScreen.handoffReminderKey));
+      await tester.pumpAndSettle();
+      await _measure(tester, 'handoff reminder sheet');
+      await tester.tap(find.text(pt[K.commonCancel]));
+      await tester.pumpAndSettle();
+
       // F-68: the help row is the last thing on the page.
       await tester.scrollUntilVisible(find.text(pt[KApp.helpTitle]), 200.0);
       await tester.pumpAndSettle();
