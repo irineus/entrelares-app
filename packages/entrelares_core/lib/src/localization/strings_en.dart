@@ -894,6 +894,8 @@ abstract final class StringsEn {
     K.notifRenderHandoffReceive: '{0}, handover from {1} to you.',
     K.notifRenderHandoffGiveChild: '{0}, {1} goes to {2}.',
     K.notifRenderHandoffGive: '{0}, handover from you to {1}.',
+    K.notifRenderTitleHeld: 'During your quiet hours',
+    K.notifRenderHeld: '{0} notifications arrived. Tap to see them.',
     // ── Notifications page ──
     K.notifPageTitle: 'Notifications',
     K.notifFilterAria: 'Notification filter',

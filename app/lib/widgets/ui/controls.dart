@@ -319,7 +319,8 @@ class AppTimeField extends StatelessWidget {
   final String emptyText;
 
   /// The tooltip and accessible name of the ✕ that clears the value.
-  final String clearLabel;
+  /// Null draws no ✕: a field that always holds a time (F-134's quiet hours).
+  final String? clearLabel;
 
   /// Renders [value] in the reader's format — the sheets pass the catalog's
   /// `formatTime`, so "18:00" and "6:00 PM" are decided in one place.
@@ -343,8 +344,8 @@ class AppTimeField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
-    required this.emptyText,
-    required this.clearLabel,
+    this.emptyText = '',
+    this.clearLabel,
     required this.formatValue,
     this.info,
     this.optionalLabel,
@@ -402,7 +403,7 @@ class AppTimeField extends StatelessWidget {
                 // A sentence, not a word: at 360 dp one line ellipsizes it.
                 errorMaxLines: 3,
                 prefixIcon: const Icon(Icons.schedule_outlined),
-                suffixIcon: current == null
+                suffixIcon: current == null || clearLabel == null
                     ? null
                     : IconButton(
                         icon: const Icon(Icons.close),

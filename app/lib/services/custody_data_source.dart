@@ -8,7 +8,10 @@ import 'package:entrelares_core/entrelares_core.dart'
         HandoffRangeResult,
         HandoffTime,
         PreEditNotes,
+        PushCategory,
+        PushPrefs,
         PushTargetKind,
+        QuietTime,
         ScheduleRangeResult,
         SignInIdentity,
         SplitPart,
@@ -907,6 +910,15 @@ abstract class CustodyDataSource {
 
   /// The server refuses a viewer — never one of the two ends of a handoff.
   Future<void> setHandoffMoment(HandoffMoment? moment);
+
+  /// F-134: everything that decides what rings MY phone, defaults resolved
+  /// (`my_push_prefs`). A viewer has them too.
+  Future<PushPrefs> fetchPushPrefs();
+
+  Future<void> setPushCategory(PushCategory category, {required bool on});
+
+  Future<void> setQuietHours(
+      {required bool on, required QuietTime from, required QuietTime to});
 
   /// How many texts of others arrived after the newest one [profileId] read
   /// (capped at 100 — the badge prints "99+" past that).

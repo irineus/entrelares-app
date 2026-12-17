@@ -14,6 +14,10 @@ import 'app_snack.dart';
 import 'chat_export_sheet.dart';
 import 'ui/ui.dart';
 
+/// F-134: the Conversa's push was turned on or off on the preferences sheet.
+/// The tab stays alive behind it, so its own bell listens here.
+final chatPushMutedSignal = ValueNotifier<bool?>(null);
+
 /// F-35 — the family's Conversa: one conversation per family, permanent.
 ///
 /// The server keeps the texts immutable and refuses what it must (flag off, a
@@ -111,6 +115,7 @@ class _ChatViewState extends State<ChatView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    chatPushMutedSignal.addListener(_onPushMutedElsewhere);
     _scroll.addListener(_onScroll);
     _load();
     _watch();
@@ -202,6 +207,7 @@ class _ChatViewState extends State<ChatView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    chatPushMutedSignal.removeListener(_onPushMutedElsewhere);
     _activeBranch?.removeListener(_onVisibilityChanged);
     _scroll.removeListener(_onScroll);
     _unwatch?.call();
@@ -523,6 +529,12 @@ class _ChatViewState extends State<ChatView> with WidgetsBindingObserver {
         _sendError =
             translateSaveError(e.toString(), l[KApp.chatSendFailed], l);
       });
+    }
+  }
+
+  void _onPushMutedElsewhere() {
+    if (chatPushMutedSignal.value case final muted?) {
+      setState(() => _muted = muted);
     }
   }
 

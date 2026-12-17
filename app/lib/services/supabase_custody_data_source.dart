@@ -2285,6 +2285,30 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
   }
 
   @override
+  Future<PushPrefs> fetchPushPrefs() async => PushPrefs.fromJson(
+      (await _client.rpc<dynamic>('my_push_prefs') as Map)
+          .cast<String, dynamic>());
+
+  @override
+  Future<void> setPushCategory(PushCategory category,
+      {required bool on}) async {
+    await _client.rpc<dynamic>('set_push_category',
+        params: {'p_category': category.wire, 'p_on': on});
+  }
+
+  @override
+  Future<void> setQuietHours(
+      {required bool on,
+      required QuietTime from,
+      required QuietTime to}) async {
+    await _client.rpc<dynamic>('set_quiet_hours', params: {
+      'p_on': on,
+      'p_from': PushPrefs.wireTime(from),
+      'p_to': PushPrefs.wireTime(to),
+    });
+  }
+
+  @override
   Future<bool> fetchChatPushPreview() async {
     final rows =
         await _client.from('chat_prefs').select('push_preview').limit(1);

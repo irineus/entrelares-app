@@ -433,6 +433,36 @@ select handoff_moment, count(*) from public.notification_prefs group by 1;
 select * from public.handoff_reminders order by sent_at desc limit 20;
 ```
 
+### 4.6-bis-ter Push categories and quiet hours (F-134) — nothing to do by hand
+
+Created by `20261217120000_f134_push_preferences.sql`. The notification rows, the
+list in the app and its badge are never touched: this is only about what RINGS.
+
+- **`push_decision(profile, type, params, now)`** is the one place the rules meet,
+  and `dispatch_push_notification()` obeys it: `mute` (the member turned the type's
+  category off), `hold` (quiet hours, and it can wait) or `send`.
+- **Categories** — `push_category(type)`: `swaps`, `notices`, `agenda`, `expenses`,
+  `family` (kept in `notification_prefs.muted_categories`), plus `chat`
+  (`chat_prefs.push_muted`) and `handoff` (`handoff_moment`), which keep the switch
+  they already had. `family_deletion` has none: it cannot be muted. A new pushable
+  type must be added to the CASE — `push_category_mirror_test` refuses it otherwise.
+- **Quiet hours** are ON for everybody from `push.quiet_from_hour` (22) to
+  `push.quiet_to_hour` (7), São Paulo; each member may change the hours or turn them
+  off. Inside them only `push_cannot_wait` rings: a request, a deadline, an aviso or
+  a reminder whose day (or deadline day) is today or tomorrow.
+- **`held-pushes-5min`** (`SELECT public.release_held_pushes();`) empties
+  `held_pushes` for whoever is out of their window: one held push is sent as itself,
+  several as ONE push with the count. What was read in the app, or whose category was
+  muted meanwhile, is dropped. Nothing waits more than 24 hours.
+
+The HTTP call to the Edge Function is `post_push(jsonb)`, shared by both.
+```sql
+select jobname, schedule, active from cron.job where jobname = 'held-pushes-5min';
+select count(*), min(held_at) from public.held_pushes;
+select unnest(muted_categories) as category, count(*) from public.notification_prefs group by 1;
+select count(*) filter (where not quiet_on) as off, count(quiet_from) as own_hours from public.notification_prefs;
+```
+
 ### 4.6-ter-ter The invitee's "no" and the one reminder (F-113) — nothing to do by hand
 
 Created by `20261203120000_f113_invitation_decline_and_reminder.sql`:

@@ -24,6 +24,7 @@ import '../widgets/app_snack.dart';
 import '../widgets/approve_all_sheet.dart';
 import '../widgets/install_hint_sheet.dart';
 import 'handoff_reminder_sheet.dart';
+import 'push_prefs_sheet.dart';
 import 'notice_sheet.dart';
 import 'frozen_day_sheet.dart';
 
@@ -226,6 +227,9 @@ class NotificationsScreen extends StatefulWidget {
   /// U-54: the iPhone-in-Safari step, above the list.
   static const pushInstallKey = Key('push-install');
 
+  /// F-134: the push sheet's way into the categories and the quiet hours.
+  static const pushPrefsKey = Key('push-prefs');
+
   /// F-70: the plan-end row's action, per notification.
   static Key planActionKey(Object notificationId) =>
       ValueKey('plan-end-action-$notificationId');
@@ -237,7 +241,7 @@ class NotificationsScreen extends StatefulWidget {
 enum _Tab { incoming, sent, history }
 
 /// What the push-ON sheet was asked for.
-enum _PushSheetAnswer { disable, handoffReminder }
+enum _PushSheetAnswer { disable, handoffReminder, preferences }
 
 /// Mirror of `GetNotifIcon` — a vector icon per type since U-31, one family
 /// of outlined Material glyphs so the rail reads as one voice.
@@ -767,6 +771,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   .pop(_PushSheetAnswer.handoffReminder),
             ),
           ],
+          ListTile(
+            key: NotificationsScreen.pushPrefsKey,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.tune),
+            title: Text(l[KApp.pushPrefsTitle]),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () =>
+                Navigator.of(sheetContext).pop(_PushSheetAnswer.preferences),
+          ),
         ],
       ),
     );
@@ -776,6 +789,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         await _setPush(l, on: false);
       case _PushSheetAnswer.handoffReminder:
         await _editHandoffReminder(l);
+      case _PushSheetAnswer.preferences:
+        await showPushPrefsSheet(
+          context: context,
+          dataSource: widget.dataSource,
+          isViewer: _ownProfile?.isViewer == true,
+          analytics: widget.analytics,
+        );
       case null:
     }
   }

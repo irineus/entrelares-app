@@ -677,6 +677,36 @@ abstract final class KApp {
   static const String handoffReminderStripAction = 'app.handoffReminder.stripAction';
   static const String profNotificationsTitle = 'app.handoffReminder.profileTitle';
   static const String profNotificationsHint = 'app.handoffReminder.profileHint';
+  static const String pushPrefsTitle =
+      'app.pushPrefs.title';
+  static const String pushPrefsIntro =
+      'app.pushPrefs.intro';
+  static const String pushPrefsSwaps =
+      'app.pushPrefs.swaps';
+  static const String pushPrefsSwapsOn =
+      'app.pushPrefs.swapsOn';
+  static const String pushPrefsSwapsOff =
+      'app.pushPrefs.swapsOff';
+  static const String pushPrefsFamily =
+      'app.pushPrefs.family';
+  static const String pushPrefsFamilyDetail =
+      'app.pushPrefs.familyDetail';
+  static const String pushPrefsQuiet =
+      'app.pushPrefs.quiet';
+  static const String pushPrefsQuietDetail =
+      'app.pushPrefs.quietDetail';
+  static const String pushPrefsQuietFrom =
+      'app.pushPrefs.quietFrom';
+  static const String pushPrefsQuietTo =
+      'app.pushPrefs.quietTo';
+  static const String pushPrefsQuietSame =
+      'app.pushPrefs.quietSame';
+  static const String pushPrefsQuietOn =
+      'app.pushPrefs.quietOn';
+  static const String pushPrefsQuietOff =
+      'app.pushPrefs.quietOff';
+  static const String pushPrefsErrLoad =
+      'app.pushPrefs.errLoad';
 
   static const String calLaneEditDay = 'app.cal.laneEditDay';
   static const String calLanePending = 'app.cal.lanePending';
@@ -695,6 +725,10 @@ abstract final class KApp {
   static const String agendaKindActivity = 'app.agenda.kind.activity';
   static const String agendaKindFree = 'app.agenda.kind.free';
   static const String agendaKindNote = 'app.agenda.kind.note';
+  static const String agendaPushCategory =
+      'app.agenda.pushCategory';
+  static const String agendaPushCategoryDetail =
+      'app.agenda.pushCategoryDetail';
   static const String agendaKindOther = 'app.agenda.kind.other';
   static const String agendaAdd = 'app.agenda.add';
   static const String agendaEmpty = 'app.agenda.empty';
@@ -936,6 +970,10 @@ abstract final class KApp {
   static const String chatPreviewHide = 'app.chat.previewHide';
   static const String chatPreviewShown = 'app.chat.previewShown';
   static const String chatPreviewHidden = 'app.chat.previewHidden';
+  static const String chatPushCategory =
+      'app.chat.pushCategory';
+  static const String chatPushCategoryDetail =
+      'app.chat.pushCategoryDetail';
 
   /// T-105: beside a deadline when the device's clock is not the family's.
   static const String familyTimeSuffix = 'app.familyTime.suffix';
@@ -1146,6 +1184,10 @@ abstract final class KApp {
   static const String noticeHandoffPartySendLink =
       'app.notice.handoffPartySendLink';
   static const String noticeHandoffPartyChat = 'app.notice.handoffPartyChat';
+  static const String noticePushCategory =
+      'app.notice.pushCategory';
+  static const String noticePushCategoryDetail =
+      'app.notice.pushCategoryDetail';
   static const String swapStoryAsked = 'app.swap.storyAsked';
   static const String swapStoryApproved = 'app.swap.storyApproved';
   static const String swapStoryAuto = 'app.swap.storyAuto';
@@ -1281,6 +1323,10 @@ abstract final class KApp {
   static const String freePlanStays = 'app.freePlan.stays';
   static const String freePlanHorizon = 'app.freePlan.horizon';
   static const String expenseFreePlanLine = 'app.expense.freePlanLine';
+  static const String expensePushCategory =
+      'app.expense.pushCategory';
+  static const String expensePushCategoryDetail =
+      'app.expense.pushCategoryDetail';
   static const String chatFreePlanLine = 'app.chat.freePlanLine';
   static const String viewerPremiumBenefit = 'app.viewer.premiumBenefit';
   // ── F-80 PR 2: the Família card "Indique uma família" (built dark) ──
@@ -1781,6 +1827,21 @@ abstract final class KApp {
     handoffReminderStripAction,
     profNotificationsTitle,
     profNotificationsHint,
+    pushPrefsTitle,
+    pushPrefsIntro,
+    pushPrefsSwaps,
+    pushPrefsSwapsOn,
+    pushPrefsSwapsOff,
+    pushPrefsFamily,
+    pushPrefsFamilyDetail,
+    pushPrefsQuiet,
+    pushPrefsQuietDetail,
+    pushPrefsQuietFrom,
+    pushPrefsQuietTo,
+    pushPrefsQuietSame,
+    pushPrefsQuietOn,
+    pushPrefsQuietOff,
+    pushPrefsErrLoad,
     calLaneEditDay,
     calLanePending,
     calLaneWith,
@@ -1795,6 +1856,8 @@ abstract final class KApp {
     agendaKindActivity,
     agendaKindFree,
     agendaKindNote,
+    agendaPushCategory,
+    agendaPushCategoryDetail,
     agendaKindOther,
     agendaAdd,
     agendaEmpty,
@@ -2014,6 +2077,8 @@ abstract final class KApp {
     chatPreviewHide,
     chatPreviewShown,
     chatPreviewHidden,
+    chatPushCategory,
+    chatPushCategoryDetail,
     familyTimeSuffix,
     adminConfirmGrantTitle,
     adminConfirmRevokeTitle,
@@ -2190,6 +2255,8 @@ abstract final class KApp {
     noticeHandoffPartySend,
     noticeHandoffPartySendLink,
     noticeHandoffPartyChat,
+    noticePushCategory,
+    noticePushCategoryDetail,
     swapStoryAsked,
     swapStoryApproved,
     swapStoryAuto,
@@ -2311,6 +2378,8 @@ abstract final class KApp {
     freePlanStays,
     freePlanHorizon,
     expenseFreePlanLine,
+    expensePushCategory,
+    expensePushCategoryDetail,
     chatFreePlanLine,
     viewerPremiumBenefit,
     famReferralTitle,
@@ -2994,6 +3063,36 @@ abstract final class StringsAppPtBr {
         'Notificações',
     KApp.profNotificationsHint:
         'Vale para a sua conta e chega aos aparelhos em que você ativou as notificações.',
+    KApp.pushPrefsTitle:
+        'O que toca no celular',
+    KApp.pushPrefsIntro:
+        'Vale para todos os seus aparelhos. O que não toca continua na lista de notificações.',
+    KApp.pushPrefsSwaps:
+        'Trocas e mudanças no calendário',
+    KApp.pushPrefsSwapsOn:
+        'Pedidos, respostas e prazos.',
+    KApp.pushPrefsSwapsOff:
+        'O pedido continua no app. Sem resposta, ele é aprovado sozinho.',
+    KApp.pushPrefsFamily:
+        'Plano e família',
+    KApp.pushPrefsFamilyDetail:
+        'Fim do planejamento, convites e membros. Um pedido para excluir a família toca mesmo com isto desligado.',
+    KApp.pushPrefsQuiet:
+        'Horário de silêncio',
+    KApp.pushPrefsQuietDetail:
+        'Só toca o que é para hoje ou amanhã e espera você, como um pedido de troca. O resto chega no fim do horário.',
+    KApp.pushPrefsQuietFrom:
+        'Início',
+    KApp.pushPrefsQuietTo:
+        'Fim',
+    KApp.pushPrefsQuietSame:
+        'Escolha um início e um fim diferentes.',
+    KApp.pushPrefsQuietOn:
+        'Silêncio das {0} às {1}',
+    KApp.pushPrefsQuietOff:
+        'Sem horário de silêncio',
+    KApp.pushPrefsErrLoad:
+        'Não foi possível abrir as preferências agora. Tente de novo.',
     KApp.calLanePickFirst: 'Escolha uma criança acima para editar.',
     KApp.calLaneEditDay: 'Editar o dia de {0}',
     KApp.calLanePending: 'Pedido de troca pendente neste dia.',
@@ -3010,6 +3109,10 @@ abstract final class StringsAppPtBr {
     KApp.agendaKindActivity: 'Atividade',
     KApp.agendaKindFree: 'Livre',
     KApp.agendaKindNote: 'Nota',
+    KApp.agendaPushCategory:
+        'Agenda da criança',
+    KApp.agendaPushCategoryDetail:
+        'Itens novos e lembretes.',
     KApp.agendaKindOther: 'Outro',
     KApp.agendaAdd: 'Adicionar à agenda',
     KApp.agendaEmpty: 'Nada na agenda deste dia.',
@@ -3229,6 +3332,10 @@ abstract final class StringsAppPtBr {
     KApp.chatPreviewHide: 'Esconder o texto nas notificações',
     KApp.chatPreviewShown: 'As notificações da Conversa mostram o texto neste perfil.',
     KApp.chatPreviewHidden: 'As notificações da Conversa mostram só quem escreveu.',
+    KApp.chatPushCategory:
+        'Conversa',
+    KApp.chatPushCategoryDetail:
+        'Quando alguém escreve.',
     KApp.familyTimeSuffix: '(horário de Brasília)',
     KApp.adminConfirmGrantTitle: 'Tornar {0} administrador(a)?',
     KApp.adminConfirmRevokeTitle: 'Remover a permissão de administrador(a) de {0}?',
@@ -3405,6 +3512,10 @@ abstract final class StringsAppPtBr {
     KApp.noticeHandoffPartySend: 'Para avisar de um imprevisto, envie um {0}.',
     KApp.noticeHandoffPartySendLink: 'aviso',
     KApp.noticeHandoffPartyChat: 'Para combinar outro horário, fale na {0}.',
+    KApp.noticePushCategory:
+        'Avisos do dia',
+    KApp.noticePushCategoryDetail:
+        'Atrasos e imprevistos de hoje.',
     KApp.swapStoryAsked: 'Troca pedida por {0} em {1}',
     KApp.swapStoryApproved: 'aprovada por {0} em {1}',
     KApp.swapStoryAuto: 'aprovada automaticamente em {0}',
@@ -3526,6 +3637,10 @@ abstract final class StringsAppPtBr {
     KApp.freePlanStays: 'O calendário e os pedidos de troca continuam como estão.',
     KApp.freePlanHorizon: 'O calendário volta a planejar até {0} meses à frente.',
     KApp.expenseFreePlanLine: 'Despesas: as lançadas ficam só para leitura. Um acerto em aberto ainda pode ser registrado até o saldo, confirmado ou cancelado.',
+    KApp.expensePushCategory:
+        'Despesas',
+    KApp.expensePushCategoryDetail:
+        'Lançamentos e acertos.',
     KApp.chatFreePlanLine: 'Conversa: o que já foi dito fica para leitura.',
     KApp.viewerPremiumBenefit: 'Até {0} visualizadores, que acompanham o plano sem editar',
     KApp.famReferralTitle: 'Indique uma família',
@@ -4202,6 +4317,36 @@ abstract final class StringsAppEn {
         'Notifications',
     KApp.profNotificationsHint:
         'Applies to your account and reaches the devices where you turned notifications on.',
+    KApp.pushPrefsTitle:
+        'What rings your phone',
+    KApp.pushPrefsIntro:
+        'Applies to all your devices. What does not ring stays in your notification list.',
+    KApp.pushPrefsSwaps:
+        'Swaps and calendar changes',
+    KApp.pushPrefsSwapsOn:
+        'Requests, answers and deadlines.',
+    KApp.pushPrefsSwapsOff:
+        'The request stays in the app. With no answer, it is approved on its own.',
+    KApp.pushPrefsFamily:
+        'Plan and family',
+    KApp.pushPrefsFamilyDetail:
+        'End of the plan, invitations and members. A request to delete the family rings even with this off.',
+    KApp.pushPrefsQuiet:
+        'Quiet hours',
+    KApp.pushPrefsQuietDetail:
+        'Only what is about today or tomorrow and waits for you rings, like a swap request. The rest arrives when the quiet hours end.',
+    KApp.pushPrefsQuietFrom:
+        'Start',
+    KApp.pushPrefsQuietTo:
+        'End',
+    KApp.pushPrefsQuietSame:
+        'Choose a different start and end.',
+    KApp.pushPrefsQuietOn:
+        'Quiet from {0} to {1}',
+    KApp.pushPrefsQuietOff:
+        'No quiet hours',
+    KApp.pushPrefsErrLoad:
+        'We could not open your preferences right now. Try again.',
     KApp.calLanePickFirst: 'Choose a child above to edit.',
     KApp.calLaneEditDay: 'Edit {0}\'s day',
     KApp.calLanePending: 'A swap request is pending on this day.',
@@ -4218,6 +4363,10 @@ abstract final class StringsAppEn {
     KApp.agendaKindActivity: 'Activity',
     KApp.agendaKindFree: 'Free time',
     KApp.agendaKindNote: 'Note',
+    KApp.agendaPushCategory:
+        'Child\'s agenda',
+    KApp.agendaPushCategoryDetail:
+        'New items and reminders.',
     KApp.agendaKindOther: 'Other',
     KApp.agendaAdd: 'Add to the agenda',
     KApp.agendaEmpty: 'Nothing on this day\'s agenda.',
@@ -4437,6 +4586,10 @@ abstract final class StringsAppEn {
     KApp.chatPreviewHide: 'Hide the text in notifications',
     KApp.chatPreviewShown: 'Chat notifications show the text on this profile.',
     KApp.chatPreviewHidden: 'Chat notifications show only who wrote.',
+    KApp.chatPushCategory:
+        'Chat',
+    KApp.chatPushCategoryDetail:
+        'When someone writes.',
     KApp.familyTimeSuffix: '(Brasília time)',
     KApp.adminConfirmGrantTitle: 'Make {0} an admin?',
     KApp.adminConfirmRevokeTitle: "Remove {0}'s admin permission?",
@@ -4613,6 +4766,10 @@ abstract final class StringsAppEn {
     KApp.noticeHandoffPartySend: 'To tell about a change of plans, send a {0}.',
     KApp.noticeHandoffPartySendLink: 'notice',
     KApp.noticeHandoffPartyChat: 'To agree on another time, use the {0}.',
+    KApp.noticePushCategory:
+        'Notices about today',
+    KApp.noticePushCategoryDetail:
+        'Delays and surprises today.',
     KApp.swapStoryAsked: 'Swap requested by {0} on {1}',
     KApp.swapStoryApproved: 'approved by {0} on {1}',
     KApp.swapStoryAuto: 'approved automatically on {0}',
@@ -4734,6 +4891,10 @@ abstract final class StringsAppEn {
     KApp.freePlanStays: 'The calendar and the swap requests stay as they are.',
     KApp.freePlanHorizon: 'The calendar goes back to planning up to {0} months ahead.',
     KApp.expenseFreePlanLine: 'Expenses: those already added become read-only. An open settle-up can still be recorded up to the balance, confirmed or cancelled.',
+    KApp.expensePushCategory:
+        'Expenses',
+    KApp.expensePushCategoryDetail:
+        'New expenses and settle-ups.',
     KApp.chatFreePlanLine: 'Chat: what was said stays readable.',
     KApp.viewerPremiumBenefit: 'Up to {0} viewers, who follow the plan without editing it',
     KApp.famReferralTitle: 'Refer a family',

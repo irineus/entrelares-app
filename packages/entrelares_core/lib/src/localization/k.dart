@@ -1051,6 +1051,10 @@ abstract final class K {
   static const String notifRenderHandoffGive =
       'notifRender.handoff.give';
 
+  // ── What the quiet hours held (F-134) — push only, never a row ──
+  static const String notifRenderTitleHeld = 'notifRender.title.held';
+  static const String notifRenderHeld = 'notifRender.held';
+
   // ── Notifications page ──
   static const String notifPageTitle = 'notif.pageTitle';
   static const String notifFilterAria = 'notif.filterAria';
@@ -2247,6 +2251,8 @@ abstract final class K {
     notifRenderHandoffReceive,
     notifRenderHandoffGiveChild,
     notifRenderHandoffGive,
+    notifRenderTitleHeld,
+    notifRenderHeld,
     notifPageTitle,
     notifFilterAria,
     notifTabIncoming,

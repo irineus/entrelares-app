@@ -22,6 +22,7 @@ import '../widgets/profile_sheets.dart';
 import '../widgets/rich_label.dart';
 import '../widgets/sudo_sheet.dart';
 import 'handoff_reminder_sheet.dart';
+import 'push_prefs_sheet.dart';
 
 /// `/profile` and `/profile/{id}` — port of `ProfilePage.razor`.
 ///
@@ -87,6 +88,9 @@ class ProfileScreen extends StatefulWidget {
   /// F-122: the Notificações card's row.
   static const handoffReminderKey = Key('profile-handoff-reminder');
 
+  /// F-134: the same card's way into the categories and the quiet hours.
+  static const pushPrefsKey = Key('profile-push-prefs');
+
   const ProfileScreen({
     super.key,
     required this.dataSource,
@@ -127,9 +131,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// `null` while unanswered. Never derived from the session's providers.
   bool? _hasPassword;
 
-  /// F-122: my handoff reminder (its `moment` null is off). Null = the read
-  /// failed, and the card stays out rather than say "Desligado".
-  HandoffReminderChoice? _handoffReminder;
+  /// F-122 + F-134: what rings my phone. Null = the read failed, and the card
+  /// stays out rather than state what it does not know.
+  PushPrefs? _pushPrefs;
 
   // S-11 — leaving the family
   PendingFamilyDeletion? _pendingDeletion;
@@ -185,7 +189,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // "no subscription" inside the data source).
       widget.dataSource.fetchSubscription(),
       // F-122: best-effort — a profile must open without it.
-      _readHandoffReminder(),
+      widget.dataSource
+          .fetchPushPrefs()
+          .then<PushPrefs?>((p) => p, onError: (Object _) => null),
     ]);
     if (!mounted) return;
     final members = results[0] as List<Member>;
@@ -208,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _pendingDeletion = results[4] as PendingFamilyDeletion?;
       _hasPassword = results[5] as bool?;
       _subscriptionStatus = (results[6] as Subscription?)?.status;
-      _handoffReminder = results[7] as HandoffReminderChoice?;
+      _pushPrefs = results[7] as PushPrefs?;
       _loading = false;
     });
   }
@@ -553,10 +559,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             // F-122: what reaches the phone. The account's, not the device's —
             // its hint says so, next to two cards that are the opposite.
-            if (_handoffReminder case final reminder?
-                when !target.isViewer && target.leftAt == null) ...[
+            if (_pushPrefs case final prefs? when target.leftAt == null) ...[
               const SizedBox(height: 24),
-              _notificationsSection(l, reminder),
+              _notificationsSection(l, target, prefs),
             ],
             const SizedBox(height: 24),
             _lgpdSection(l),
@@ -663,10 +668,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  /// F-122 — the handoff reminder's place among the settings: how it was left,
-  /// and the sheet that changes it.
-  Widget _notificationsSection(
-          Localization l, HandoffReminderChoice reminder) =>
+  /// F-122 + F-134 — what reaches the phone, among the settings: each row says
+  /// how it was left and opens the sheet that changes it.
+  Widget _notificationsSection(Localization l, Member me, PushPrefs prefs) =>
       AppCard(
         title: l[KApp.profNotificationsTitle],
         child: Column(
@@ -675,35 +679,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(l[KApp.profNotificationsHint],
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: Spacing.sm),
+            // A viewer is never one of the two ends of a handoff.
+            if (!me.isViewer)
+              ListTile(
+                key: ProfileScreen.handoffReminderKey,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l[KApp.handoffReminderTitle]),
+                subtitle: Text(handoffMomentLabel(l, prefs.handoffMoment)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _editHandoffReminder(prefs),
+              ),
             ListTile(
-              key: ProfileScreen.handoffReminderKey,
+              key: ProfileScreen.pushPrefsKey,
               contentPadding: EdgeInsets.zero,
-              title: Text(l[KApp.handoffReminderTitle]),
-              subtitle: Text(handoffMomentLabel(l, reminder.moment)),
+              title: Text(l[KApp.pushPrefsTitle]),
+              subtitle: Text(quietHoursLabel(l, prefs)),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _editHandoffReminder(reminder),
+              onTap: () => showPushPrefsSheet(
+                context: context,
+                dataSource: widget.dataSource,
+                isViewer: me.isViewer,
+                analytics: widget.analytics,
+                onChanged: (next) {
+                  if (mounted) setState(() => _pushPrefs = next);
+                },
+              ),
             ),
           ],
         ),
       );
 
-  Future<HandoffReminderChoice?> _readHandoffReminder() async {
-    try {
-      return (moment: await widget.dataSource.fetchHandoffMoment());
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _editHandoffReminder(HandoffReminderChoice reminder) async {
+  Future<void> _editHandoffReminder(PushPrefs prefs) async {
     final choice = await showHandoffReminderSheet(
       context: context,
       dataSource: widget.dataSource,
-      current: reminder.moment,
+      current: prefs.handoffMoment,
       analytics: widget.analytics,
     );
     if (choice == null || !mounted) return;
-    setState(() => _handoffReminder = choice);
+    setState(
+        () => _pushPrefs = _pushPrefs?.withHandoffMoment(choice.moment));
   }
 
   /// U-21 — the pencil in a card's title. One shape for the three groups, so

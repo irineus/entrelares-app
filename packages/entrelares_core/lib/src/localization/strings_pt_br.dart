@@ -910,6 +910,8 @@ abstract final class StringsPtBr {
     K.notifRenderHandoffReceive: '{0}, você recebe de {1}.',
     K.notifRenderHandoffGiveChild: '{0}, {1} vai para {2}.',
     K.notifRenderHandoffGive: '{0}, você entrega para {1}.',
+    K.notifRenderTitleHeld: 'Durante o horário de silêncio',
+    K.notifRenderHeld: 'Chegaram {0} notificações. Toque para ver.',
     // ── Notifications page ──
     K.notifPageTitle: 'Notificações',
     K.notifFilterAria: 'Filtro de notificações',

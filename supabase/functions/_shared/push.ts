@@ -250,6 +250,8 @@ const K = {
 	handoffReceive: "notifRender.handoff.receive",
 	handoffGiveChild: "notifRender.handoff.giveChild",
 	handoffGive: "notifRender.handoff.give",
+	titleHeld: "notifRender.title.held",
+	held: "notifRender.held",
 	planEnding: "notifRender.planEnding",
 	planEnded: "notifRender.planEnded",
 	trialEnding: "notifRender.trialEnding",
@@ -443,6 +445,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.handoff.receive": "{0}, você recebe de {1}.",
 		"notifRender.handoff.giveChild": "{0}, {1} vai para {2}.",
 		"notifRender.handoff.give": "{0}, você entrega para {1}.",
+		"notifRender.title.held": "Durante o horário de silêncio",
+		"notifRender.held": "Chegaram {0} notificações. Toque para ver.",
 		"notifRender.title.memberJoined": "Novo responsável na família",
 		"notifRender.title.invitationExpired": "O convite expirou",
 		"notifRender.title.memberReturned": "Responsável voltou à família",
@@ -600,6 +604,8 @@ const STRINGS: Record<Lang, Record<string, string>> = {
 		"notifRender.handoff.receive": "{0}, handover from {1} to you.",
 		"notifRender.handoff.giveChild": "{0}, {1} goes to {2}.",
 		"notifRender.handoff.give": "{0}, handover from you to {1}.",
+		"notifRender.title.held": "During your quiet hours",
+		"notifRender.held": "{0} notifications arrived. Tap to see them.",
 		"notifRender.title.memberJoined": "New caregiver in the family",
 		"notifRender.title.invitationExpired": "The invitation expired",
 		"notifRender.title.memberReturned": "A caregiver is back",
@@ -785,6 +791,12 @@ export interface PushCopy {
 
 /// The `params` payload as it reaches us: values only, never sentences.
 export type PushParams = Record<string, string | undefined>;
+
+/// F-134: what the quiet hours held, when there is more than one — one ring and
+/// a count. A single one is told as itself, by [renderPush].
+export function renderHeld(lang: Lang, count: number): PushCopy {
+	return { title: fmt(lang, K.titleHeld), body: fmt(lang, K.held, [String(count)]) };
+}
 
 /// Builds the notification's push copy, or `null` when it cannot be built.
 ///
