@@ -340,6 +340,9 @@ abstract final class KApp {
   static const String soloBulkKeep = 'app.solo.bulkKeep';
   static const String soloBulkMarkSwapped = 'app.solo.bulkMarkSwapped';
   static const String soloBulkMarkSwappedHint = 'app.solo.bulkMarkSwappedHint';
+  static const String soloWizReplaceHint = 'app.solo.wizReplaceHint';
+  static const String soloClearMonthBodyOne = 'app.solo.clearMonthBodyOne';
+  static const String soloClearMonthBodyMany = 'app.solo.clearMonthBodyMany';
   static const String sheetSwapUnavailablePending =
       'app.sheet.swapUnavailablePending';
   static const String calMemberPending = 'app.cal.memberPending';
@@ -1536,6 +1539,9 @@ abstract final class KApp {
     soloBulkKeep,
     soloBulkMarkSwapped,
     soloBulkMarkSwappedHint,
+    soloWizReplaceHint,
+    soloClearMonthBodyOne,
+    soloClearMonthBodyMany,
     sheetSwapUnavailablePending,
     calMemberPending,
     onbStepInviteHintPending,
@@ -2633,6 +2639,12 @@ abstract final class StringsAppPtBr {
         '{0} já aparece no calendário. O convite enviado continua valendo.',
     KApp.inviteErrNameRequired:
         'Informe o nome de quem você está adicionando.',
+    KApp.soloWizReplaceHint:
+        'Apaga os dias já planejados no período gerado, inclusive os marcados como trocados, e cria o novo plano numa única operação.',
+    KApp.soloClearMonthBodyOne:
+        '{0} dia planejado de {1} a {2} será apagado, mesmo se marcado como trocado. O histórico não é apagado.',
+    KApp.soloClearMonthBodyMany:
+        '{0} dias planejados de {1} a {2} serão apagados, inclusive os marcados como trocados. O histórico não é apagado.',
     KApp.soloCarerLabel:
         'Quem fica com este dia',
     KApp.soloCarerHint:
@@ -3835,6 +3847,12 @@ abstract final class StringsAppEn {
     KApp.famAttached:
         '{0} is on the calendar now. The invitation already sent still stands.',
     KApp.inviteErrNameRequired: 'Enter the name of the person you are adding.',
+    KApp.soloWizReplaceHint:
+        'Clears the days already planned in the generated period, including the ones marked as swapped, and creates the new plan in one go.',
+    KApp.soloClearMonthBodyOne:
+        '{0} planned day from {1} to {2} will be cleared, even if marked as swapped. The history is not deleted.',
+    KApp.soloClearMonthBodyMany:
+        '{0} planned days from {1} to {2} will be cleared, including the ones marked as swapped. The history is not deleted.',
     KApp.soloCarerLabel:
         'Who has this day',
     KApp.soloCarerHint:

@@ -1084,6 +1084,13 @@ void main() {
     final adminRow = find.byKey(const ValueKey('family-admin-mode-row'));
     final deleteRow = find.byKey(const ValueKey('family-delete-row'));
 
+    testWidgets('F-137: a solo family has no admin-mode row', (tester) async {
+      await pumpFamily(tester, source(members: const [admin, pending, departed]),
+          onOpenPlan: () {}, onOpenAdminMode: () {}, onOpenDeletion: () {});
+      expect(planRow, findsOne);
+      expect(adminRow, findsNothing);
+    });
+
     testWidgets('the roster carries no offer, no toggle and no danger zone',
         (tester) async {
       await pumpFamily(tester, source(settings: _billingOn),

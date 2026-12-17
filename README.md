@@ -506,6 +506,14 @@ regras e ~0% do visual — por um sistema de tokens. O que ela estabelece:
   mensagem de quem pediu e *Aprovar* / *Recusar* na própria linha, chamando as MESMAS RPCs do
   S-25 que a folha chama (sem nota nem motivo); *Detalhes* abre a folha para isso. O cartão
   dessa linha não tem toque próprio (U-47). "Enviadas" segue como o U-42 deixou.
+- **Família solo edita direto (F-137, 16/12/2026).** Solo = um único responsável com conta
+  (`isSoloFamily`, core; `active_member_count() = 1` no banco): os outros são só um nome, foram
+  convidados, saíram ou são Visualizadores. Nela não há pedido de troca, modo administrador nem
+  a pergunta do S-09: a folha do dia e a de vários dias fazem UMA pergunta ("Quem fica com este
+  dia"), cuja resposta reescreve o plano, e "Marcar como dia trocado" guarda o plano e marca o
+  dia. Só o que apaga pergunta antes (limpar dia, limpar mês, substituir), e a marca não poupa o
+  dia. Os limites do passado (F-40) continuam. É estado derivado, nunca configuração: quando o
+  segundo cria a conta, as regras de dois voltam sozinhas.
 - **A folha do dia abre pronta para agir, com um toque (U-56, 23/09/2026; substitui o
   padrão do U-25).** Um dia que o leitor pode mudar, hoje ou adiante, abre direto no
   formulário (`daySheetOpening`, core); no topo, as pills do U-25 (`SlotPill`, o mesmo

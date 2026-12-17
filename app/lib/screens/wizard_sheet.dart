@@ -37,6 +37,7 @@ Future<bool?> showWizardSheet({
   DateTime? maxScheduleDate,
   required bool isFreeTier,
   bool adminBypass = false,
+  bool solo = false,
   AdminModeOfferer? adminOffer,
   AnalyticsService? analytics,
   DateTime? initialStart,
@@ -51,6 +52,7 @@ Future<bool?> showWizardSheet({
       maxScheduleDate: maxScheduleDate,
       isFreeTier: isFreeTier,
       adminBypass: adminBypass,
+      solo: solo,
       adminOffer: adminOffer,
       analytics: analytics,
       initialStart: initialStart,
@@ -70,6 +72,10 @@ class _WizardSheet extends StatefulWidget {
   /// the replace. The database enforces it regardless (the RPC refuses a
   /// non-admin); this only decides whether to ASK.
   final bool adminBypass;
+
+  /// F-137: one caregiver with an account — a replace spares no swapped day,
+  /// and the sheet says and counts it that way.
+  final bool solo;
 
   /// F-67 Part B: non-null only for an admin — the replace is then SHOWN with
   /// the mode off, and ticking it asks to turn the mode on.
@@ -96,6 +102,7 @@ class _WizardSheet extends StatefulWidget {
     required this.maxScheduleDate,
     required this.isFreeTier,
     required this.adminBypass,
+    required this.solo,
     this.adminOffer,
     this.analytics,
     this.initialStart,
@@ -436,7 +443,8 @@ class _WizardSheetState extends State<_WizardSheet> {
             for (final d in existing)
               // F-07: only this plan's lane is rewritten.
               if (d.childId == widget.childId &&
-                  (d.actualParentId == null ||
+                  (widget.solo ||
+                      d.actualParentId == null ||
                       d.actualParentId == d.scheduledParentId))
                 d.scheduleDate,
           ], replaceRange);
@@ -914,7 +922,10 @@ class _WizardSheetState extends State<_WizardSheet> {
                       child: Text(l[K.wizReplaceExisting]),
                     ),
                     const SizedBox(height: Spacing.xs),
-                    Text(l[K.wizReplaceHint],
+                    Text(
+                        l[widget.solo
+                            ? KApp.soloWizReplaceHint
+                            : K.wizReplaceHint],
                         style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),

@@ -496,9 +496,20 @@ class _CalendarScreenState extends State<CalendarScreen>
       ));
 
   /// F-14: bypass only with the mode ON and the profile really an admin.
-  bool get _adminBypass => isAdminBypass(
-      adminModeActive: widget.adminMode.isActive,
-      isAdmin: _ownProfile?.isAdmin ?? false);
+  ///
+  /// F-137: or the family is solo — there is nobody the mode would protect.
+  bool get _adminBypass =>
+      _soloAdmin ||
+      isAdminBypass(
+          adminModeActive: widget.adminMode.isActive,
+          isAdmin: _ownProfile?.isAdmin ?? false);
+
+  /// F-137: the one caregiver with an account is always the admin (the
+  /// succession rule), but the read says so rather than assuming it.
+  bool get _soloAdmin => _soloFamily && (_ownProfile?.isAdmin ?? false);
+
+  /// F-137: a solo family has no use for the mode, so its two doors go.
+  bool get _showAdminMode => _ownProfile?.isAdmin == true && !_soloFamily;
 
   /// F-67 Part B: handed to the sheets ONLY for a real admin — a sheet with
   /// no offerer never asks, which is the whole "a non-admin never sees the
@@ -2933,6 +2944,7 @@ class _CalendarScreenState extends State<CalendarScreen>
       // F-51: the "substituir" checkbox is an admin-mode power, like every
       // other clear of a planned day.
       adminBypass: _adminBypass,
+      solo: _soloAdmin,
       adminOffer: _adminOfferer,
       analytics: widget.analytics,
       childId: _lane,
@@ -2983,7 +2995,8 @@ class _CalendarScreenState extends State<CalendarScreen>
       for (final d in _monthRows)
         if ((lane == null || d.childId == lane) &&
             !frozenRow(d) &&
-            (d.actualParentId == null ||
+            (_soloAdmin ||
+                d.actualParentId == null ||
                 d.actualParentId == d.scheduledParentId) &&
             !d.scheduleDate.isBefore(range.from) &&
             !d.scheduleDate.isAfter(range.to))
@@ -2999,7 +3012,13 @@ class _CalendarScreenState extends State<CalendarScreen>
       builder: (context) => AlertDialog(
         title: Text(l[K.calClearMonthTitle]),
         content: Text(l.format(
-            count == 1 ? K.calClearMonthBodyOne : K.calClearMonthBodyMany,
+            _soloAdmin
+                ? (count == 1
+                    ? KApp.soloClearMonthBodyOne
+                    : KApp.soloClearMonthBodyMany)
+                : (count == 1
+                    ? K.calClearMonthBodyOne
+                    : K.calClearMonthBodyMany),
             [count, fromText, toText])),
         actions: [
           TextButton(
@@ -4046,7 +4065,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         // stays through selection mode (owner, 15/09/2026): an admin who
         // selected past days and needs the mode to edit them would otherwise
         // have to cancel the whole selection to reach it.
-        if (_ownProfile?.isAdmin == true)
+        if (_showAdminMode)
           IconButton(
             tooltip:
                 l[widget.adminMode.isActive ? K.navAdminExit : K.navAdminEnter],
@@ -4191,7 +4210,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               // icon stays — it is a mode and its glyph is the state — but a
               // tooltip is a long-press nobody performs (U-36), so the menu
               // carries the same toggle with its text.
-              if (_ownProfile?.isAdmin == true)
+              if (_showAdminMode)
                 PopupMenuItem(
                   value: _CalendarAction.adminMode,
                   child: ListTile(

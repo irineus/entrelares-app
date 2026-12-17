@@ -144,7 +144,8 @@ class _BulkSheetState extends State<_BulkSheet> {
 
   /// F-14 bypass as THIS sheet sees it — turned true by the F-67 offer, so
   /// the selection and the draft survive the answer.
-  late bool _bypass = widget.adminBypass;
+  // F-137: a solo family has no mode to switch on.
+  late bool _bypass = widget.adminBypass || _solo;
   AdminModeAction? _offering;
   VoidCallback? _afterOffer;
   bool _showOverwriteConfirm = false;
@@ -169,6 +170,21 @@ class _BulkSheetState extends State<_BulkSheet> {
       widget.myProfile?.isViewer != true &&
       isSoloFamily([for (final m in widget.allProfiles) m.toView()]);
 
+  /// F-137: the past days a solo family may touch — the F-40 window, which the
+  /// database enforces. Null when the entitlement is unknown: the client does
+  /// not guess a limit it cannot see.
+  bool Function(DateTime)? get _soloPastReach {
+    final isPremium = widget.isPremium;
+    if (!_solo || isPremium == null) return null;
+    return (date) => isWithinAdminRetroactiveReach(
+          date: date,
+          today: widget.today,
+          isPremium: isPremium,
+          overrideFreeDays: widget.settings.overrideFreeDays,
+          overridePremiumMonths: widget.settings.overridePremiumMonths,
+        );
+  }
+
   /// F-137: what the solo answer writes on one day; null when the answer is
   /// "keep" and the day has nothing to keep.
   ({int scheduledParentId, int? actualParentId})? _soloAssignment(
@@ -187,9 +203,8 @@ class _BulkSheetState extends State<_BulkSheet> {
     );
   }
 
-  /// F-137: some selected day, today or ahead, has a plan the mark would keep.
+  /// F-137: some selected day has a plan the mark would keep.
   bool get _canMarkSwapped => widget.selectedDays.any((d) =>
-      !isDayInPast(d, widget.today) &&
       canMarkSoloSwap(
           storedScheduledParentId: _existingFor(d)?.scheduledParentId,
           carerId: _scheduledParentId));
@@ -231,7 +246,6 @@ class _BulkSheetState extends State<_BulkSheet> {
       return true;
     }
     return widget.selectedDays.any((d) =>
-        !_solo && // F-137: a solo family needs no mode from today on
         !isDayInPast(d, widget.today) &&
         (_existingFor(d)?.scheduledParentId ?? 0) != 0);
   }
@@ -369,6 +383,8 @@ class _BulkSheetState extends State<_BulkSheet> {
       frozenDates: widget.frozenDates,
       existingFor: _existingFor,
       clearScheduledParent: true,
+      spareSwapped: !_solo,
+      pastReach: _soloPastReach,
     );
     if (eligibility.eligible.isEmpty) {
       setState(() {
@@ -419,6 +435,7 @@ class _BulkSheetState extends State<_BulkSheet> {
         frozenDates: widget.frozenDates,
         existingFor: _existingFor,
         clearScheduledParent: false,
+        pastReach: _soloPastReach,
       );
       final finalDays = eligibility.eligible;
       final skippedCount = eligibility.skipped;

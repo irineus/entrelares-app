@@ -13,6 +13,7 @@ import 'package:entrelares_db_contracts/models/member.dart';
 
 import 'bulk_edit_test.dart' show longPressDay, twoFutureDays;
 import 'calendar_slice_test.dart';
+import 'wizard_test.dart' show answerNoFixedTime, generate, openWizard;
 
 const _ana = Member(
     id: 1, fullName: 'Ana Souza', colorSlot: 1, userId: 'u1', isAdmin: true);
@@ -203,6 +204,143 @@ void main() {
       expect([for (final d in ds.updated) (d.scheduledParentId, d.actualParentId)],
           [(5, null), (1, 5)]);
       expect({for (final d in ds.updated) d.notes}, {'Levar casaco'});
+      await settleSnack(tester);
+    });
+  });
+
+  group('no admin mode (PR 2)', () {
+    testWidgets('the shield and its menu item are gone, "Limpar mês" stays',
+        (tester) async {
+      final ds = FakeCustodyDataSource(members: [_ana, _eva], days: []);
+      await pump(tester, ds);
+      expect(find.byTooltip(_pt[K.navAdminEnter]), findsNothing);
+      await tester.tap(find.byTooltip(_pt[K.calActionsMenu]));
+      await tester.pumpAndSettle();
+      expect(find.text(_pt[K.navAdminEnter]), findsNothing);
+      expect(find.text(_pt[K.calClearMonth]), findsOneWidget);
+    });
+
+    testWidgets('"Limpar dia" asks once — about the deletion, not the mode',
+        (tester) async {
+      final day = futureDay;
+      if (day == null) return;
+      final ds = FakeCustodyDataSource(
+          members: [_ana, _eva], days: [row(7, dayOfMonth(day), 1)]);
+      await pump(tester, ds);
+      await openDayEditor(tester, day);
+      await tapSheet(tester, find.text(_pt[K.editorClearDay]));
+      expect(find.text(_pt[KApp.editorClearDayConfirm]), findsOneWidget);
+      expect(ds.deleted, isEmpty);
+      await tapSheet(tester, find.text(_pt[K.editorClearDay]).first);
+      expect(ds.deleted, [7]);
+      await settleSnack(tester);
+    });
+
+    testWidgets('"Limpar mês" goes straight to its own question and counts '
+        'the marked day', (tester) async {
+      final day = futureDay;
+      if (day == null) return;
+      final ds = FakeCustodyDataSource(
+          members: [_ana, _eva], days: [row(7, dayOfMonth(day), 1, actual: 5)]);
+      await pump(tester, ds);
+      await tester.tap(find.byTooltip(_pt[K.calActionsMenu]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_pt[K.calClearMonth]));
+      await tester.pumpAndSettle();
+      expect(find.text(_pt[K.calClearMonthTitle]), findsOneWidget);
+      expect(find.textContaining('mesmo se marcado como trocado'),
+          findsOneWidget);
+      expect(ds.clearedRanges, isEmpty);
+      await tester.tap(find.text(_pt[K.bulkYesDelete]));
+      await tester.pumpAndSettle();
+      expect(ds.clearedRanges, hasLength(1));
+      await settleSnack(tester);
+    });
+
+    testWidgets('the wizard replaces with no mode, and still asks before '
+        'rewriting', (tester) async {
+      final day = futureDay;
+      if (day == null) return;
+      final ds = FakeCustodyDataSource(
+          members: [_ana, _eva], days: [row(7, dayOfMonth(day), 1, actual: 5)]);
+      await pump(tester, ds);
+      await openWizard(tester);
+      final box = find.byKey(const Key('wizReplaceExisting'));
+      await tapSheet(tester, box);
+      expect(tester.widget<Checkbox>(box).value, isTrue);
+      expect(find.text(_pt[KApp.soloWizReplaceHint]), findsOneWidget);
+      await answerNoFixedTime(tester);
+      await generate(tester);
+      expect(find.text(_pt.format(K.bulkOverwriteWarningOne, [1])),
+          findsOneWidget,
+          reason: 'the marked day is counted: nothing spares it');
+      expect(ds.replacedRanges, isEmpty);
+      await tapSheet(tester, find.text(_pt[K.editorYesChange]));
+      expect(ds.replacedRanges, hasLength(1));
+    });
+
+    testWidgets('a past day opens in its summary and is corrected with no '
+        'mode and no request', (tester) async {
+      final day = today.day == 1 ? null : today.day - 1;
+      if (day == null) return;
+      final mode = AdminMode();
+      final ds = FakeCustodyDataSource(
+          members: [_ana, _eva], days: [row(7, dayOfMonth(day), 1)]);
+      await tester.pumpWidget(app(ds, adminMode: mode));
+      await tester.pumpAndSettle();
+      await openDay(tester, day);
+      await tapSheet(tester, find.byKey(daySheetCorrectPlanKey));
+      expect(find.text(_pt[K.editorAdminOverride]), findsNothing);
+      await tapSheet(tester, _chip('Eva'));
+      await tapSheet(tester, find.byKey(daySheetMarkSwappedKey));
+      await tapSheet(tester, find.text(_pt[K.commonSave]));
+
+      final sent = ds.updated.single;
+      expect((sent.scheduledParentId, sent.actualParentId), (1, 5));
+      expect(mode.isActive, isFalse);
+      expect(ds.createdSwapRequests, isEmpty);
+      await settleSnack(tester);
+    });
+
+    testWidgets('in bulk, "Limpar dias" takes the marked day too',
+        (tester) async {
+      final days = twoFutureDays;
+      if (days == null) return;
+      final ds = FakeCustodyDataSource(members: [_ana, _eva], days: [
+        row(7, dayOfMonth(days.$1), 1),
+        row(8, dayOfMonth(days.$2), 1, actual: 5),
+      ]);
+      await pump(tester, ds);
+      await longPressDay(tester, days.$1);
+      await longPressDay(tester, days.$2);
+      await tester.tap(find.text(_pt.format(K.selectionEdit, [2])));
+      await tester.pumpAndSettle();
+      await tapSheet(tester, find.text(_pt[K.bulkClearDaysAction]));
+      expect(find.text(_pt[K.bulkDeleteAllWarning]), findsOneWidget);
+      await tapSheet(tester, find.text(_pt[K.bulkYesDelete]));
+      expect(ds.deleted, unorderedEquals([7, 8]));
+      await settleSnack(tester);
+    });
+
+    testWidgets('in bulk, a past day beyond the free window is skipped, not '
+        'refused halfway', (tester) async {
+      if (today.day < 10) return;
+      final ds = FakeCustodyDataSource(members: [_ana, _eva], days: [
+        row(7, dayOfMonth(1), 1),
+        row(8, dayOfMonth(today.day - 1), 1),
+      ]);
+      await pump(tester, ds);
+      await longPressDay(tester, 1);
+      await longPressDay(tester, today.day - 1);
+      await tester.tap(find.text(_pt.format(K.selectionEdit, [2])));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('bulkAdminOffer')), findsNothing);
+      await tapSheet(tester, find.byKey(const Key('bulkSoloCarer')));
+      await tester.tap(find.text('Eva Pendente').last);
+      await tester.pumpAndSettle();
+      await tapSheet(tester, find.text(_pt[K.commonSave]));
+      expect([for (final d in ds.updated) d.id], [8]);
+      expect(find.textContaining('1 dia ignorado'), findsOneWidget);
       await settleSnack(tester);
     });
   });
