@@ -1030,6 +1030,27 @@ abstract final class K {
   static const String notifRenderAgendaKindNote = 'notifRender.agendaKind.note';
   static const String notifRenderAgendaKindOther = 'notifRender.agendaKind.other';
 
+  // ── The handoff reminder (F-122) ──
+  // The moment ("Hoje às 18:00") is a phrase of its own and opens every body.
+  static const String notifRenderTitleHandoffReminder =
+      'notifRender.title.handoffReminder';
+  static const String notifRenderHandoffTodayAt =
+      'notifRender.handoff.todayAt';
+  static const String notifRenderHandoffToday =
+      'notifRender.handoff.today';
+  static const String notifRenderHandoffTomorrowAt =
+      'notifRender.handoff.tomorrowAt';
+  static const String notifRenderHandoffTomorrow =
+      'notifRender.handoff.tomorrow';
+  static const String notifRenderHandoffReceiveChild =
+      'notifRender.handoff.receiveChild';
+  static const String notifRenderHandoffReceive =
+      'notifRender.handoff.receive';
+  static const String notifRenderHandoffGiveChild =
+      'notifRender.handoff.giveChild';
+  static const String notifRenderHandoffGive =
+      'notifRender.handoff.give';
+
   // ── Notifications page ──
   static const String notifPageTitle = 'notif.pageTitle';
   static const String notifFilterAria = 'notif.filterAria';
@@ -2217,6 +2238,15 @@ abstract final class K {
     notifRenderAgendaKindFree,
     notifRenderAgendaKindNote,
     notifRenderAgendaKindOther,
+    notifRenderTitleHandoffReminder,
+    notifRenderHandoffTodayAt,
+    notifRenderHandoffToday,
+    notifRenderHandoffTomorrowAt,
+    notifRenderHandoffTomorrow,
+    notifRenderHandoffReceiveChild,
+    notifRenderHandoffReceive,
+    notifRenderHandoffGiveChild,
+    notifRenderHandoffGive,
     notifPageTitle,
     notifFilterAria,
     notifTabIncoming,

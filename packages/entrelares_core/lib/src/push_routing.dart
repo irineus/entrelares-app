@@ -116,7 +116,9 @@ abstract final class PushRouting {
           ? NotificationLanding.chat
           : expenseTypes.contains(type)
           ? NotificationLanding.expenses
-          : agendaTypes.contains(type) || outcomeDayTypes.contains(type)
+          : agendaTypes.contains(type) ||
+                  outcomeDayTypes.contains(type) ||
+                  handoffTypes.contains(type)
           ? NotificationLanding.day
           : memberTypes.contains(type)
           ? NotificationLanding.member
@@ -179,6 +181,9 @@ abstract final class PushRouting {
   /// tap falls to "Todas", the same fallback F-81's single change takes.
   static const Set<String> agendaTypes = {'agenda_notice', 'agenda_reminder'};
 
+  /// F-122: the handoff reminder opens the day the child changes home.
+  static const Set<String> handoffTypes = {'handoff_reminder'};
+
   /// U-74: the outcome of a swap or a revert — approved, refused, withdrawn
   /// or approved by the deadline — opens the day it was about. The request
   /// is closed, so "Todas" only repeated the sentence; the day shows what the
@@ -224,6 +229,7 @@ abstract final class PushRouting {
   static DateTime? dayOf(String type, String? paramsJson) =>
       agendaTypes.contains(type) ||
               outcomeDayTypes.contains(type) ||
+              handoffTypes.contains(type) ||
               dayAccountTypes.contains(type)
           ? _paramDay(paramsJson)
           : null;

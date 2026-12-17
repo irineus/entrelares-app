@@ -166,6 +166,15 @@ void main() {
           isNull);
     });
 
+    test('the handoff reminder opens its day (F-122)', () {
+      expect(PushRouting.landingFor('handoff_reminder', kind: 'receive'),
+          NotificationLanding.day);
+      expect(
+          PushRouting.dayOf('handoff_reminder',
+              '{"date":"2026-12-18","kind":"give","when":"today"}'),
+          DateTime(2026, 12, 18));
+    });
+
     test("a row's day: agenda, outcome and relato, from params (U-74)", () {
       for (final type in [
         'agenda_reminder',

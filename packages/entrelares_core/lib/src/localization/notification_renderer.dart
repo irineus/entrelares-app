@@ -440,9 +440,46 @@ abstract final class NotificationRenderer {
         return l.format(K.notifRenderAgendaReminder,
             [_agendaWhat(p, l), date, _agendaText(p, l)]);
 
+      // ── The handoff reminder (F-122) ──
+      case 'handoff_reminder'
+          when date != null &&
+              _handoffLead(p, l) != null &&
+              (kind == 'receive' || kind == 'give'):
+        final lead = _handoffLead(p, l)!;
+        final who = name ?? l[K.notifRenderFbOtherCap];
+        final child = p['child_name']?.trim() ?? '';
+        final receives = kind == 'receive';
+        return child.isEmpty
+            ? l.format(
+                receives
+                    ? K.notifRenderHandoffReceive
+                    : K.notifRenderHandoffGive,
+                [lead, who])
+            : l.format(
+                receives
+                    ? K.notifRenderHandoffReceiveChild
+                    : K.notifRenderHandoffGiveChild,
+                [lead, child, who]);
+
       default:
         return storedMessage;
     }
+  }
+
+  /// F-122: "Hoje às 18:00", "Amanhã" — when the handoff is, as the reminder
+  /// said it. Null for a `when` this client does not know.
+  static String? _handoffLead(Map<String, String> p, Localization l) {
+    final time = p['time'];
+    return switch (p['when']) {
+      'today' => time == null
+          ? l[K.notifRenderHandoffToday]
+          : l.format(K.notifRenderHandoffTodayAt, [l.formatTimeString(time)]),
+      'tomorrow' => time == null
+          ? l[K.notifRenderHandoffTomorrow]
+          : l.format(
+              K.notifRenderHandoffTomorrowAt, [l.formatTimeString(time)]),
+      _ => null,
+    };
   }
 
   /// F-55: the catalog key of an agenda kind, or null for one this client
@@ -723,6 +760,12 @@ abstract final class NotificationRenderer {
       'agenda_reminder' => p['date'] != null && _agendaKind(kind) != null
           ? K.notifRenderTitleAgendaReminder
           : null,
+      // F-122: the heading only where the body is rebuilt too.
+      'handoff_reminder' => p['date'] != null &&
+              _handoffLead(p, l) != null &&
+              (kind == 'receive' || kind == 'give')
+          ? K.notifRenderTitleHandoffReminder
+          : null,
       // F-35: the chat's heading is the same for every text.
       'chat_message' =>
         p['msg'] != null ? K.notifRenderTitleChatMessage : null,
@@ -771,6 +814,11 @@ abstract final class NotificationRenderer {
     // T-82: the one heading that carries a number.
     if (type == 'email_cap_80') {
       return l.format(key, [p['percent'] ?? '80']);
+    }
+
+    // F-122: the heading that carries a day — the row outlives its "Hoje".
+    if (type == 'handoff_reminder') {
+      return l.format(key, [l.formatIsoDate(p['date']!)]);
     }
 
     final heading = switch (p['tag']) {

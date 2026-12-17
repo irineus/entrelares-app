@@ -2268,6 +2268,23 @@ class SupabaseCustodyDataSource implements CustodyDataSource {
   }
 
   @override
+  Future<HandoffMoment?> fetchHandoffMoment() async {
+    final rows = await _client
+        .from('notification_prefs')
+        .select('handoff_moment')
+        .limit(1);
+    return rows.isEmpty
+        ? null
+        : HandoffMoment.fromWire(rows.first['handoff_moment'] as String?);
+  }
+
+  @override
+  Future<void> setHandoffMoment(HandoffMoment? moment) async {
+    await _client.rpc<dynamic>('set_handoff_reminder',
+        params: {'p_moment': moment?.wire});
+  }
+
+  @override
   Future<bool> fetchChatPushPreview() async {
     final rows =
         await _client.from('chat_prefs').select('push_preview').limit(1);

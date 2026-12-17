@@ -36,10 +36,12 @@ import 'bulk_sheet.dart';
 import 'notice_sheet.dart';
 import 'day_sheet.dart';
 import 'handoff_range_sheet.dart';
+import 'handoff_reminder_sheet.dart';
 import 'frozen_day_sheet.dart';
 import 'quick_swap_sheet.dart';
 import 'resolve_sheet.dart';
 import '../services/handoff_nudge_prefs.dart';
+import '../services/handoff_offer_prefs.dart';
 import '../services/plan_hole_prefs.dart';
 import '../services/onboarding_service.dart';
 import '../services/push_service.dart';
@@ -157,6 +159,9 @@ class CalendarScreen extends StatefulWidget {
   /// (tests, hosts without storage) keeps the dismissal for the session.
   final PlanHolePrefs? planHolePrefs;
 
+  /// F-122: the "Agora não" of the handoff reminder's offer on this device.
+  final HandoffOfferPrefs? handoffOfferPrefs;
+
   /// F-70: the plan-end notification's "Planejar os próximos meses" lands
   /// here with the day the wizard should open on. A notifier and not a route
   /// argument: this screen's State outlives the navigation inside the shell
@@ -203,6 +208,7 @@ class CalendarScreen extends StatefulWidget {
   /// F-70: the plan-end strip, for tests.
   static const planEndStripKey = Key('plan-end-strip');
   static const planHoleStripKey = Key('plan-hole-strip');
+  static const handoffOfferKey = Key('handoff-reminder-strip');
 
   /// F-59: the *Ativar notificações* strip, for tests.
   static const pushTodayKey = Key('push-today');
@@ -252,6 +258,7 @@ class CalendarScreen extends StatefulWidget {
       this.onOpenMember,
       this.handoffNudgePrefs,
       this.planHolePrefs,
+      this.handoffOfferPrefs,
       this.push,
       this.installFacts,
       this.pushTodayPrefs,
@@ -304,6 +311,11 @@ class _CalendarScreenState extends State<CalendarScreen>
   /// U-76: the hole strip was sent away in THIS session (the prefs keep the
   /// U-54 rhythm across openings).
   bool _planHoleDismissed = false;
+
+  /// F-122: the reader's handoff reminder is OFF, as the server last said.
+  /// False until it answered, so a failed read never offers.
+  bool _handoffReminderOff = false;
+  bool _handoffOfferDismissed = false;
 
   /// F-59: what the server said about this account's push, and the strip's
   /// dismissal in THIS session (the prefs keep the rhythm across openings).
@@ -568,6 +580,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     // F-59: the strip follows the push state — enabling it on Notificações
     // (the State lives on in the tab stack) takes it away here too.
     widget.push?.addListener(_onPushChanged);
+    handoffReminderSignal.addListener(_onHandoffReminderSignal);
     _wasOffline = widget.connectivity?.offline ?? false;
     widget.connectivity?.addListener(_onConnectivityChanged);
     // T-18: a boot that already knows there is no network paints the device's
@@ -1238,6 +1251,7 @@ class _CalendarScreenState extends State<CalendarScreen>
     widget.adminMode.removeListener(_onAdminModeChanged);
     widget.onboarding?.removeListener(_onOnboardingPing);
     widget.push?.removeListener(_onPushChanged);
+    handoffReminderSignal.removeListener(_onHandoffReminderSignal);
     widget.connectivity?.removeListener(_onConnectivityChanged);
     widget.planRequest?.removeListener(_onPlanRequest);
     widget.dayRequest?.removeListener(_onDayRequest);
@@ -1508,6 +1522,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           fullName: ownProfile?.fullName, colorSlot: ownProfile?.colorSlot);
       unawaited(_refreshOnboarding(ownProfile, ctx.members));
       if (ownProfile != null) unawaited(_loadPushReach(ownProfile.id));
+      unawaited(_loadHandoffReminder());
       // T-76 — the impression the Flutter port lost: `invite_nudge_shown` fed
       // Umami until the 23/08/2026 cutover and then simply stopped, leaving
       // the one loop that brings a new adult into the product unmeasured.
@@ -1678,6 +1693,8 @@ class _CalendarScreenState extends State<CalendarScreen>
     // U-76: a hole in the middle of the plan. Before the plan's end: it has
     // a ✕ (U-54's rhythm), and the plan-end strip has none.
     if (_planHole != null) return _SystemStrip.planHole;
+    // F-122: an offer, so after everything that says something is missing.
+    if (_showHandoffOffer) return _SystemStrip.handoffOffer;
     // U-62: the plan's end is a STATE, but it is also a push + in-app notice
     // (F-70, D-30/D-7/ended), so it takes its turn in the one slot rather
     // than a second row over the month. LAST: it has no ✕ and stays until the
@@ -2566,6 +2583,85 @@ class _CalendarScreenState extends State<CalendarScreen>
     showAppSnack(context, summary);
   }
 
+  // ── F-122: the handoff reminder, offered ─────────────────────────────────
+
+  /// Where the offer could stand at all, before anybody is asked: this phone
+  /// rings, the reader is one of those who hand over, and "Agora não" is not
+  /// still fresh (U-54's rhythm).
+  bool get _mayOfferHandoff {
+    if (_ownProfile == null || _iAmViewer || _handoffOfferDismissed) {
+      return false;
+    }
+    if (widget.push?.state != PushState.on) return false;
+    final prefs = widget.handoffOfferPrefs;
+    return prefs == null ||
+        !InstallHintRules.isQuiet(prefs.read(), DateTime.now());
+  }
+
+  /// Fire-and-forget, and only where the strip could show: every other reader
+  /// costs no query.
+  Future<void> _loadHandoffReminder() async {
+    if (!_mayOfferHandoff) return;
+    try {
+      final moment = await widget.dataSource.fetchHandoffMoment();
+      if (mounted) setState(() => _handoffReminderOff = moment == null);
+    } catch (_) {/* no answer: no offer */}
+  }
+
+  /// Answered on another tab: what was saved replaces what this screen read,
+  /// and a decline is in the prefs already — the repaint reads it.
+  void _onHandoffReminderSignal() {
+    if (!mounted) return;
+    setState(() {
+      if (handoffReminderSignal.saved case final saved?) {
+        _handoffReminderOff = saved.moment == null;
+      }
+    });
+  }
+
+  bool get _showHandoffOffer {
+    if (!_handoffReminderOff || _loading || _firstRunActive) return false;
+    if (!_mayOfferHandoff) return false;
+    final yesterday = _perChild ? _yesterdayRows : [?_yesterdayRow];
+    return HandoffReminderRules.hasOwnHandoff(
+      me: _ownProfile!.id,
+      days: handoffReminderDays([...yesterday, ..._upcomingRows]),
+      today: _today,
+    );
+  }
+
+  Widget _handoffOfferStrip(Localization l) => _oneRowStrip(
+        key: CalendarScreen.handoffOfferKey,
+        icon: Icons.alarm,
+        message: l[KApp.handoffReminderStrip],
+        actionLabel: l[KApp.handoffReminderStripAction],
+        onAction: _openHandoffOffer,
+        onDismiss: _dismissHandoffOffer,
+        dismissTooltip: l[KApp.handoffReminderLater],
+      );
+
+  void _dismissHandoffOffer() {
+    setState(() => _handoffOfferDismissed = true);
+    unawaited(widget.handoffOfferPrefs?.dismiss(DateTime.now()));
+  }
+
+  Future<void> _openHandoffOffer() async {
+    if (_refuseWriteOffline()) return;
+    final choice = await showHandoffReminderSheet(
+      context: context,
+      dataSource: widget.dataSource,
+      current: null,
+      offer: true,
+      analytics: widget.analytics,
+    );
+    if (!mounted) return;
+    if (choice == null) {
+      _dismissHandoffOffer();
+    } else {
+      setState(() => _handoffReminderOff = false);
+    }
+  }
+
   // ── F-59: a device without push, now that most notices left e-mail ────────
 
   PushNudgeStep get _pushStep => PushNudgeRules.step(
@@ -2573,7 +2669,9 @@ class _CalendarScreenState extends State<CalendarScreen>
       facts: widget.installFacts);
 
   void _onPushChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    unawaited(_loadHandoffReminder());
   }
 
   /// Fire-and-forget, and only when the strip could show at all: a device
@@ -4231,6 +4329,7 @@ class _CalendarScreenState extends State<CalendarScreen>
           if (strip == _SystemStrip.handoffNudge) _handoffNudge(l),
           if (strip == _SystemStrip.planEnd) _planEndStrip(l, _planEndKind!),
           if (strip == _SystemStrip.planHole) _planHoleStrip(l, _planHole!),
+          if (strip == _SystemStrip.handoffOffer) _handoffOfferStrip(l),
           // U-62: a viewer's standing note is ONE tinted row (the F-59 strip's
           // shape, no button) — the AppBanner took ~70 dp of a 360 dp phone
           // for a sentence the reader sees on every opening.
@@ -5624,7 +5723,14 @@ class _SplitColumns extends StatelessWidget {
 }
 
 /// Owner's QA of 3.1.10 — the system strips the calendar queues, in order.
-enum _SystemStrip { pushToday, checklist, planEnd, handoffNudge, planHole }
+enum _SystemStrip {
+  pushToday,
+  checklist,
+  planEnd,
+  handoffNudge,
+  planHole,
+  handoffOffer,
+}
 
 /// T-106: one month's own reads, as the cache keeps them.
 class _MonthData {
