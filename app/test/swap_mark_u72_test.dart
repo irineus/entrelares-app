@@ -23,6 +23,7 @@ import 'package:entrelares_app/theme/app_theme.dart';
 import 'package:entrelares_app/theme/slot_pattern.dart';
 import 'package:entrelares_app/theme/tokens.dart';
 import 'package:entrelares_app/widgets/app_l10n.dart';
+import 'package:entrelares_app/widgets/today_card.dart';
 
 import 'calendar_lanes_f07_test.dart' show lia, theo;
 import 'calendar_slice_test.dart';
@@ -186,9 +187,10 @@ void main() {
 
   testWidgets(
       'TODAY swapped: the ring outranks the dashed border, the icon '
-      'survives it, and the Hoje card says Trocado neutral and dashed',
+      'survives it, and the Hoje card wears the SAME mark on its avatar',
       (tester) async {
     final l = Localization(AppLanguage.ptBr);
+    final semantics = tester.ensureSemantics();
     await _pump(
         tester,
         FakeCustodyDataSource(
@@ -198,14 +200,29 @@ void main() {
     expect(_border(today.day), findsNothing,
         reason: 'two marks on one edge — the today ring wins');
 
-    final pill = find.byKey(const ValueKey('today-swapped'));
-    expect(pill, findsOneWidget);
-    expect(find.descendant(of: pill, matching: find.text(l[K.cardSwappedBadge])),
-        findsOneWidget);
-    final dashed = tester.widget<CustomPaint>(pill).foregroundPainter!
-        as DashedBorderPainter;
-    expect(dashed.color, AppTokens.swapInk(tokens.neutral));
+    // Owner's QA, 18/12/2026: the "Trocado" pill wrapped the card's band to
+    // four lines. The swap is the calendar's own mark now, on the
+    // responsible's avatar, in the responsible's (the REAL carer's) tone.
+    final mark = find.byKey(TodayCard.swappedKey);
+    expect(mark, findsOneWidget);
+    final colors = tokens.swapBadge(brunoSlot.tone);
+    final disc = tester.widget<Container>(mark).decoration! as BoxDecoration;
+    expect(disc.color, colors.fill);
+    expect((disc.border! as Border).top.color, colors.ring);
+    expect(
+        tester
+            .widget<Icon>(find.descendant(of: mark, matching: find.byType(Icon)))
+            .color,
+        colors.ink);
+    expect(
+        find.descendant(
+            of: find.byType(TodayCard), matching: find.text(l[K.cardSwappedBadge])),
+        findsNothing,
+        reason: 'no pill any more — the legend under the card names the mark');
+    // The word the pill said is still what a screen reader hears.
+    expect(find.bySemanticsLabel(l[K.cardSwappedBadge]), findsWidgets);
     expect(_fills(tester), isNot(contains(_oldAmberFill)));
+    semantics.dispose();
   });
 
   testWidgets('SELECTED swapped: the icon survives the selection ring',

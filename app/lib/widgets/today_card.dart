@@ -1,9 +1,9 @@
 import 'package:entrelares_core/entrelares_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/slot_pattern.dart';
 import '../theme/tokens.dart';
 import 'app_l10n.dart';
+import 'swap_badged.dart';
 import 'ui/ui.dart';
 
 /// Today at a Glance — port of `TodayCard.razor`. A dumb presentational
@@ -317,6 +317,19 @@ class TodayCard extends StatelessWidget {
         ],
       );
 
+  /// The responsible's avatar radius.
+  static const double _avatarRadius = 18;
+
+  /// The swap mark on the responsible's avatar, for tests.
+  static const swappedKey = ValueKey('today-swapped');
+
+  /// The role pill, today's handoff time under the avatar, and the handoff
+  /// box's two values, for the layout tests.
+  static const roleKey = ValueKey('today-role');
+  static const timeKey = ValueKey('today-time');
+  static const handoffDateKey = ValueKey('today-handoff-date');
+  static const handoffCountdownKey = ValueKey('today-handoff-countdown');
+
   /// The plan nudge's row, for tests.
   static const planNudgeKey = Key('today-plan-nudge');
 
@@ -346,17 +359,55 @@ class TodayCard extends StatelessWidget {
       BuildContext context, Localization l, SlotColors responsible) {
     final textTheme = Theme.of(context).textTheme;
     final on = responsible.tone.onContainer;
+    final role = responsibleRole;
+    final time = glance.handoffTime == null
+        ? null
+        : l.formatTimeString(glance.handoffTime!);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // U-32: the letter is decoration; the name follows it.
-        ExcludeSemantics(
-          child: CircleAvatar(
-            radius: 18,
-            backgroundColor: responsible.tone.solid,
-            child: Text(glance.avatarLetter,
-                style: TextStyle(color: responsible.tone.onSolid)),
-          ),
+        // Owner's QA, 18/12/2026: the avatar column is a day cell in small —
+        // the swap mark (⇄) on the avatar's corner and today's handoff time
+        // under it, exactly where the calendar grid right below draws both,
+        // and the legend under this card explains the mark. They used to be
+        // two pills beside the role, and on a phone the three pills wrapped
+        // the band to four lines while the avatar and the handoff box
+        // floated beside a tall column. Now the role line has the whole
+        // column, so the common roles ("Madrasta", "Grandmother") arrive
+        // whole in both languages.
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // U-32: the letter is decoration; the name follows it. The swap
+            // mark is not: it carries the "Trocado" the pill used to say.
+            Semantics(
+              container: true,
+              label: glance.isSwapped ? l[K.cardSwappedBadge] : null,
+              child: ExcludeSemantics(
+                child: SwapBadged(
+                  swapped: glance.isSwapped,
+                  avatarRadius: _avatarRadius,
+                  colors: context.tokens.swapBadge(responsible.tone),
+                  badgeKey: swappedKey,
+                  child: CircleAvatar(
+                    radius: _avatarRadius,
+                    backgroundColor: responsible.tone.solid,
+                    child: Text(glance.avatarLetter,
+                        style: TextStyle(color: responsible.tone.onSolid)),
+                  ),
+                ),
+              ),
+            ),
+            if (time != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Spacing.xs / 2),
+                child: Text(time,
+                    key: timeKey,
+                    maxLines: 1,
+                    style: textTheme.labelSmall?.copyWith(
+                        color: on, fontWeight: FontWeight.w600)),
+              ),
+          ],
         ),
         const SizedBox(width: Spacing.sm),
         Expanded(
@@ -367,44 +418,29 @@ class TodayCard extends StatelessWidget {
                   style: textTheme.labelSmall?.copyWith(color: on)),
               // U-28 QA: one line at `titleSmall`. At `titleMedium` over two
               // lines this single field was costing the grid a whole week.
-              // U-62: the pills share the name's line while they fit (a Wrap
-              // breaks them onto a second one only when they do not) — the
-              // band lost its third line, ~20 dp of the month on every phone.
-              // Web: both badges can appear — swapped and the handoff time are
-              // independent. U-28 adds the ROLE, which the port had dropped.
-              Wrap(
-                spacing: Spacing.sm,
-                runSpacing: Spacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                      laneSummary ??
-                          glance.responsibleName ??
-                          l[K.homeNotDefined],
-                      key: laneSummary == null
-                          ? null
-                          : const ValueKey('today-lane-summary'),
-                      style: textTheme.titleSmall?.copyWith(color: on),
-                      maxLines: laneSummary == null ? 1 : 2,
-                      overflow: TextOverflow.ellipsis),
-                  if (responsibleRole != null)
-                    _pill(context, responsibleRole!, responsible),
-                  // U-72: the swap is neutral and dashed, as in the legend
-                  // and the day sheet — no amber left in the app.
-                  if (glance.isSwapped)
-                    _pill(context, l[K.cardSwappedBadge],
-                        context.tokens.swapKey,
-                        icon: Icons.swap_horiz,
-                        dashed: true,
-                        key: const ValueKey('today-swapped')),
-                  if (glance.handoffTime != null)
-                    _pill(
-                        context,
-                        l.formatTimeString(glance.handoffTime!),
-                        responsible,
-                        icon: Icons.schedule),
-                ],
-              ),
+              Text(
+                  laneSummary ??
+                      glance.responsibleName ??
+                      l[K.homeNotDefined],
+                  key: laneSummary == null
+                      ? null
+                      : const ValueKey('today-lane-summary'),
+                  style: textTheme.titleSmall?.copyWith(color: on),
+                  maxLines: laneSummary == null ? 1 : 2,
+                  overflow: TextOverflow.ellipsis),
+              // The role is the family's own label, of any length ("Pai",
+              // "Avó materna", something they typed): it has the line to
+              // itself and ellipsizes past it, never wrapping the band.
+              if (role != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Spacing.xs / 2),
+                  child: Row(
+                    children: [
+                      Flexible(
+                          child: _pill(context, role, responsible, key: roleKey)),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
@@ -418,46 +454,24 @@ class TodayCard extends StatelessWidget {
   /// sits on. This one uses the solid at low opacity, so it reads as raised out
   /// of the band rather than as a hole in it.
   Widget _pill(BuildContext context, String text, SlotColors slot,
-          {IconData? icon, bool dashed = false, Key? key}) {
-    final pill = Container(
-        key: dashed ? null : key,
+          {Key? key}) =>
+      Container(
+        key: key,
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.sm, vertical: Spacing.xs / 2),
         decoration: BoxDecoration(
           color: slot.tone.solid.withValues(alpha: 0.14),
-          border: dashed ? null : Border.all(color: slot.tone.border),
+          border: Border.all(color: slot.tone.border),
           borderRadius: BorderRadius.circular(Radii.lg),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 12, color: slot.tone.onContainer),
-              const SizedBox(width: Spacing.xs / 2),
-            ],
-            // U-62: the pill shares the name's line now, beside a one-line
-            // handoff box — on a narrow phone it shrinks with an ellipsis
-            // rather than overflowing the band.
-            Flexible(
-              child: Text(text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: slot.tone.onContainer)),
-            ),
-          ],
-        ),
+        child: Text(text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: slot.tone.onContainer)),
       );
-    if (!dashed) return pill;
-    return CustomPaint(
-      key: key,
-      foregroundPainter: DashedBorderPainter(
-          color: AppTokens.swapInk(slot.tone), radius: Radii.lg),
-      child: pill,
-    );
-  }
 
   Widget _noResponsibleRow(BuildContext context, Localization l) => Row(
         children: [
@@ -515,29 +529,20 @@ class TodayCard extends StatelessWidget {
                   .textTheme
                   .labelSmall
                   ?.copyWith(color: slot.tone.onContainer)),
-          // U-62: the date and the countdown on ONE line — the box lost its
-          // third line, and with it the band's extra height on a 360 dp phone.
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(formatHandoffDate(date, l),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(
-                          color: slot.tone.onContainer,
-                          fontWeight: FontWeight.w600)),
-              const SizedBox(width: Spacing.xs),
-              Text(daysUntilLabel(date, today, l),
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(
-                          color: urgencyColor, fontWeight: FontWeight.w600)),
-            ],
-          ),
+          // Owner's QA, 18/12/2026: the date and the countdown are stacked
+          // again. U-62 put them on one line to save the band a line, but
+          // the band is three lines tall on the LEFT anyway (label, name,
+          // pills), and the wide one-line box was what squeezed that column
+          // until each pill wrapped onto a line of its own. Three lines here
+          // match the three there, and the box gives the width back.
+          Text(formatHandoffDate(date, l),
+              key: handoffDateKey,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: slot.tone.onContainer, fontWeight: FontWeight.w600)),
+          Text(daysUntilLabel(date, today, l),
+              key: handoffCountdownKey,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: urgencyColor, fontWeight: FontWeight.w600)),
         ],
       ),
     );

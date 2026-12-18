@@ -101,8 +101,9 @@ void main() {
         reason: 'and it never overlaps the greeting');
   });
 
-  testWidgets('swapped day shows both badges — swapped and the time',
-      (tester) async {
+  testWidgets(
+      'swapped day: the swap is the avatar\'s mark, the time sits under it '
+      '(owner\'s QA, 18/12/2026)', (tester) async {
     final glance = todayGlance(
       userProfileId: 1,
       scheduledParentId: 1,
@@ -110,12 +111,40 @@ void main() {
       handoffTime: '18:30:00',
       members: const [ana, bruno],
     );
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(wrap(card(glance: glance)));
 
-    expect(find.text('Trocado'), findsOneWidget);
+    expect(find.byKey(TodayCard.swappedKey), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(TodayCard.swappedKey),
+            matching: find.byIcon(Icons.swap_horiz)),
+        findsOneWidget);
+    expect(find.text('Trocado'), findsNothing,
+        reason: 'the pill wrapped the band to four lines');
+    expect(find.bySemanticsLabel('Trocado'), findsOneWidget,
+        reason: 'a screen reader still hears it');
+    // Today's time under the avatar, as a day cell draws it.
+    expect(find.byKey(TodayCard.timeKey), findsOneWidget);
     expect(find.text('18:30'), findsOneWidget);
-    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
-    expect(find.byIcon(Icons.schedule), findsOneWidget);
+    expect(
+        tester.getRect(find.byKey(TodayCard.timeKey)).top,
+        greaterThanOrEqualTo(
+            tester.getRect(find.byType(CircleAvatar)).bottom - 0.5));
+    semantics.dispose();
+  });
+
+  testWidgets('a day that is not swapped carries no mark on the avatar',
+      (tester) async {
+    final glance = todayGlance(
+      userProfileId: 1,
+      scheduledParentId: 2,
+      actualParentId: null,
+      handoffTime: null,
+      members: const [ana, bruno],
+    );
+    await tester.pumpWidget(wrap(card(glance: glance)));
+    expect(find.byKey(TodayCard.swappedKey), findsNothing);
   });
 
   testWidgets('no schedule: the empty hint, and no handoff line', (tester) async {
@@ -207,3 +236,4 @@ void main() {
         reason: 'names never translate');
   });
 }
+
